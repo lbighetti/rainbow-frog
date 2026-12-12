@@ -65,6 +65,7 @@ header p{margin:0;font-size:14px;opacity:.85}
    makes the page wider than tall, which fools a plain CSS orientation check */
 @media (pointer:coarse){body.port:not(.dialog) #turn{display:flex}body.land.dialog:not(.typing) #turnUp{display:flex}}
 @media (prefers-reduced-motion:reduce){#turn svg{animation:none;transform:rotate(-90deg)}#turnUp svg{animation:none;transform:none}}
+#game.climb #bj{visibility:hidden}
 @media(hover:hover) and (pointer:fine){.pad{opacity:.55}}
 @media(max-width:900px){header p{display:none}}
 @media(max-width:600px){.pad button{width:66px;height:66px}}
@@ -219,9 +220,9 @@ const pick = (taken, then) => {
 const hello = (c, n) => {
   net.friendColor = c; net.friendName = n || ''; status();
   if (net.role === 'guest') {
-    const go = () => { send({ t: 'hello', c: net.color, n: net.name }); if (net.scene) net.scene.scene.restart(); };
+    const go = () => { send({ t: 'hello', c: net.color, n: net.name }); if (net.scene) net.scene.scene.start('play'); };
     if (!net.color || net.color === c) pick(c, go); else go();
-  } else if (net.scene) net.scene.scene.restart();
+  } else if (net.scene) net.scene.scene.start('play');
 };
 const attach = conn => {
   conn.on('open', () => {
@@ -284,12 +285,15 @@ let seed = 7;
 const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
 class Play extends Phaser.Scene {
-  constructor() { super('play'); }
+  constructor(key = 'play') { super(key); }
   init() { seed = 7; }
   create() {
     const P = this.physics;
     net.scene = this;
     if (location.search.includes('debug')) window.scene = this; // for automated tests
+    $('game').classList.remove('climb');
+    document.querySelector('header p').textContent = 'A/D or arrows to move, W or Up to jump, Space to spit a rainbow';
+    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'climb', prompt: 'Tap or press Space for stage 2: Sky Climb' };
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
     this.runId = (this.runId || 0) + 1;
@@ -384,16 +388,7 @@ class Play extends Phaser.Scene {
     this.barfs = 3; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
     this.sq = { x: 1, y: 1 }; this.lean = 0; this.wasGround = false; this.airVy = 0; this.runDust = 0; this.t = 0;
     this.checkpoint = { ...sp };
-    // HUD: big label plus one little rainbow per spit left
-    this.hud = this.add.text(16, 10, 'Rainbows', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setScrollFactor(0).setDepth(10);
-    this.icons = [];
-    for (let i = 0; i < 5; i++) this.icons.push(this.add.image(this.hud.width + 44 + i * 40, 30, 'rbIcon').setScale(ICON * 0.75).setScrollFactor(0).setDepth(10));
-    this.shown = null;
-    // hearts, top right: lose one per fall, lose them all and it's back to the start
-    this.hearts = HEARTS;
-    this.heartIcons = [];
-    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(this.add.image(VW - 34 - (HEARTS - 1 - i) * 54, 36, 'heart').setScrollFactor(0).setDepth(10));
-    this.updateHud();
+    this.makeHud('Rainbows', 5);
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X', false);
     this.input.keyboard.enabled = !$('pick').classList.contains('show') && !$('lobby').classList.contains('show');
     this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
@@ -601,13 +596,14 @@ class Play extends Phaser.Scene {
     const fr = this.friend;
     if (m.t === 's' && fr) {
       if (m.h && fr.img.texture.key !== this.them + 'Happy') fr.img.setTexture(this.them + 'Happy');
-      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f });
+      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k });
       if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
     else if (m.t === 'eat') { const f = this.flyList[m.i]; if (f && f.active) { this.sparks.explode(10, f.x, f.y); f.destroy(); } }
     else if (m.t === 'flies') this.respawnFlies();
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
+    else if (m.t === 'stage') this.scene.start(m.s);
   }
 
   reachHome() {
@@ -618,6 +614,19 @@ class Play extends Phaser.Scene {
   }
 
   tryWin() { if (this.home && (!this.friend || this.friendHome)) this.win(); }
+
+  // HUD: big label with little rainbow icons (rainbows left, or rocket charge), hearts top right
+  makeHud(label, n) {
+    this.hud = this.add.text(16, 10, label, { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setScrollFactor(0).setDepth(10);
+    this.icons = [];
+    for (let i = 0; i < n; i++) this.icons.push(this.add.image(this.hud.width + 44 + i * 40, 30, 'rbIcon').setScale(ICON * 0.75).setScrollFactor(0).setDepth(10));
+    this.shown = null;
+    // lose a heart per fall or zap; lose them all and it's back to the start
+    this.hearts = HEARTS;
+    this.heartIcons = [];
+    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(this.add.image(VW - 34 - (HEARTS - 1 - i) * 54, 36, 'heart').setScrollFactor(0).setDepth(10));
+    this.updateHud(); this.updateHearts();
+  }
 
   updateHearts() { this.heartIcons.forEach((h, i) => h.setAlpha(i < this.hearts ? 1 : 0.22)); }
 
@@ -753,9 +762,9 @@ class Play extends Phaser.Scene {
       onRepeat: () => { this.sq = { x: 1.25, y: 0.8 }; this.dust.explode(5, this.box.x, this.box.body.bottom - 4); } }); // little splash
     if (!reduce) this.fireworks();
     this.sparks.explode(30, this.box.x, this.box.y - 40);
-    this.add.text(VW / 2, 150, (this.friend ? 'Both frogs home!' : 'Home!') + '\nTap or press Space to play again', { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+    this.add.text(VW / 2, 150, this.stageInfo.win[this.friend ? 1 : 0] + '\n' + this.stageInfo.prompt, { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.time.delayedCall(400, () => {
-      const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'restart' }); this.scene.restart(); };
+      const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); this.scene.start(this.stageInfo.next); };
       this.input.once('pointerdown', again);
       this.keys.SPACE.once('down', again);
       document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', again, { once: true }));
@@ -862,7 +871,7 @@ class Play extends Phaser.Scene {
     if (this.sendT <= 0) { // about 20 updates a second
       this.sendT = 50;
       const r2 = v => Math.round(v * 100) / 100;
-      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing, h: this.done ? 1 : 0 });
+      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0 });
     }
     const fr = this.friend;
     if (!fr || !fr.seen) return;
@@ -872,17 +881,288 @@ class Play extends Phaser.Scene {
     fr.img.setPosition(fr.x, fr.b).setScale(SCALE * fr.sx, SCALE * fr.sy).setRotation(fr.r).setFlipX(fr.f < 0);
     fr.label.setPosition(fr.x, fr.b - 62);
     // off screen: an arrow at the edge pointing to the friend, with their name under it
+    if (fr.k && this.fart) this.fart.emitParticleAt(fr.x, fr.b - 4, 2); // their rainbow rocket
     const v = cam.worldView, a = this.arrow.clear();
-    const off = fr.x < v.x - 10 || fr.x > v.right + 10;
+    const off = fr.x < v.x - 10 || fr.x > v.right + 10 || fr.b < v.y - 10 || fr.b - 60 > v.bottom + 10;
     fr.arrowLabel.setVisible(off && !!fr.arrowLabel.text);
     if (off) {
-      const lft = fr.x < v.x, ax = lft ? 30 : cam.width - 30, ay = Phaser.Math.Clamp(fr.b - 30 - v.y, 120, VH - 130), d = lft ? -1 : 1;
+      // sit at the screen edge nearest the friend, pointing at them
+      const sx = fr.x - v.x, sy = fr.b - 30 - v.y;
+      const ax = Phaser.Math.Clamp(sx, 30, cam.width - 30), ay = Phaser.Math.Clamp(sy, 120, VH - 130);
+      const ang = Math.atan2(sy - ay, sx - ax), c = Math.cos(ang), sn = Math.sin(ang);
       const k = reduce ? 1 : 1 + Math.sin(this.t / 160) * 0.12; // gentle pulse
       a.fillStyle(colorNum(this.them.slice(5))).lineStyle(4, 0x1f3a24);
-      const tri = [ax + d * 20 * k, ay, ax - d * 14 * k, ay - 20 * k, ax - d * 14 * k, ay + 20 * k];
+      const tri = [ax + c * 20 * k, ay + sn * 20 * k, ax - c * 14 * k - sn * 20 * k, ay - sn * 14 * k + c * 20 * k, ax - c * 14 * k + sn * 20 * k, ay - sn * 14 * k - c * 20 * k];
       a.fillTriangle(...tri).strokeTriangle(...tri);
-      fr.arrowLabel.setPosition(Phaser.Math.Clamp(ax, 50, cam.width - 50), ay + 24);
+      fr.arrowLabel.setPosition(Phaser.Math.Clamp(ax, 50, cam.width - 50), sn < -0.5 ? ay + 26 : ay + 24);
     }
+  }
+}
+
+// ---------- stage 2: Sky Climb ----------
+// the frog bounces by itself on every cloud; steer left and right (off one side, back on the other).
+// Space / rainbow button = rainbow rocket (flies refill it). Storm clouds zap, and drop lightning. Falling more than a screen costs a heart.
+const TOP = 12000, G2 = 1700, BOUNCE = 820, RUN2 = 360, ACC2 = 2600, DEC2 = 1500, ROCKET_MS = 1400, ROCKET_V = 850;
+class Climb extends Play {
+  constructor() { super('climb'); }
+  init() { seed = 11; }
+  create() {
+    const P = this.physics;
+    net.scene = this;
+    if (location.search.includes('debug')) window.scene = this;
+    $('game').classList.add('climb');
+    document.querySelector('header p').textContent = 'Sky Climb: A/D or arrows to steer, Space for a rainbow rocket. Avoid storm clouds!';
+    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'play', prompt: 'Tap or press Space to play again' };
+    this.setColor(true);
+    this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
+    this.makeTextures(); this.climbTextures();
+
+    // the sky darkens into a starry night as you climb
+    this.night = this.add.rectangle(480, H / 2, 960, H, 0x241a4f).setScrollFactor(0).setDepth(-2).setAlpha(0);
+    this.stars = [];
+    for (let i = 0; i < 40; i++) this.stars.push(this.add.circle(rnd(0, 960), rnd(0, H), rnd(1, 2.6), 0xffffff).setScrollFactor(0).setDepth(-1).setAlpha(0));
+
+    // clouds going up: gaps grow, later ones slide sideways; flies now and then; storm clouds off the path
+    this.ground = P.add.staticGroup(); this.plats = []; this.storms = [];
+    this.flies = P.add.group({ allowGravity: false, immovable: true }); this.flyList = []; this.flySpots = [];
+    const plat = (x, top, w, opts = {}) => {
+      const img = this.add.image(x, top - 14, opts.goal ? 'goalCloud' : this.miniCloud(w)).setOrigin(0.5, 0).setDepth(1);
+      const z = this.add.zone(x, top + 8, w - 12, 16); this.ground.add(z);
+      Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); // one-way: jump up through
+      const p = { x, top, w, img, z, goal: !!opts.goal, amp: opts.amp || 0, speed: opts.speed || 0, phase: opts.phase || 0 };
+      z.plat = p; this.plats.push(p); return p;
+    };
+    plat(480, 470, 300);
+    let y = 470, i = 0;
+    while (y > -TOP + 300) {
+      const k = (470 - y) / TOP; // 0 at the bottom, 1 at the top
+      y -= Math.round(rnd(70, 95 + k * 60));
+      const w = Math.round(rnd(110 - k * 20, 160 - k * 30) / 10) * 10;
+      const x = Math.round(rnd(70 + w / 2, 890 - w / 2));
+      const moving = k > 0.3 && rnd(0, 1) < 0.25 + k * 0.3;
+      plat(x, y, w, moving ? { amp: Math.min(x - w / 2 - 20, 940 - x - w / 2, rnd(60, 160)), speed: rnd(0.8, 1.6), phase: rnd(0, 6.28) } : {});
+      if (i % 5 === 2) this.fly(Math.round(rnd(60, 900)), y - Math.round(rnd(50, 90)));
+      if (k > 0.12 && i % 6 === 3) this.storm(x < 480 ? Math.round(rnd(620, 860)) : Math.round(rnd(100, 340)), y - 40);
+      i++;
+    }
+    const goalTop = -TOP + 120;
+    plat(480, goalTop, 380, { goal: true });
+    this.add.text(480, goalTop - 60, 'Top!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setDepth(3);
+    this.goal = { x: 480, y: goalTop }; this.pondAt = { x: 480, y: goalTop - 9 }; this.goalTop = goalTop;
+
+    // player
+    this.box = this.add.rectangle(480, 420, 44, 34).setVisible(false);
+    P.add.existing(this.box);
+    const b = this.box.body;
+    b.setMaxVelocity(RUN2 + 60, 1150);
+    this.frog = this.add.image(480, 420, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
+    P.add.collider(this.box, this.ground, (box, z) => this.land(z.plat), () => this.box.body.velocity.y >= 0);
+    P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
+    P.world.setBounds(-200, -TOP - 600, 1360, TOP + 600 + H + 600);
+    P.world.setBoundsCollision(false, false, false, false);
+    const cam = this.cameras.main;
+    cam.setBounds(0, -TOP - 200, 960, TOP + 200 + H); cam.scrollY = 0; this.bestY = 420; // highest point reached
+
+    this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
+    this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: RAINBOW, lifespan: 380, emitting: false }).setDepth(6);
+    // the rainbow rocket: puffs shooting down out of the frog's bottom
+    // the rainbow rocket: lumpy gas puffs that blast out, slow down, billow up bigger and fade
+    this.fart = this.add.particles(0, 0, 'gas', { speed: { min: 70, max: 190 }, angle: { min: 35, max: 145 }, scale: { start: 0.4, end: 2.1 }, alpha: { start: 0.8, end: 0 }, rotate: { min: 0, max: 360 }, lifespan: { min: 550, max: 850 }, accelerationY: -140, tint: RAINBOW, emitting: false }).setDepth(4);
+
+    this.hopY = 0; this.barfs = 0; this.facing = 1; this.done = false; this.t = 0; this.inv = 0; this.rocketT = 0; this.anchor = 470;
+    this.sq = { x: 1, y: 1 }; this.lean = 0; this.checkpoint = { x: 480, y: 420 };
+    this.makeHud('Rainbows', 3);
+    this.bar = this.add.graphics().setScrollFactor(0).setDepth(10);
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X', false);
+    this.input.keyboard.enabled = !$('pick').classList.contains('show');
+    this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
+    if (net.conn) this.addFriend();
+    this.events.on('postupdate', this.place, this);
+    this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
+    b.setVelocityY(-BOUNCE); // off we go
+  }
+
+  climbTextures() {
+    if (this.textures.exists('storm')) return;
+    // a soft, lumpy gas puff (white, tinted rainbow by the emitter)
+    this.bake('gas', 64, 64, g => {
+      [[32, 32, 20], [20, 26, 13], [44, 27, 13], [24, 42, 12], [42, 41, 12]].forEach(([x, y, r]) => {
+        g.fillStyle(0xffffff, 0.35).fillCircle(x, y, r + 5);
+        g.fillStyle(0xffffff, 0.8).fillCircle(x, y, r);
+      });
+      g.fillStyle(0xffffff, 1).fillCircle(28, 27, 7);
+    });
+    // storm cloud: dark and grumpy
+    this.bake('storm', 150, 74, g => {
+      const xs = [28, 54, 82, 108, 126];
+      g.fillStyle(0x2b2d42).fillRoundedRect(6, 28, 138, 40, 18); xs.forEach((x, i) => g.fillCircle(x, 30, i % 2 ? 22 : 18));
+      g.fillStyle(0x5c6080).fillRoundedRect(10, 31, 130, 33, 15); xs.forEach((x, i) => g.fillCircle(x, 30, i % 2 ? 18 : 14));
+      g.fillStyle(0x7a7f9e); xs.forEach((x, i) => g.fillCircle(x - 3, 26, i % 2 ? 9 : 7));
+      g.fillStyle(0x2b2d42).fillRect(50, 46, 10, 4).fillRect(90, 46, 10, 4); // frowny eyebrows
+    });
+    // golden finish cloud
+    this.bake('goalCloud', 400, 84, g => {
+      const xs = []; for (let x = 26; x <= 374; x += 29) xs.push(x);
+      g.fillStyle(0xc98a12).fillRoundedRect(4, 26, 392, 50, 24); xs.forEach(x => g.fillCircle(x, 30, 17));
+      g.fillStyle(0xffd75e).fillRoundedRect(8, 29, 384, 43, 21); xs.forEach(x => g.fillCircle(x, 30, 14));
+      g.fillStyle(0xfff1b0); xs.forEach(x => g.fillCircle(x - 3, 27, 8)); g.fillRoundedRect(20, 38, 360, 10, 5);
+    });
+  }
+
+  // a small cloud platform (one texture per width, reused)
+  miniCloud(w) {
+    const key = 'mc' + w;
+    if (this.textures.exists(key)) return key;
+    return this.bake(key, w + 16, 64, g => {
+      const xs = []; for (let x = 18; x <= w - 2; x += 20) xs.push(x);
+      g.fillStyle(0x9cc7e3).fillRoundedRect(4, 22, w + 8, 36, 16); xs.forEach(x => g.fillCircle(x, 27, 15));
+      g.fillStyle(0xe6f3fc).fillRoundedRect(8, 25, w, 30, 13); xs.forEach(x => g.fillCircle(x, 27, 12));
+      g.fillStyle(0xffffff); xs.forEach(x => g.fillCircle(x - 2, 25, 8)); g.fillRoundedRect(12, 31, w - 8, 9, 4);
+    });
+  }
+
+  // a storm cloud: flickers yellow as a warning, then a lightning bolt strikes straight down
+  storm(x, y) {
+    const img = this.add.image(x, y, 'storm').setDepth(2);
+    const st = { x, y, img, bolt: this.add.graphics().setDepth(2), on: false };
+    this.storms.push(st);
+    const cycle = () => {
+      if (!img.active) return;
+      img.setTint(0xfff1a8);
+      this.tweens.add({ targets: img, alpha: 0.5, duration: 90, yoyo: true, repeat: 2, onComplete: () => {
+        img.clearTint(); st.on = true; this.drawBolt(st);
+        this.time.delayedCall(320, () => { st.on = false; st.bolt.clear(); this.time.delayedCall(Phaser.Math.Between(2200, 3600), cycle); });
+      } });
+    };
+    this.time.delayedCall(Phaser.Math.Between(400, 3000), cycle);
+  }
+
+  drawBolt(st) {
+    const g = st.bolt.clear(), pts = [[st.x, st.y + 24]];
+    for (let k = 1; k <= 6; k++) pts.push([st.x + (k % 2 ? 1 : -1) * Phaser.Math.Between(6, 14), st.y + 24 + k * 30]);
+    const line = (w, c) => { g.lineStyle(w, c); g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.strokePath(); };
+    line(10, 0x1f3a24); line(5, 0xfcd440);
+  }
+
+  land(p) {
+    if (this.done) return;
+    if (p.goal) { this.reachHome(); return; }
+    this.anchor = p.top;
+    this.box.body.setVelocityY(-BOUNCE);
+    this.sq = { x: 1.3, y: 0.75 };
+    this.dust.explode(4, this.box.x, this.box.body.bottom);
+  }
+
+  eat(fly) {
+    send({ t: 'eat', i: fly.id });
+    this.sparks.explode(10, fly.x, fly.y);
+    fly.destroy();
+    this.barfs = Math.min(3, this.barfs + 1); this.updateHud();
+  }
+
+  rocket() { // costs one rainbow
+    if (this.barfs <= 0 || this.rocketT > 0) return;
+    this.rocketT = ROCKET_MS; this.barfs--; this.updateHud();
+    for (let i = 0; i < 14; i++) this.fart.emitParticleAt(this.box.x + Phaser.Math.Between(-20, 20), this.box.body.bottom + Phaser.Math.Between(-4, 10), 1);
+    this.cameras.main.shake(140, 0.004);
+    this.frog.setTexture(this.me + 'Happy');
+    this.say('Rainbow rocket!');
+  }
+
+  // returns true when it sent you back to the start
+  loseHeart() {
+    this.hearts--;
+    const lost = this.heartIcons[this.hearts];
+    if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+    const cam = this.cameras.main;
+    if (this.hearts <= 0) {
+      this.hearts = HEARTS; this.barfs = 0; this.rocketT = 0; this.inv = 1200; this.anchor = 470;
+      this.respawnFlies(); send({ t: 'flies' });
+      this.box.body.reset(480, 420); this.box.body.setVelocityY(-BOUNCE);
+      this.bestY = 420; cam.scrollY = 0; cam.flash(300, 255, 255, 255);
+      this.frog.setTexture(this.me);
+      this.say('Back to the start!');
+      this.updateHud(); this.updateHearts();
+      return true;
+    }
+    cam.shake(160, 0.006);
+    this.updateHearts();
+    return false;
+  }
+
+  zap() { // storm cloud or lightning
+    if (this.loseHeart()) return;
+    this.inv = 1500; this.box.body.setVelocityY(260);
+    this.sparks.explode(14, this.box.x, this.box.y);
+  }
+
+  fell() { // fell more than a screen below your best: lose a heart, back onto the cloud just under your best height
+    if (this.inv <= 0 && this.loseHeart()) return;
+    const b = this.box.body;
+    const p = this.plats.filter(q => !q.goal && q.top >= this.bestY + 30).sort((a, c) => a.top - c.top)[0] || this.plats[0];
+    b.reset(p.img.x, p.top - 60); this.anchor = p.top;
+    this.inv = Math.max(this.inv, 1200);
+    this.cameras.main.flash(150, 255, 255, 255);
+  }
+
+  drawProgress() {
+    const g = this.bar.clear(), x = 934, top = 96, h = 230, span = 420 - this.goalTop;
+    const at = yy => top + h - h * Phaser.Math.Clamp((420 - yy) / span, 0, 1);
+    g.fillStyle(0xffffff, 0.6).fillRoundedRect(x, top, 16, h, 8).lineStyle(3, 0x1f3a24).strokeRoundedRect(x, top, 16, h, 8);
+    g.fillStyle(0xffd75e).fillCircle(x + 8, top, 7).strokeCircle(x + 8, top, 7);
+    if (this.friend && this.friend.seen) g.fillStyle(colorNum(this.them.slice(5))).fillCircle(x + 8, at(this.friend.b), 8).strokeCircle(x + 8, at(this.friend.b), 8);
+    g.fillStyle(colorNum(this.me.slice(5))).fillCircle(x + 8, at(this.box.body.bottom), 10).strokeCircle(x + 8, at(this.box.body.bottom), 10);
+  }
+
+  update(time, dt) {
+    this.t += dt;
+    const cam = this.cameras.main, b = this.box.body, s = dt / 1000;
+    const prog = Phaser.Math.Clamp(-cam.scrollY / TOP, 0, 1);
+    this.night.setAlpha(prog * 0.75);
+    this.stars.forEach((st, i) => st.setAlpha(Phaser.Math.Clamp(prog * 1.6 - 0.25, 0, 1) * (0.65 + 0.35 * Math.sin(this.t / 400 + i))));
+    this.plats.forEach(p => { if (!p.amp) return; const x = p.x + Math.sin(this.t / 1000 * p.speed + p.phase) * p.amp; p.img.x = x; p.z.x = x; p.z.body.updateFromGameObject(); });
+    this.drawProgress();
+    const k0 = this.keys, skill = input.barfHit || Phaser.Input.Keyboard.JustDown(k0.SPACE) || Phaser.Input.Keyboard.JustDown(k0.X);
+    input.jumpHit = input.barfHit = false;
+    if (this.done) return;
+
+    // steering: always in the air, so a quick, floaty feel
+    const k = this.keys;
+    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const dir = left === right ? 0 : (left ? -1 : 1);
+    if (dir) this.facing = dir;
+    const vx = b.velocity.x, turning = dir && vx && Math.sign(vx) !== dir;
+    b.setVelocityX(toward(vx, dir * RUN2, (turning ? ACC2 * 1.5 : dir ? ACC2 : DEC2) * s));
+    // off one side, back on the other
+    if (this.box.x < -26 || this.box.x > 986) { const v = b.velocity.clone(); b.reset(this.box.x < 0 ? 984 : -24, this.box.y); b.velocity.copy(v); }
+
+    // rainbow rocket
+    if (skill) this.rocket();
+    if (this.rocketT > 0) {
+      this.rocketT -= dt; b.setGravityY(0); b.setVelocityY(-ROCKET_V);
+      if ((this.t | 0) % 2 === 0 || Math.random() < 0.6) this.fart.emitParticleAt(this.box.x - this.facing * 6 + Phaser.Math.Between(-6, 6), b.bottom - 2, 1);
+      if (this.rocketT <= 0) { this.frog.setTexture(this.me); this.inv = 700; }
+    } else b.setGravityY(G2);
+
+    // blinking while safe after a hit
+    if (this.inv > 0) { this.inv -= dt; this.frog.setAlpha(Math.floor(this.t / 90) % 2 ? 0.35 : 1); } else this.frog.setAlpha(1);
+
+    // storm clouds and their lightning
+    if (this.rocketT <= 0 && this.inv <= 0) for (const st of this.storms) {
+      const dx = Math.abs(this.box.x - st.x), dy = this.box.y - st.y;
+      if ((dx < 78 && Math.abs(dy) < 40) || (st.on && dx < 26 && dy > 10 && dy < 210)) { this.zap(); break; }
+    }
+
+    // camera follows up and down (never below the start); a long fall costs a heart
+    this.bestY = Math.min(this.bestY, this.box.y);
+    let target = this.anchor - 400; // last cloud you landed on sits low on the screen
+    target = Math.min(target, this.box.y - 140); // rising high (rocket): keep the frog in view
+    target = Math.max(target, this.box.y - (H - 70)); // falling: follow it down
+    target = Phaser.Math.Clamp(target, -TOP - 200, 0);
+    cam.scrollY += (target - cam.scrollY) * Math.min(1, s * 3.2);
+    // never let the frog leave the screen, even on a rocket
+    cam.scrollY = Phaser.Math.Clamp(cam.scrollY, Math.max(this.box.y - (H - 40), -TOP - 200), Math.min(this.box.y - 110, 0));
+    if (this.box.y > Math.min(this.bestY + H + 100, 760)) this.fell();
   }
 }
 
@@ -895,8 +1175,8 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start('play'); }
-    }, Play]
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(/stage=2/.test(location.search) ? 'climb' : 'play'); }
+    }, Play, Climb]
   });
 });
 }
