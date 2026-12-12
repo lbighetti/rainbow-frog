@@ -97,6 +97,9 @@ const flySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" widt
 <ellipse cx="20" cy="19" rx="8" ry="7" fill="#2b2b2b"/><circle cx="25" cy="17" r="2" fill="#fcd440" stroke="none"/></g></svg>`;
 
 const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+// Safari can reuse a smaller rendering of an SVG shown elsewhere on the page (the frog looked tiny and floating),
+// so draw each one onto a canvas of the exact size first
+const raster = (img, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); return c; };
 const uri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 
 // touch + keyboard input shared state
@@ -157,7 +160,7 @@ const pick = (taken, then) => {
   const box = $('frogs'); box.textContent = '';
   Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
     const b = document.createElement('button'); b.className = 'frogBtn'; b.disabled = c === taken;
-    const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly)); img.alt = '';
+    const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly).replace('</svg>', '<!--picker--></svg>')); img.alt = '';
     const label = document.createElement('span'); label.textContent = c === taken ? name + ' (taken)' : name;
     b.append(img, label);
     b.onclick = () => { net.color = c; $('pick').classList.remove('show'); if (net.scene) net.scene.setColor(); then && then(); };
@@ -197,7 +200,7 @@ $('invite').onclick = () => {
   peer.on('error', e => { if (!net.conn) lobby("Couldn't make a link", 'Connection problem (' + e.type + '). Try again in a moment.'); });
 };
 const joinId = new URLSearchParams(location.search).get('join');
-if (!joinId && !location.search.includes('debug')) pick(null);
+if (!joinId && !/debug=end|nopick/.test(location.search)) pick(null);
 if (joinId) {
   net.role = 'guest'; $('invite').hidden = true;
   if (!noPeer()) {
@@ -710,7 +713,7 @@ class Play extends Phaser.Scene {
   }
 }
 
-const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [false, true].map(open => loadImg(uri(frogSvg(open, body, belly))).then(img => ['frog_' + c + (open ? 'Open' : ''), img])));
+const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [false, true].map(open => loadImg(uri(frogSvg(open, body, belly))).then(img => ['frog_' + c + (open ? 'Open' : ''), raster(img, 160, 140)])));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: 960, height: H,
@@ -719,7 +722,7 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, img]) => this.textures.addImage(k, img)); this.textures.addImage('fly', fl); this.scene.start('play'); }
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start('play'); }
     }, Play]
   });
 });
