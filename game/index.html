@@ -74,7 +74,14 @@ const hold = (id, key) => {
 hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const H = 540, SPEED = 260, JUMP = 640, RB_LEN = 200, RB_LIFE = 7000;
+const H = 540, RB_LEN = 200, RB_LIFE = 7000, SCALE = 0.42;
+// movement tuning (px, px/s, px/s²): ramps instead of instant speed changes
+const RUN = 300, ACC = 2600, DEC = 3400, TURN = 5600, AIR_ACC = 1800, AIR_DEC = 700;
+// jump built from height and time to apex, then shaped: lighter at the apex, heavier falling, cut when released
+const JUMP_H = 150, APEX_T = 0.36, G = 2 * JUMP_H / APEX_T ** 2, V0 = 2 * JUMP_H / APEX_T;
+const FALL_MULT = 1.8, CUT_MULT = 2.6, APEX_BAND = 90, APEX_MULT = 0.5, MAX_FALL = 950;
+const COYOTE = 110, BUFFER = 130;
+const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 
 // seeded random so the level is the same every time
 let seed = 7;
@@ -85,15 +92,18 @@ class Play extends Phaser.Scene {
   init() { seed = 7; }
   create() {
     const P = this.physics;
-    this.add.text(0, 0, '', { fontFamily: 'Baloo 2' }); // warm the font
+    this.makeTextures();
 
-    // far parallax clouds
-    for (let i = 0; i < 14; i++) {
-      const g = this.add.graphics().setScrollFactor(0.3);
-      g.fillStyle(0xffffff, 0.55);
-      const x = i * 260 + rnd(0, 120), y = rnd(40, 200), s = rnd(0.6, 1.2);
-      g.fillEllipse(x, y, 160 * s, 50 * s); g.fillEllipse(x + 40 * s, y - 18 * s, 90 * s, 50 * s);
-    }
+    // drifting sky clouds, two parallax layers
+    this.sky = [];
+    [[0.15, 0.45, 6, 0.8], [0.35, 0.7, 14, 1.1]].forEach(([sf, alpha, speed, size], L) => {
+      for (let i = 0; i < 6; i++) {
+        const w = rnd(140, 220) * size, k = 0.5 * size, pad = 40 * k;
+        const key = this.bake('sky' + L + '_' + i, Math.ceil(w + pad * 2), Math.ceil(pad * 3), g => this.puffs(g, w / 2 + pad, pad * 1.4, w, 0xffffff, 0xffffff, k));
+        const c = this.add.image(i * 280 + rnd(0, 160), rnd(50, 230), key).setScrollFactor(sf).setAlpha(alpha);
+        c.speed = reduce ? 0 : speed; c.sf = sf; this.sky.push(c);
+      }
+    });
 
     // level: cloud segments with gaps
     this.ground = P.add.staticGroup();
@@ -101,14 +111,14 @@ class Play extends Phaser.Scene {
     let x = 0;
     segs.push({ x, w: 560, top: 420 }); x += 560;
     for (let i = 0; i < 14; i++) {
-      x += Math.round(rnd(150, 300 + i * 6));
+      x += Math.round(rnd(150, 260 + i * 6));
       const w = Math.round(rnd(200, 460)), top = Math.round(rnd(330, 460));
       segs.push({ x, w, top }); x += w;
     }
-    const last = { x: x + 220, w: 520, top: 400 }; segs.push(last); x = last.x + last.w;
+    const last = { x: x + 200, w: 520, top: 400 }; segs.push(last); x = last.x + last.w;
     this.W = x + 40;
     this.segs = segs;
-    segs.forEach(s => this.cloud(s));
+    segs.forEach((s, i) => this.cloud(s, i));
 
     // flies: one over each gap and a few on clouds
     this.flies = P.add.group({ allowGravity: false, immovable: true });
@@ -119,61 +129,104 @@ class Play extends Phaser.Scene {
     }
 
     // home pond
-    const g = this.add.graphics();
-    const px = last.x + last.w - 170, py = last.top + 8;
-    g.fillStyle(0x3f8fe0).fillEllipse(px, py, 230, 46).lineStyle(4, 0x1f3a24).strokeEllipse(px, py, 230, 46);
-    g.fillStyle(0x3f9b4a).fillEllipse(px - 40, py - 2, 70, 18).fillEllipse(px + 50, py + 4, 56, 14);
+    const g = this.add.graphics().setDepth(2);
+    const px = last.x + last.w - 170, py = last.top + 14;
+    g.fillStyle(0x3f8fe0).fillEllipse(px, py, 230, 40).lineStyle(4, 0x1f3a24).strokeEllipse(px, py, 230, 40);
+    g.fillStyle(0x3f9b4a).fillEllipse(px - 40, py - 2, 70, 16).fillEllipse(px + 50, py + 4, 56, 12);
     this.add.text(px, py - 120, 'Home pond', { fontFamily: 'Baloo 2', fontSize: '30px', fontStyle: '800', color: INK }).setOrigin(0.5);
     this.goal = this.add.zone(px, py - 20, 200, 80); P.add.existing(this.goal, true);
 
-    // rainbow texture: six stripes, red on top
-    const rg = this.make.graphics({ x: 0, y: 0, add: false });
-    rg.fillStyle(0x1f3a24).fillRoundedRect(0, 0, RB_LEN, 34, 10);
-    [0xe8434a, 0xf6913a, 0xfcd440, 0x5cc35b, 0x3f8fe0, 0x8b5bd6].forEach((c, i) => rg.fillStyle(c).fillRect(4, 2 + i * 5, RB_LEN - 8, 5));
-    rg.generateTexture('rb', RB_LEN, 34); rg.destroy();
     this.rainbows = P.add.staticGroup();
 
-    // frog
-    this.frog = P.add.sprite(120, 300, 'frog').setScale(0.42);
-    this.frog.body.setSize(120, 84).setOffset(20, 52);
-    this.frog.setDepth(5);
-    P.add.collider(this.frog, this.ground);
-    P.add.collider(this.frog, this.rainbows);
-    P.add.overlap(this.frog, this.flies, (f, fly) => this.eat(fly));
-    P.add.overlap(this.frog, this.goal, () => this.win());
-    if (!reduce) this.breath = this.tweens.add({ targets: this.frog, scaleY: 0.44, scaleX: 0.415, duration: 350, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // player: an invisible physics box, and the drawn frog that follows it (so squash never changes the hitbox)
+    this.box = this.add.rectangle(120, 300, 44, 34).setVisible(false);
+    P.add.existing(this.box);
+    const b = this.box.body;
+    b.setMaxVelocity(RUN + 80, MAX_FALL).setCollideWorldBounds(true);
+    this.frog = this.add.image(120, 300, 'frog').setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
+    P.add.collider(this.box, this.ground);
+    P.add.collider(this.box, this.rainbows);
+    P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
+    P.add.overlap(this.box, this.goal, () => this.win());
 
     P.world.setBounds(0, 0, this.W, H + 300);
     P.world.setBoundsCollision(true, true, false, false);
-    this.frog.body.setCollideWorldBounds(true);
-    this.cameras.main.setBounds(0, 0, this.W, H).startFollow(this.frog, true, 0.12, 0.12, -80, 60);
+    this.cameras.main.setBounds(0, 0, this.W, H).startFollow(this.box, true, 0.1, 0.1, -110, 60);
 
-    // HUD
+    this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
+    this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: [0xe8434a, 0xfcd440, 0x5cc35b, 0x3f8fe0], lifespan: 380, emitting: false }).setDepth(6);
+
+    // state
     this.barfs = 3; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
+    this.sq = { x: 1, y: 1 }; this.lean = 0; this.wasGround = false; this.airVy = 0; this.runDust = 0; this.t = 0;
     this.checkpoint = { x: 120, y: 300 };
     this.hud = this.add.text(16, 12, '', { fontFamily: 'Baloo 2', fontSize: '26px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 }).setScrollFactor(0).setDepth(10);
     this.updateHud();
-
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X');
+    this.events.on('postupdate', this.place, this);
+    this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
   }
 
-  cloud(s) {
-    const g = this.add.graphics();
-    g.fillStyle(0xbfe3f5).fillRoundedRect(s.x, s.top + 14, s.w, 200, 30);
-    g.fillStyle(0xffffff);
-    for (let cx = s.x + 22; cx < s.x + s.w - 10; cx += 34) g.fillCircle(cx, s.top + 16, rnd(18, 28));
-    g.fillRoundedRect(s.x, s.top + 8, s.w, 190, 26);
-    const z = this.add.zone(s.x + s.w / 2, s.top + 24, s.w, 30);
+  makeTextures() {
+    if (this.textures.exists('rb')) return;
+    const rg = this.make.graphics({ x: 0, y: 0, add: false });
+    rg.fillStyle(0x1f3a24).fillRoundedRect(0, 0, RB_LEN, 34, 10);
+    [0xe8434a, 0xf6913a, 0xfcd440, 0x5cc35b, 0x3f8fe0, 0x8b5bd6].forEach((c, i) => rg.fillStyle(c).fillRect(4, 2 + i * 5, RB_LEN - 8, 5));
+    rg.generateTexture('rb', RB_LEN, 34); rg.clear();
+    rg.fillStyle(0xffffff).fillCircle(8, 8, 8); rg.generateTexture('dust', 16, 16); rg.destroy();
+  }
+
+  // a puffy cloud shape: shaded under-puff with a lighter puff up and to the left, for volume
+  puffs(g, x0, y0, w, shade, light, k = 1) {
+    const r = 30 * k;
+    g.fillStyle(shade, 0.9).fillRoundedRect(x0 - w / 2, y0 - r * 0.2, w, r * 1.3, r * 0.6);
+    for (let x = x0 - w / 2 + r; x <= x0 + w / 2 - r * 0.6; x += r * 1.1) {
+      const rr = r * rnd(0.75, 1.25);
+      g.fillStyle(shade, 0.9).fillCircle(x, y0, rr);
+      g.fillStyle(light, 1).fillCircle(x - rr * 0.18, y0 - rr * 0.18, rr * 0.8);
+    }
+  }
+
+  // draw once into a texture: redrawing hundreds of circles every frame is what made it sluggish
+  bake(key, w, h, draw) {
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    draw(g); g.generateTexture(key, w, h); g.destroy();
+    return key;
+  }
+
+  cloud(s, i) {
+    const deep = 130, ox = 8, oy = 40;
+    const key = this.bake('cloud' + i, s.w + 16, deep + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      // soft outline, then the body, then the puffy top with volume, then a shaded underside
+      g.fillStyle(0x9cc7e3);
+      g.fillRoundedRect(-4, 14, s.w + 8, deep, 34);
+      const tops = [];
+      for (let x = 18; x < s.w - 12; x += rnd(26, 38)) tops.push([x, 20 + rnd(-4, 6), rnd(18, 30)]);
+      tops.forEach(([x, y, r]) => g.fillCircle(x, y, r + 4));
+      g.fillStyle(0xe6f3fc).fillRoundedRect(0, 18, s.w, deep - 4, 30);
+      tops.forEach(([x, y, r]) => g.fillStyle(0xe6f3fc).fillCircle(x, y, r));
+      tops.forEach(([x, y, r]) => g.fillStyle(0xffffff).fillCircle(x - r * 0.2, y - r * 0.2, r * 0.78));
+      g.fillStyle(0xffffff).fillRoundedRect(6, 26, s.w - 12, 44, 20);
+      g.fillStyle(0xcfe4f4);
+      for (let x = 24; x < s.w - 16; x += 44) g.fillCircle(x, deep + 4, rnd(16, 24));
+      g.fillStyle(0xffffff, 0.8).fillEllipse(s.w * 0.3, 40, s.w * 0.25, 10);
+    });
+    const c = this.add.image(s.x - ox, s.top - oy, key).setOrigin(0, 0).setDepth(1);
+    if (!reduce) this.tweens.add({ targets: c, y: c.y + 4, duration: rnd(2400, 3600), yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: rnd(0, 1500) });
+    const z = this.add.zone(s.x + s.w / 2, s.top + 20, s.w, 30);
     this.ground.add(z);
   }
 
   fly(x, y) {
-    const f = this.flies.create(x, y, 'fly').setScale(0.5);
+    const f = this.flies.create(x, y, 'fly').setScale(0.5).setDepth(4);
     f.body.setSize(60, 50);
     if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + rnd(0, 300), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
 
   eat(fly) {
+    this.sparks.explode(10, fly.x, fly.y);
     fly.destroy();
     this.barfs = Math.min(5, this.barfs + 1);
     this.updateHud();
@@ -181,26 +234,59 @@ class Play extends Phaser.Scene {
 
   updateHud() { this.hud.setText('Rainbows ' + '■'.repeat(this.barfs) + '□'.repeat(5 - this.barfs)); }
 
+  // the rainbow stream: six stripes along a curve from the mouth, drawn between progress `tail` and `head`
+  stream(g, p0, p1, p2, tail, head) {
+    g.clear();
+    if (head - tail < 0.02) return;
+    const pts = [], N = 12;
+    for (let i = 0; i <= N; i++) {
+      const t = tail + (head - tail) * i / N, u = 1 - t;
+      const x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
+      const dx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x), dy = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+      const l = Math.hypot(dx, dy) || 1;
+      pts.push({ x, y, nx: -dy / l, ny: dx / l });
+    }
+    const line = (off, w, c) => { g.lineStyle(w, c); g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x + p.nx * off, p.y + p.ny * off)); g.strokePath(); };
+    line(0, 26, 0x1f3a24);
+    [0xe8434a, 0xf6913a, 0xfcd440, 0x5cc35b, 0x3f8fe0, 0x8b5bd6].forEach((c, i) => line((i - 2.5) * 3.6 * Math.sign(p2.x - p0.x || 1), 4.4, c));
+  }
+
   spit() {
     if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
     this.barfs--; this.updateHud();
-    const f = this.frog, b = f.body, dir = this.facing;
+    const f = this.frog, b = this.box.body, dir = this.facing;
     f.setTexture('frogOpen');
-    this.time.delayedCall(220, () => f.active && f.setTexture('frog'));
-    const x = dir > 0 ? b.right - 6 : b.left + 6, y = b.bottom + 16;
-    const r = this.add.image(x, y, 'rb').setOrigin(dir > 0 ? 0 : 1, 0.5).setFlipX(dir < 0).setScale(0.05, 1).setDepth(4);
-    this.tweens.add({ targets: r, scaleX: 1, duration: reduce ? 0 : 90, ease: 'Cubic.out', onComplete: () => {
-      this.rainbows.add(r); r.body.updateFromGameObject();
-      this.time.delayedCall(RB_LIFE - 1500, () => r.active && this.tweens.add({ targets: r, alpha: 0.3, duration: 150, yoyo: true, repeat: 4 }));
-      this.time.delayedCall(RB_LIFE, () => r.active && r.destroy());
-    }});
+    this.time.delayedCall(260, () => f.active && f.setTexture('frog'));
+    this.sq = { x: 1.18, y: 0.86 };
+    b.velocity.x -= dir * 80; // a little recoil
+    const x = dir > 0 ? b.right - 4 : b.left + 4, y = b.bottom + 16;
+    // stream: a lobbed arc from the mouth that lands in the middle of the bridge
+    const mid = x + dir * RB_LEN / 2;
+    const p0 = { x: this.box.x + dir * 6, y: b.bottom - 22 }, p2 = { x: mid, y: y - 10 }, p1 = { x: (p0.x + mid) / 2, y: Math.min(p0.y, p2.y) - 55 };
+    const g = this.add.graphics().setDepth(6), pr = { tail: 0, head: 0 };
+    const draw = () => this.stream(g, p0, p1, p2, pr.tail, pr.head);
+    const r = this.add.image(mid, y, 'rb').setOrigin(0.5).setFlipX(dir < 0).setScale(0.05, 1).setDepth(4).setVisible(false);
+    const land = () => {
+      r.setVisible(true);
+      this.tweens.add({ targets: r, scaleX: 1, duration: reduce ? 0 : 80, ease: 'Back.out', onComplete: () => {
+        this.rainbows.add(r); r.body.updateFromGameObject();
+        this.sparks.explode(8, x + dir * RB_LEN, y);
+        this.time.delayedCall(RB_LIFE - 1500, () => r.active && this.tweens.add({ targets: r, alpha: 0.3, duration: 150, yoyo: true, repeat: 4 }));
+        this.time.delayedCall(RB_LIFE, () => r.active && r.destroy());
+      }});
+      // the tail of the stream drains into the bridge
+      this.tweens.add({ targets: pr, tail: 1, duration: reduce ? 0 : 110, ease: 'Quad.in', onUpdate: draw, onComplete: () => g.destroy() });
+    };
+    if (reduce) { land(); return; }
+    this.tweens.add({ targets: pr, head: 1, duration: 120, ease: 'Sine.inOut', onUpdate: draw, onComplete: () => { this.sparks.explode(10, mid, y - 10); this.dust.explode(4, mid, y - 14); land(); } });
   }
 
   win() {
     if (this.done) return;
     this.done = true;
-    this.frog.body.setVelocity(0, 0);
-    const t = this.add.text(this.cameras.main.midPoint.x, 200, 'Home!\nTap or press Space to play again', { fontFamily: 'Baloo 2', fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setDepth(20);
+    this.box.body.setVelocity(0, 0).setGravityY(0);
+    this.sparks.explode(30, this.box.x, this.box.y - 40);
+    this.add.text(this.cameras.main.midPoint.x, 200, 'Home!\nTap or press Space to play again', { fontFamily: 'Baloo 2', fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setDepth(20);
     this.time.delayedCall(400, () => {
       this.input.once('pointerdown', () => this.scene.restart());
       this.keys.SPACE.once('down', () => this.scene.restart());
@@ -209,33 +295,80 @@ class Play extends Phaser.Scene {
   }
 
   update(time, dt) {
+    this.t += dt;
+    const cam = this.cameras.main;
+    this.sky.forEach(c => { c.x -= c.speed * dt / 1000; if (c.x - cam.scrollX * c.sf < -320) c.x += 960 + 640; });
     if (this.done) return;
-    const k = this.keys, f = this.frog, b = f.body;
+    const k = this.keys, b = this.box.body, s = dt / 1000;
     const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const held = input.jump || k.UP.isDown || k.W.isDown;
     const jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
     const barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
     input.jumpHit = input.barfHit = false;
 
-    b.setVelocityX(left === right ? 0 : (left ? -SPEED : SPEED));
-    if (left !== right) { this.facing = left ? -1 : 1; f.setFlipX(left); }
-
     const onGround = b.blocked.down || b.touching.down;
+    const dir = left === right ? 0 : (left ? -1 : 1);
+    if (dir) this.facing = dir;
+
+    // horizontal: accelerate, brake and turn at different rates, less grip in the air
+    const vx = b.velocity.x;
+    const turning = dir && vx && Math.sign(vx) !== dir;
+    const a = onGround ? (turning ? TURN : dir ? ACC : DEC) : (turning ? AIR_ACC * 1.4 : dir ? AIR_ACC : AIR_DEC);
+    b.setVelocityX(toward(vx, dir * RUN, a * s));
+    if (onGround && turning && Math.abs(vx) > 150 && this.t - this.runDust > 60) { this.dust.explode(2, this.box.x, b.bottom); this.runDust = this.t; this.sq = { x: 1.12, y: 0.9 }; }
+    else if (onGround && Math.abs(vx) > 200 && this.t - this.runDust > 140) { this.dust.explode(1, this.box.x - Math.sign(vx) * 18, b.bottom); this.runDust = this.t; }
+
+    // landing: squash by impact speed, puff of dust
+    if (onGround && !this.wasGround) {
+      const hit = Phaser.Math.Clamp(this.airVy / MAX_FALL, 0.25, 1);
+      this.sq = { x: 1 + 0.35 * hit, y: 1 - 0.3 * hit };
+      this.dust.explode(Math.round(4 + 6 * hit), this.box.x, b.bottom);
+    }
+    if (!onGround) this.airVy = b.velocity.y;
+    this.wasGround = onGround;
+
     if (onGround) {
-      this.coyote = 110;
-      const s = this.segs.find(s => f.x >= s.x && f.x <= s.x + s.w);
-      if (s) this.checkpoint = { x: Phaser.Math.Clamp(f.x, s.x + 40, s.x + s.w - 40), y: s.top - 60 };
+      this.coyote = COYOTE;
+      const seg = this.segs.find(g => this.box.x >= g.x && this.box.x <= g.x + g.w);
+      if (seg) this.checkpoint = { x: Phaser.Math.Clamp(this.box.x, seg.x + 40, seg.x + seg.w - 40), y: seg.top - 60 };
     } else this.coyote -= dt;
-    this.buffer = jumpHit ? 120 : this.buffer - dt;
-    if (this.buffer > 0 && this.coyote > 0) { b.setVelocityY(-JUMP); this.buffer = 0; this.coyote = 0; }
-    if (!(input.jump || k.UP.isDown || k.W.isDown) && b.velocity.y < -200) b.setVelocityY(-200); // short hop on release
+    this.buffer = jumpHit ? BUFFER : this.buffer - dt;
+    if (this.buffer > 0 && this.coyote > 0) {
+      b.setVelocityY(-V0); this.buffer = 0; this.coyote = 0;
+      this.sq = { x: 0.75, y: 1.3 };
+      this.dust.explode(5, this.box.x, b.bottom);
+    }
+
+    // gravity shaping
+    const vy = b.velocity.y;
+    let mult = vy < 0 ? (held ? 1 : CUT_MULT) : FALL_MULT;
+    if (held && Math.abs(vy) < APEX_BAND && !onGround) mult = APEX_MULT;
+    b.setGravityY(G * mult);
 
     if (barfHit) this.spit();
 
-    if (f.y > H + 120) { // fell: back to the last cloud
+    if (this.box.y > H + 120) { // fell: back to the last cloud
       b.reset(this.checkpoint.x, this.checkpoint.y);
       this.barfs = Math.max(this.barfs, 2); this.updateHud();
-      this.cameras.main.flash(150, 255, 255, 255);
+      cam.flash(150, 255, 255, 255);
     }
+  }
+
+  // after physics: draw the frog on the box, with squash and stretch, lean, run bounce and breathing
+  place(time, dt) {
+    const b = this.box.body, f = this.frog;
+    if (!b) return;
+    const ease = Math.min(1, (dt || 16) / 1000 * 14);
+    this.sq.x += (1 - this.sq.x) * ease; this.sq.y += (1 - this.sq.y) * ease;
+    const onGround = b.blocked.down || b.touching.down;
+    let sx = this.sq.x, sy = this.sq.y, bob = 0;
+    if (!onGround) { const st = Math.min(Math.abs(b.velocity.y) / MAX_FALL, 1) * 0.12; sx *= 1 - st * 0.6; sy *= 1 + st; }
+    else if (Math.abs(b.velocity.x) > 40) bob = Math.abs(Math.sin(this.t / 70)) * 4;
+    else if (!reduce) { const br = Math.sin(this.t / 110) * 0.025; sx *= 1 - br * 0.5; sy *= 1 + br; }
+    this.lean += ((b.velocity.x / RUN) * 0.12 - this.lean) * ease;
+    f.setPosition(this.box.x, b.bottom + 2 - bob).setScale(SCALE * sx, SCALE * sy).setRotation(this.lean).setFlipX(this.facing < 0);
+    const cam = this.cameras.main;
+    cam.followOffset.x += (-this.facing * 110 - cam.followOffset.x) * Math.min(1, (dt || 16) / 1000 * 3);
   }
 }
 
@@ -243,7 +376,7 @@ Promise.all([loadImg(uri(frogSvg(false))), loadImg(uri(frogSvg(true))), loadImg(
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: 960, height: H,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    physics: { default: 'arcade', arcade: { gravity: { y: 1500 } } },
+    physics: { default: 'arcade', arcade: { gravity: { y: 0 } } },
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
