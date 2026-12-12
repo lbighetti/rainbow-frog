@@ -32,6 +32,18 @@ header p{margin:0;font-size:14px;opacity:.85}
 #lobby p{margin:0 0 10px;line-height:1.3}
 #lobby input{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:2px solid #1f3a24;border-radius:8px}
 #lobby .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#pick{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:rgba(31,58,36,.6);padding:16px}
+#pick.show{display:grid}
+#pick .card{background:#fff;border:4px solid #1f3a24;border-radius:18px;padding:16px 20px;width:min(100%,620px);text-align:center}
+#pick h2{margin:0;font-size:28px;line-height:1.1}
+#pick p{margin:4px 0 0;line-height:1.3}
+.frogs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.frogBtn{font:inherit;font-weight:800;font-size:16px;color:#1f3a24;border:4px solid #1f3a24;border-radius:16px;background:#f3faff;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.frogBtn img{width:100%;max-width:96px;height:auto}
+.frogBtn:hover:not(:disabled){background:#fcd440}
+.frogBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
+.frogBtn:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:480px){.frogs{grid-template-columns:repeat(2,1fr)}}
 #turn{display:none;position:fixed;inset:0;z-index:20;background:#1f3a24;color:#e9f9d9;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
 #turn p{margin:0;font-size:26px;font-weight:800;line-height:1.2}
 #turn svg{width:120px;height:120px;animation:tilt 1.8s ease-in-out infinite}
@@ -44,6 +56,7 @@ header p{margin:0;font-size:14px;opacity:.85}
 </style>
 </head>
 <body>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><div class="frogs" id="frogs"></div></div></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
 <header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><button class="btn" id="invite">Play together</button></div></header>
 <div id="game">
@@ -135,13 +148,37 @@ const friendLeft = () => {
   net.conn = null; $('netStatus').textContent = 'Your friend left'; $('invite').hidden = net.role === 'guest';
   if (net.scene) net.scene.dropFriend();
 };
+// frog colours: body and belly
+const COLORS = { green: ['#6cc04a', '#cdeea0', 'Green'], orange: ['#f6913a', '#ffe0b0', 'Orange'], blue: ['#7cc8f0', '#dcf2ff', 'Light blue'], pink: ['#f7a8c8', '#ffe6f0', 'Pink'] };
+const colorNum = c => parseInt(COLORS[c][0].slice(1), 16);
+// the colour picker; `taken` is the host's colour when joining
+const pick = (taken, then) => {
+  $('pickText').textContent = taken ? 'Your friend is the ' + COLORS[taken][2].toLowerCase() + ' frog, so pick another one.' : '';
+  const box = $('frogs'); box.textContent = '';
+  Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
+    const b = document.createElement('button'); b.className = 'frogBtn'; b.disabled = c === taken;
+    const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly)); img.alt = '';
+    const label = document.createElement('span'); label.textContent = c === taken ? name + ' (taken)' : name;
+    b.append(img, label);
+    b.onclick = () => { net.color = c; $('pick').classList.remove('show'); if (net.scene) net.scene.setColor(); then && then(); };
+    box.append(b);
+  });
+  $('pick').classList.add('show');
+  const first = box.querySelector('button:not(:disabled)'); if (first) first.focus();
+};
+// both sides say hello with their colour; the guest only picks once it knows the host's
+const hello = c => {
+  net.friendColor = c;
+  if (net.role === 'guest') pick(c, () => { send({ t: 'hello', c: net.color }); net.scene && net.scene.scene.restart(); });
+  else if (net.scene) net.scene.scene.restart();
+};
 const attach = conn => {
   conn.on('open', () => {
     net.conn = conn; closeLobby();
     $('netStatus').textContent = 'Playing together'; $('invite').hidden = true;
-    if (net.scene) net.scene.scene.restart();
+    if (net.role === 'host') send({ t: 'hello', c: net.color });
   });
-  conn.on('data', m => net.scene && net.scene.onNet(m));
+  conn.on('data', m => { if (m.t === 'hello') hello(m.c); else if (net.scene) net.scene.onNet(m); });
   conn.on('close', friendLeft);
   conn.on('error', friendLeft);
 };
@@ -160,6 +197,7 @@ $('invite').onclick = () => {
   peer.on('error', e => { if (!net.conn) lobby("Couldn't make a link", 'Connection problem (' + e.type + '). Try again in a moment.'); });
 };
 const joinId = new URLSearchParams(location.search).get('join');
+if (!joinId && !location.search.includes('debug')) pick(null);
 if (joinId) {
   net.role = 'guest'; $('invite').hidden = true;
   if (!noPeer()) {
@@ -188,7 +226,7 @@ class Play extends Phaser.Scene {
     const P = this.physics;
     net.scene = this;
     if (location.search.includes('debug')) window.scene = this; // for automated tests
-    this.me = net.role === 'guest' ? 'frog2' : 'frog'; this.them = this.me === 'frog' ? 'frog2' : 'frog';
+    this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
     this.makeTextures();
 
@@ -227,7 +265,7 @@ class Play extends Phaser.Scene {
 
     // flies: one over each gap and a few on clouds
     this.flies = P.add.group({ allowGravity: false, immovable: true });
-    this.flyList = [];
+    this.flyList = []; this.flySpots = [];
     for (let i = 1; i < segs.length; i++) {
       const a = segs[i - 1], b = segs[i];
       this.fly((a.x + a.w + b.x) / 2, Math.min(a.top, b.top) - 130);
@@ -405,11 +443,19 @@ class Play extends Phaser.Scene {
     });
   }
 
-  fly(x, y) {
+  fly(x, y, id = this.flyList.length, pop = false) {
     const f = this.flies.create(x, y, 'fly').setScale(0.5).setDepth(4);
-    f.id = this.flyList.length; this.flyList.push(f);
+    f.id = id; this.flyList[id] = f; this.flySpots[id] = { x, y };
     f.body.setSize(60, 50);
-    if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + rnd(0, 300), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // level flies use the seeded random; respawned ones must not, so both players' levels stay identical
+    const wob = pop ? Math.random() * 300 : rnd(0, 300);
+    if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + wob, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (pop && !reduce) { this.tweens.add({ targets: f, scale: { from: 0, to: 0.5 }, duration: 300, ease: 'Back.out' }); this.sparks.explode(6, x, y); }
+  }
+
+  // bring back every eaten fly when someone goes back to the start, on both screens
+  respawnFlies() {
+    this.flySpots.forEach((p, i) => { const f = this.flyList[i]; if (!f || !f.active) this.fly(p.x, p.y, i, true); });
   }
 
   eat(fly) {
@@ -423,7 +469,7 @@ class Play extends Phaser.Scene {
   // the other player's frog: drawn where their messages say, smoothed between updates
   addFriend() {
     const img = this.add.image(120, 334, this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(4.9);
-    this.friend = { img, x: 120, b: 334, tx: 120, tb: 334, sx: 1, sy: 1, r: 0, f: 1, cp: null, seen: false };
+    this.friend = { img, x: 120, b: 334, tx: 120, tb: 334, sx: 1, sy: 1, r: 0, f: 1, seen: false };
   }
 
   dropFriend() {
@@ -436,10 +482,11 @@ class Play extends Phaser.Scene {
   onNet(m) {
     const fr = this.friend;
     if (m.t === 's' && fr) {
-      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, cp: m.cp });
+      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f });
       if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img);
     else if (m.t === 'eat') { const f = this.flyList[m.i]; if (f && f.active) { this.sparks.explode(10, f.x, f.y); f.destroy(); } }
+    else if (m.t === 'flies') this.respawnFlies();
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
   }
@@ -459,6 +506,12 @@ class Play extends Phaser.Scene {
   say(msg) {
     const t = this.add.text(480, 200, msg, { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.tweens.add({ targets: t, y: 150, alpha: 0, delay: 900, duration: 700, onComplete: () => t.destroy() });
+  }
+
+  setColor(quiet) {
+    this.me = 'frog_' + (net.color || 'green');
+    this.them = 'frog_' + (net.friendColor || (net.color === 'orange' ? 'green' : 'orange'));
+    if (!quiet && this.frog) this.frog.setTexture(this.me);
   }
 
   updateHud() {
@@ -517,6 +570,8 @@ class Play extends Phaser.Scene {
       r.setVisible(true);
       this.tweens.add({ targets: r, scaleX: 1, duration: reduce ? 0 : 80, ease: 'Back.out', onComplete: () => {
         this.rainbows.add(r); r.body.updateFromGameObject();
+        // one-way, like some Mario platforms: jump up through it, land on top
+        Object.assign(r.body.checkCollision, { down: false, left: false, right: false });
         this.sparks.explode(8, x + dir * RB_LEN, y);
         this.time.delayedCall(RB_LIFE - 1500, () => r.active && this.tweens.add({ targets: r, alpha: 0.3, duration: 150, yoyo: true, repeat: 4 }));
         this.time.delayedCall(RB_LIFE, () => r.active && r.destroy());
@@ -603,11 +658,11 @@ class Play extends Phaser.Scene {
       let cp;
       if (this.hearts <= 0) { // out of hearts: back to the very beginning, fresh hearts and rainbows
         this.hearts = HEARTS; this.barfs = 3; cp = this.checkpoint = { ...START };
+        this.respawnFlies(); send({ t: 'flies' }); // flies come back for both players
         this.say('Back to the start!');
         cam.flash(300, 255, 255, 255);
       } else {
-        const fcp = this.friend && this.friend.cp;
-        cp = fcp && fcp.x > this.checkpoint.x ? fcp : this.checkpoint;
+        cp = this.checkpoint; // always your own last cloud: predictable, even in co-op
         this.barfs = Math.max(this.barfs, 2);
         cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
       }
@@ -637,7 +692,7 @@ class Play extends Phaser.Scene {
     if (this.sendT <= 0) { // about 20 updates a second
       this.sendT = 50;
       const r2 = v => Math.round(v * 100) / 100;
-      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing, cp: this.checkpoint });
+      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing });
     }
     const fr = this.friend;
     if (!fr || !fr.seen) return;
@@ -649,14 +704,14 @@ class Play extends Phaser.Scene {
     const v = cam.worldView, a = this.arrow.clear();
     if (fr.x < v.x - 10 || fr.x > v.right + 10) {
       const lft = fr.x < v.x, ax = lft ? 26 : cam.width - 26, ay = Phaser.Math.Clamp(fr.b - 30 - v.y, 70, H - 110), d = lft ? -1 : 1;
-      a.fillStyle(this.them === 'frog' ? 0x6cc04a : 0xf6913a).lineStyle(4, 0x1f3a24);
+      a.fillStyle(colorNum(this.them.slice(5))).lineStyle(4, 0x1f3a24);
       a.fillTriangle(ax + d * 16, ay, ax - d * 12, ay - 16, ax - d * 12, ay + 16).strokeTriangle(ax + d * 16, ay, ax - d * 12, ay - 16, ax - d * 12, ay + 16);
     }
   }
 }
 
-Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(frogSvg(false))), loadImg(uri(frogSvg(true))), loadImg(uri(flySvg)),
-  loadImg(uri(frogSvg(false, '#f6913a', '#ffe0b0'))), loadImg(uri(frogSvg(true, '#f6913a', '#ffe0b0')))]).then(([, a, o, fl, a2, o2]) => {
+const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [false, true].map(open => loadImg(uri(frogSvg(open, body, belly))).then(img => ['frog_' + c + (open ? 'Open' : ''), img])));
+Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: 960, height: H,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -664,7 +719,7 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { this.textures.addImage('frog', a); this.textures.addImage('frogOpen', o); this.textures.addImage('fly', fl); this.textures.addImage('frog2', a2); this.textures.addImage('frog2Open', o2); this.scene.start('play'); }
+      create() { frogs.forEach(([k, img]) => this.textures.addImage(k, img)); this.textures.addImage('fly', fl); this.scene.start('play'); }
     }, Play]
   });
 });
