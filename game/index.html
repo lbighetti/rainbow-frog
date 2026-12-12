@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rainbow Frog</title>
+<meta name="claude:search" content="A small browser platformer for touch screens and keyboards. A green cartoon frog hops along a floor of fluffy clouds and spits rainbows that become bridges over the gaps. Collect flies to refill rainbows and reach the home pond.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:'Baloo 2',system-ui,sans-serif;color:#1f3a24;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:#1f3a24;color:#e9f9d9}
+h1{margin:0;font-size:22px;line-height:1;font-weight:800}
+header p{margin:0;font-size:14px;opacity:.85}
+#game{position:relative;height:calc(100dvh - 44px);background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
+#game canvas{display:block;margin:0 auto;touch-action:none}
+.pad{position:absolute;bottom:14px;display:flex;gap:14px;touch-action:none}
+.pad.l{left:14px}.pad.r{right:14px}
+.pad button{width:76px;height:76px;border-radius:50%;border:4px solid #1f3a24;background:rgba(255,255,255,.75);display:grid;place-items:center;padding:0;touch-action:none;cursor:pointer}
+.pad button.on{background:#fcd440}
+.pad button:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
+.pad svg{width:38px;height:38px}
+@media(hover:hover) and (pointer:fine){.pad{opacity:.55}}
+@media(max-width:600px){header p{display:none}.pad button{width:66px;height:66px}}
+</style>
+</head>
+<body>
+<header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p></header>
+<div id="game">
+<div class="pad l">
+<button id="bl" aria-label="Move left"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="br" aria-label="Move right"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div class="pad r">
+<button id="bb" aria-label="Spit a rainbow"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M3 18a9 9 0 0 1 18 0" stroke="#e8434a"/><path d="M6 18a6 6 0 0 1 12 0" stroke="#fcd440"/><path d="M9 18a3 3 0 0 1 6 0" stroke="#3f8fe0"/></svg></button>
+<button id="bj" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg></button>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script>
+{
+const INK = '#1f3a24';
+const frogSvg = open => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 70" width="160" height="140">
+<g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="40" cy="48" rx="33" ry="19" fill="#6cc04a"/>
+<ellipse cx="40" cy="54" rx="18" ry="10" fill="#cdeea0" stroke="none"/>
+<ellipse cx="40" cy="36" rx="30" ry="19" fill="#6cc04a"/>
+<circle cx="25" cy="17" r="11" fill="#6cc04a"/><circle cx="55" cy="17" r="11" fill="#6cc04a"/>
+<circle cx="25" cy="18" r="7" fill="#fff"/><circle cx="55" cy="18" r="7" fill="#fff"/>
+<circle cx="27" cy="20" r="3" fill="${INK}" stroke="none"/><circle cx="57" cy="20" r="3" fill="${INK}" stroke="none"/>
+<ellipse cx="18" cy="38" rx="5" ry="3" fill="#f49ab0" stroke="none"/>
+${open
+  ? '<path d="M27 36 Q40 42 53 36 Q51 52 40 52 Q29 52 27 36 Z" fill="#5b1a2a"/><ellipse cx="36" cy="48" rx="6" ry="2.5" fill="#f2708a" stroke="none"/>'
+  : '<path d="M28 39 Q40 46 52 39" fill="none"/>'}
+</g></svg>`;
+const flySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" width="80" height="60">
+<g stroke="${INK}" stroke-width="2.5"><ellipse cx="13" cy="10" rx="9" ry="7" fill="#ffffffcc"/><ellipse cx="27" cy="10" rx="9" ry="7" fill="#ffffffcc"/>
+<ellipse cx="20" cy="19" rx="8" ry="7" fill="#2b2b2b"/><circle cx="25" cy="17" r="2" fill="#fcd440" stroke="none"/></g></svg>`;
+
+const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+const uri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+
+// touch + keyboard input shared state
+const input = { left: false, right: false, jump: false, barf: false, jumpHit: false, barfHit: false };
+const hold = (id, key) => {
+  const b = document.getElementById(id);
+  const down = e => { e.preventDefault(); if (!input[key]) input[key + 'Hit'] = true; input[key] = true; b.classList.add('on'); };
+  const up = e => { e.preventDefault(); input[key] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', down);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, up));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+};
+hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const H = 540, SPEED = 260, JUMP = 640, RB_LEN = 200, RB_LIFE = 7000;
+
+// seeded random so the level is the same every time
+let seed = 7;
+const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
+
+class Play extends Phaser.Scene {
+  constructor() { super('play'); }
+  init() { seed = 7; }
+  create() {
+    const P = this.physics;
+    this.add.text(0, 0, '', { fontFamily: 'Baloo 2' }); // warm the font
+
+    // far parallax clouds
+    for (let i = 0; i < 14; i++) {
+      const g = this.add.graphics().setScrollFactor(0.3);
+      g.fillStyle(0xffffff, 0.55);
+      const x = i * 260 + rnd(0, 120), y = rnd(40, 200), s = rnd(0.6, 1.2);
+      g.fillEllipse(x, y, 160 * s, 50 * s); g.fillEllipse(x + 40 * s, y - 18 * s, 90 * s, 50 * s);
+    }
+
+    // level: cloud segments with gaps
+    this.ground = P.add.staticGroup();
+    const segs = [];
+    let x = 0;
+    segs.push({ x, w: 560, top: 420 }); x += 560;
+    for (let i = 0; i < 14; i++) {
+      x += Math.round(rnd(150, 300 + i * 6));
+      const w = Math.round(rnd(200, 460)), top = Math.round(rnd(330, 460));
+      segs.push({ x, w, top }); x += w;
+    }
+    const last = { x: x + 220, w: 520, top: 400 }; segs.push(last); x = last.x + last.w;
+    this.W = x + 40;
+    this.segs = segs;
+    segs.forEach(s => this.cloud(s));
+
+    // flies: one over each gap and a few on clouds
+    this.flies = P.add.group({ allowGravity: false, immovable: true });
+    for (let i = 1; i < segs.length; i++) {
+      const a = segs[i - 1], b = segs[i];
+      this.fly((a.x + a.w + b.x) / 2, Math.min(a.top, b.top) - 130);
+      if (i % 3 === 0) this.fly(b.x + b.w / 2, b.top - 70);
+    }
+
+    // home pond
+    const g = this.add.graphics();
+    const px = last.x + last.w - 170, py = last.top + 8;
+    g.fillStyle(0x3f8fe0).fillEllipse(px, py, 230, 46).lineStyle(4, 0x1f3a24).strokeEllipse(px, py, 230, 46);
+    g.fillStyle(0x3f9b4a).fillEllipse(px - 40, py - 2, 70, 18).fillEllipse(px + 50, py + 4, 56, 14);
+    this.add.text(px, py - 120, 'Home pond', { fontFamily: 'Baloo 2', fontSize: '30px', fontStyle: '800', color: INK }).setOrigin(0.5);
+    this.goal = this.add.zone(px, py - 20, 200, 80); P.add.existing(this.goal, true);
+
+    // rainbow texture: six stripes, red on top
+    const rg = this.make.graphics({ x: 0, y: 0, add: false });
+    rg.fillStyle(0x1f3a24).fillRoundedRect(0, 0, RB_LEN, 34, 10);
+    [0xe8434a, 0xf6913a, 0xfcd440, 0x5cc35b, 0x3f8fe0, 0x8b5bd6].forEach((c, i) => rg.fillStyle(c).fillRect(4, 2 + i * 5, RB_LEN - 8, 5));
+    rg.generateTexture('rb', RB_LEN, 34); rg.destroy();
+    this.rainbows = P.add.staticGroup();
+
+    // frog
+    this.frog = P.add.sprite(120, 300, 'frog').setScale(0.42);
+    this.frog.body.setSize(120, 84).setOffset(20, 52);
+    this.frog.setDepth(5);
+    P.add.collider(this.frog, this.ground);
+    P.add.collider(this.frog, this.rainbows);
+    P.add.overlap(this.frog, this.flies, (f, fly) => this.eat(fly));
+    P.add.overlap(this.frog, this.goal, () => this.win());
+    if (!reduce) this.breath = this.tweens.add({ targets: this.frog, scaleY: 0.44, scaleX: 0.415, duration: 350, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+
+    P.world.setBounds(0, 0, this.W, H + 300);
+    P.world.setBoundsCollision(true, true, false, false);
+    this.frog.body.setCollideWorldBounds(true);
+    this.cameras.main.setBounds(0, 0, this.W, H).startFollow(this.frog, true, 0.12, 0.12, -80, 60);
+
+    // HUD
+    this.barfs = 3; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
+    this.checkpoint = { x: 120, y: 300 };
+    this.hud = this.add.text(16, 12, '', { fontFamily: 'Baloo 2', fontSize: '26px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 }).setScrollFactor(0).setDepth(10);
+    this.updateHud();
+
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X');
+  }
+
+  cloud(s) {
+    const g = this.add.graphics();
+    g.fillStyle(0xbfe3f5).fillRoundedRect(s.x, s.top + 14, s.w, 200, 30);
+    g.fillStyle(0xffffff);
+    for (let cx = s.x + 22; cx < s.x + s.w - 10; cx += 34) g.fillCircle(cx, s.top + 16, rnd(18, 28));
+    g.fillRoundedRect(s.x, s.top + 8, s.w, 190, 26);
+    const z = this.add.zone(s.x + s.w / 2, s.top + 24, s.w, 30);
+    this.ground.add(z);
+  }
+
+  fly(x, y) {
+    const f = this.flies.create(x, y, 'fly').setScale(0.5);
+    f.body.setSize(60, 50);
+    if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + rnd(0, 300), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
+  eat(fly) {
+    fly.destroy();
+    this.barfs = Math.min(5, this.barfs + 1);
+    this.updateHud();
+  }
+
+  updateHud() { this.hud.setText('Rainbows ' + '■'.repeat(this.barfs) + '□'.repeat(5 - this.barfs)); }
+
+  spit() {
+    if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
+    this.barfs--; this.updateHud();
+    const f = this.frog, b = f.body, dir = this.facing;
+    f.setTexture('frogOpen');
+    this.time.delayedCall(220, () => f.active && f.setTexture('frog'));
+    const x = dir > 0 ? b.right - 6 : b.left + 6, y = b.bottom + 16;
+    const r = this.add.image(x, y, 'rb').setOrigin(dir > 0 ? 0 : 1, 0.5).setFlipX(dir < 0).setScale(0.05, 1).setDepth(4);
+    this.tweens.add({ targets: r, scaleX: 1, duration: reduce ? 0 : 90, ease: 'Cubic.out', onComplete: () => {
+      this.rainbows.add(r); r.body.updateFromGameObject();
+      this.time.delayedCall(RB_LIFE - 1500, () => r.active && this.tweens.add({ targets: r, alpha: 0.3, duration: 150, yoyo: true, repeat: 4 }));
+      this.time.delayedCall(RB_LIFE, () => r.active && r.destroy());
+    }});
+  }
+
+  win() {
+    if (this.done) return;
+    this.done = true;
+    this.frog.body.setVelocity(0, 0);
+    const t = this.add.text(this.cameras.main.midPoint.x, 200, 'Home!\nTap or press Space to play again', { fontFamily: 'Baloo 2', fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setDepth(20);
+    this.time.delayedCall(400, () => {
+      this.input.once('pointerdown', () => this.scene.restart());
+      this.keys.SPACE.once('down', () => this.scene.restart());
+      document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', () => this.scene.isActive() && this.done && this.scene.restart(), { once: true }));
+    });
+  }
+
+  update(time, dt) {
+    if (this.done) return;
+    const k = this.keys, f = this.frog, b = f.body;
+    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
+    const barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
+    input.jumpHit = input.barfHit = false;
+
+    b.setVelocityX(left === right ? 0 : (left ? -SPEED : SPEED));
+    if (left !== right) { this.facing = left ? -1 : 1; f.setFlipX(left); }
+
+    const onGround = b.blocked.down || b.touching.down;
+    if (onGround) {
+      this.coyote = 110;
+      const s = this.segs.find(s => f.x >= s.x && f.x <= s.x + s.w);
+      if (s) this.checkpoint = { x: Phaser.Math.Clamp(f.x, s.x + 40, s.x + s.w - 40), y: s.top - 60 };
+    } else this.coyote -= dt;
+    this.buffer = jumpHit ? 120 : this.buffer - dt;
+    if (this.buffer > 0 && this.coyote > 0) { b.setVelocityY(-JUMP); this.buffer = 0; this.coyote = 0; }
+    if (!(input.jump || k.UP.isDown || k.W.isDown) && b.velocity.y < -200) b.setVelocityY(-200); // short hop on release
+
+    if (barfHit) this.spit();
+
+    if (f.y > H + 120) { // fell: back to the last cloud
+      b.reset(this.checkpoint.x, this.checkpoint.y);
+      this.barfs = Math.max(this.barfs, 2); this.updateHud();
+      this.cameras.main.flash(150, 255, 255, 255);
+    }
+  }
+}
+
+Promise.all([loadImg(uri(frogSvg(false))), loadImg(uri(frogSvg(true))), loadImg(uri(flySvg))]).then(([a, o, fl]) => {
+  new Phaser.Game({
+    type: Phaser.AUTO, parent: 'game', transparent: true, width: 960, height: H,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'arcade', arcade: { gravity: { y: 1500 } } },
+    input: { activePointers: 4 },
+    scene: [class Boot extends Phaser.Scene {
+      constructor() { super('boot'); }
+      create() { this.textures.addImage('frog', a); this.textures.addImage('frogOpen', o); this.textures.addImage('fly', fl); this.scene.start('play'); }
+    }, Play]
+  });
+});
+}
+</script>
+</body>
+</html>
