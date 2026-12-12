@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frog, chunky arena style</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#f2ecd8}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 880px; height: 700px; box-sizing: border-box; padding: 36px 40px; background: #2e2d27; font-family: 'Baloo 2', system-ui, sans-serif; color: #f2ecd8; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 44px; line-height: 1.05; font-weight: 800">Same frog, chunkier</h1>
+<p style="margin: 0; font-size: 17px; font-weight: 500">Thick black outlines, one flat colour plus one shade, dot eyes, stubby limbs, dull ground so he pops.</p>
+<svg viewBox="0 0 800 520" width="800" height="520" role="img" aria-label="A chunky round green frog with thick black outlines and stubby limbs, barfing a striped rainbow into a puddle on a dull stony ground">
+<defs>
+<clipPath id="body"><ellipse cx="300" cy="330" rx="120" ry="100"></ellipse></clipPath>
+</defs>
+<!-- ground -->
+<rect x="0" y="0" width="800" height="520" rx="18" fill="#5b5a4c"></rect>
+<g fill="#6c6b5b">
+<ellipse cx="90" cy="90" rx="14" ry="8"></ellipse>
+<ellipse cx="700" cy="120" rx="10" ry="6"></ellipse>
+<ellipse cx="520" cy="60" rx="8" ry="5"></ellipse>
+<ellipse cx="120" cy="470" rx="12" ry="7"></ellipse>
+<ellipse cx="760" cy="330" rx="9" ry="5"></ellipse>
+<ellipse cx="460" cy="490" rx="11" ry="6"></ellipse>
+</g>
+<!-- shadows -->
+<ellipse cx="300" cy="468" rx="110" ry="18" fill="#000000" opacity="0.3"></ellipse>
+<g stroke="#111111" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<!-- rainbow puddle -->
+<ellipse cx="640" cy="462" rx="110" ry="26" fill="#e84a4a"></ellipse>
+<ellipse cx="640" cy="462" rx="84" ry="19" fill="#f7c531" stroke="none"></ellipse>
+<ellipse cx="640" cy="462" rx="58" ry="13" fill="#59c24f" stroke="none"></ellipse>
+<ellipse cx="640" cy="462" rx="32" ry="7" fill="#3b8de0" stroke="none"></ellipse>
+<!-- stubby legs and arms: black stroke under, green stroke over -->
+<path d="M262 410 L256 456 M338 410 L346 456 M200 360 L166 392" fill="none" stroke-width="24"></path>
+<path d="M262 410 L256 456 M338 410 L346 456 M200 360 L166 392" fill="none" stroke="#7cc443" stroke-width="10"></path>
+<!-- body blob with one shade -->
+<ellipse cx="300" cy="330" rx="120" ry="100" fill="#7cc443"></ellipse>
+<g clip-path="url(#body)" stroke="none">
+<ellipse cx="350" cy="410" rx="140" ry="80" fill="#5c9e2e"></ellipse>
+</g>
+<ellipse cx="300" cy="330" rx="120" ry="100" fill="none"></ellipse>
+<!-- eye bumps with dot eyes -->
+<circle cx="245" cy="240" r="32" fill="#7cc443"></circle>
+<circle cx="345" cy="236" r="32" fill="#7cc443"></circle>
+<ellipse cx="250" cy="244" rx="9" ry="13" fill="#111111" stroke="none"></ellipse>
+<ellipse cx="350" cy="240" rx="9" ry="13" fill="#111111" stroke="none"></ellipse>
+<circle cx="253" cy="238" r="3.5" fill="#ffffff" stroke="none"></circle>
+<circle cx="353" cy="234" r="3.5" fill="#ffffff" stroke="none"></circle>
+<!-- queasy brows -->
+<path d="M228 206 L262 214 M330 210 L362 200" fill="none" stroke-width="7"></path>
+<!-- mouth -->
+<ellipse cx="392" cy="330" rx="36" ry="48" fill="#3a1220"></ellipse>
+<ellipse cx="384" cy="364" rx="20" ry="9" fill="#ee6a86" stroke="none"></ellipse>
+<!-- chunky striped rainbow -->
+<g fill="none">
+<path d="M412 326 C500 300 590 330 630 455" stroke="#111111" stroke-width="96"></path>
+<path d="M412 326 C500 300 590 330 630 455" stroke="#e84a4a" stroke-width="80"></path>
+<path d="M412 326 C500 300 590 330 630 455" stroke="#f7c531" stroke-width="60"></path>
+<path d="M412 326 C500 300 590 330 630 455" stroke="#59c24f" stroke-width="40"></path>
+<path d="M412 326 C500 300 590 330 630 455" stroke="#3b8de0" stroke-width="20"></path>
+</g>
+<!-- lip over the rainbow -->
+<path d="M392 282 A36 48 0 0 0 392 378" fill="none"></path>
+<!-- sweat drop -->
+<path d="M190 250 q-12 20 0 28 q12 -8 0 -28 Z" fill="#8fd3ff" stroke-width="5"></path>
+</g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

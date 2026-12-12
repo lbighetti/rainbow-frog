@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frog barfing a rainbow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1f3a24}a:hover{color:#0f1f13}
+.rb{stroke-dasharray:1 1.02;animation:barf 1.8s infinite}
+.pd{transform-box:fill-box;transform-origin:center;animation:pool 1.8s linear infinite}
+.hv{transform-box:fill-box;transform-origin:50% 100%;animation:heave 1.8s infinite}
+.fr{transform-box:fill-box;transform-origin:50% 100%;animation:breathe .35s ease-in-out infinite alternate}
+.bl{transform-box:fill-box;transform-origin:center;animation:throat .35s ease-in-out infinite alternate}
+.tw{animation:twinkle .8s ease-in-out infinite alternate}
+@keyframes breathe{from{transform:scale(1,1)}to{transform:scale(1.015,1.035)}}
+@keyframes throat{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes heave{0%,8%{transform:none}13%{transform:scale(1.05,.94)}16%{transform:translate(8px,-4px) scale(.96,1.05)}24%,100%{transform:none}}
+@keyframes barf{0%,15%{stroke-dashoffset:1;animation-timing-function:cubic-bezier(.15,.9,.3,1)}19%{stroke-dashoffset:0;animation-timing-function:cubic-bezier(.6,0,1,.7)}27%,100%{stroke-dashoffset:-1}}
+@keyframes pool{0%,18%{transform:scale(0);opacity:1}21%{transform:scale(.6)}28%{transform:scale(1.12)}33%,90%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+.mo{transform-box:fill-box;transform-origin:50% 0%;animation:mouth 1.8s infinite}
+.sm{animation:smile 1.8s infinite}
+@keyframes mouth{0%,11%{transform:scaleY(.2);opacity:0}14%,22%{transform:scaleY(1);opacity:1}28%,100%{transform:scaleY(.2);opacity:0}}
+@keyframes smile{0%,11%{opacity:1}13%,24%{opacity:0}28%,100%{opacity:1}}
+@keyframes twinkle{from{opacity:.3}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.rb,.pd,.tw,.hv,.fr,.bl,.mo,.sm{animation:none}.rb{stroke-dashoffset:0}.sm{opacity:0}}
+</style>
+</helmet>
+<div style="width: 880px; height: 700px; box-sizing: border-box; padding: 36px 40px; background: #d6efff; font-family: 'Baloo 2', system-ui, sans-serif; color: #1f3a24; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 44px; line-height: 1.05; font-weight: 800">One firefly too many</h1>
+<p style="margin: 0; font-size: 17px; font-weight: 500">Drawn entirely as SVG code: ellipses, paths and strokes, no image generation.</p>
+<svg viewBox="0 0 800 520" width="800" height="520" role="img" aria-label="A green cartoon frog on a lily pad, eyes half closed and queasy, barfing a thick rainbow that arcs down and drains into a growing rainbow puddle, on a loop">
+<g stroke="#1f3a24" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<!-- water and lily pad -->
+<ellipse cx="400" cy="490" rx="420" ry="40" fill="#a9dcf5" stroke="none"></ellipse>
+<path d="M50 470 A200 34 0 1 0 430 470 A200 34 0 0 0 260 440 L240 470 L215 438 A200 34 0 0 0 50 470 Z" fill="#3f9b4a"></path>
+<!-- rainbow puddle -->
+<g class="pd">
+<ellipse cx="660" cy="478" rx="120" ry="26" fill="#e8434a"></ellipse>
+<ellipse cx="660" cy="478" rx="98" ry="20" fill="#f6913a" stroke="none"></ellipse>
+<ellipse cx="660" cy="478" rx="76" ry="15" fill="#fcd440" stroke="none"></ellipse>
+<ellipse cx="660" cy="478" rx="56" ry="11" fill="#5cc35b" stroke="none"></ellipse>
+<ellipse cx="660" cy="478" rx="36" ry="7" fill="#3f8fe0" stroke="none"></ellipse>
+<ellipse cx="660" cy="478" rx="16" ry="3" fill="#8b5bd6" stroke="none"></ellipse>
+</g>
+<g class="hv"><g class="fr">
+<!-- back legs -->
+<ellipse cx="120" cy="400" rx="62" ry="44" fill="#6cc04a"></ellipse>
+<ellipse cx="350" cy="405" rx="58" ry="42" fill="#6cc04a"></ellipse>
+<!-- body -->
+<ellipse cx="235" cy="360" rx="150" ry="100" fill="#6cc04a"></ellipse>
+<ellipse class="bl" cx="230" cy="385" rx="92" ry="62" fill="#cdeea0" stroke="none"></ellipse>
+<!-- head -->
+<ellipse cx="245" cy="275" rx="140" ry="92" fill="#6cc04a"></ellipse>
+<!-- front feet -->
+<path d="M150 458 q-30 4 -42 -10 q18 -8 30 -2 q4 -16 22 -14 q8 12 -10 26 Z" fill="#6cc04a"></path>
+<path d="M300 460 q30 4 42 -10 q-18 -8 -30 -2 q-4 -16 -22 -14 q-8 12 10 26 Z" fill="#6cc04a"></path>
+<!-- eyes: queasy, half-lidded -->
+<circle cx="175" cy="190" r="50" fill="#6cc04a"></circle>
+<circle cx="300" cy="185" r="50" fill="#6cc04a"></circle>
+<circle cx="175" cy="192" r="34" fill="#ffffff"></circle>
+<circle cx="300" cy="187" r="34" fill="#ffffff"></circle>
+<circle cx="186" cy="204" r="12" fill="#1f3a24" stroke="none"></circle>
+<circle cx="311" cy="199" r="12" fill="#1f3a24" stroke="none"></circle>
+<path d="M141 192 A34 34 0 0 1 209 192 Z" fill="#59a83b"></path>
+<path d="M266 187 A34 34 0 0 1 334 187 Z" fill="#59a83b"></path>
+<!-- worried brows -->
+<path d="M150 136 q22 -14 46 -2" fill="none"></path>
+<path d="M280 128 q22 -10 44 6" fill="none"></path>
+<!-- cheeks and nostrils -->
+<ellipse cx="142" cy="268" rx="24" ry="13" fill="#f49ab0" stroke="none" opacity="0.8"></ellipse>
+<circle cx="232" cy="240" r="4" fill="#1f3a24" stroke="none"></circle>
+<circle cx="262" cy="238" r="4" fill="#1f3a24" stroke="none"></circle>
+<!-- mouth: open shape (shown only while spitting) and closed smile line -->
+<g class="mo">
+<path d="M175 272 Q247 298 319 272 Q307 354 247 354 Q187 354 175 272 Z" fill="#5b1a2a"></path>
+<ellipse cx="222" cy="338" rx="28" ry="10" fill="#f2708a" stroke="none"></ellipse>
+</g>
+<path class="sm" d="M180 280 Q247 308 314 280" fill="none"></path>
+</g></g>
+<!-- the rainbow: six parallel stripes, red on the outside of the arc, violet on the inside -->
+<g fill="none" stroke-linecap="butt" stroke-linejoin="round">
+<path class="rb" pathLength="1" d="M288.0 310.0 L295.1 307.6 L302.3 305.3 L309.4 303.2 L316.6 301.2 L323.8 299.4 L331.0 297.7 L338.2 296.2 L345.5 294.9 L352.7 293.7 L359.9 292.7 L367.1 291.8 L374.3 291.1 L381.5 290.6 L388.7 290.2 L395.9 290.0 L403.0 290.0 L410.1 290.1 L417.2 290.4 L424.3 290.8 L431.3 291.5 L438.2 292.3 L445.2 293.3 L452.0 294.4 L458.8 295.8 L465.6 297.3 L472.3 299.0 L479.0 300.8 L485.6 302.9 L492.1 305.1 L498.5 307.5 L504.9 310.1 L511.1 312.9 L517.3 315.8 L523.4 319.0 L529.5 322.3 L535.4 325.8 L541.2 329.6 L546.9 333.5 L552.6 337.6 L558.1 341.9 L563.5 346.3 L568.8 351.0 L573.9 355.9 L579.0 361.0 L583.9 366.2 L588.7 371.7 L593.3 377.4 L597.8 383.3 L602.2 389.4 L606.4 395.6 L610.5 402.1 L614.4 408.8 L618.2 415.7 L621.8 422.9 L625.3 430.2 L628.6 437.7 L631.7 445.5 L634.6 453.4 L637.4 461.6 L640.0 470.0" stroke="#1f3a24" stroke-width="68"></path>
+<path class="rb" pathLength="1" d="M279.7 286.4 L287.3 283.8 L294.9 281.4 L302.6 279.1 L310.2 277.0 L317.9 275.1 L325.7 273.3 L333.4 271.7 L341.1 270.3 L348.9 269.0 L356.7 267.9 L364.4 267.0 L372.2 266.2 L380.0 265.6 L387.7 265.2 L395.4 265.0 L403.2 265.0 L410.9 265.1 L418.5 265.4 L426.2 265.9 L433.8 266.6 L441.4 267.5 L449.0 268.6 L456.5 269.8 L464.0 271.3 L471.4 272.9 L478.7 274.8 L486.1 276.8 L493.3 279.1 L500.5 281.6 L507.6 284.2 L514.6 287.1 L521.6 290.2 L528.5 293.4 L535.2 296.9 L541.9 300.6 L548.5 304.6 L555.0 308.7 L561.4 313.0 L567.6 317.6 L573.7 322.4 L579.8 327.4 L585.6 332.6 L591.4 338.0 L597.0 343.6 L602.4 349.5 L607.7 355.6 L612.9 361.9 L617.9 368.4 L622.7 375.1 L627.4 382.0 L631.9 389.2 L636.2 396.5 L640.3 404.1 L644.3 411.9 L648.0 419.9 L651.6 428.1 L655.0 436.5 L658.2 445.1 L661.2 453.9 L664.0 462.9" stroke="#e8434a" stroke-width="11"></path>
+<path class="rb" pathLength="1" d="M283.0 295.9 L290.4 293.3 L297.8 291.0 L305.3 288.8 L312.8 286.7 L320.3 284.8 L327.8 283.1 L335.3 281.5 L342.9 280.1 L350.4 278.9 L358.0 277.8 L365.5 276.9 L373.0 276.2 L380.6 275.6 L388.1 275.2 L395.6 275.0 L403.1 275.0 L410.6 275.1 L418.0 275.4 L425.4 275.9 L432.8 276.6 L440.1 277.4 L447.4 278.4 L454.7 279.7 L461.9 281.1 L469.1 282.7 L476.2 284.5 L483.2 286.4 L490.2 288.6 L497.1 291.0 L504.0 293.5 L510.7 296.3 L517.4 299.2 L524.0 302.4 L530.5 305.8 L536.9 309.3 L543.3 313.1 L549.5 317.0 L555.6 321.2 L561.6 325.6 L567.5 330.2 L573.2 335.0 L578.9 340.0 L584.4 345.2 L589.8 350.6 L595.0 356.2 L600.1 362.0 L605.1 368.1 L609.9 374.3 L614.5 380.8 L619.0 387.5 L623.3 394.4 L627.5 401.4 L631.5 408.7 L635.3 416.3 L638.9 424.0 L642.4 431.9 L645.7 440.1 L648.8 448.4 L651.7 457.0 L654.4 465.8" stroke="#f6913a" stroke-width="11"></path>
+<path class="rb" pathLength="1" d="M286.3 305.3 L293.5 302.8 L300.8 300.5 L308.0 298.4 L315.3 296.4 L322.6 294.5 L329.9 292.9 L337.3 291.3 L344.6 290.0 L351.9 288.8 L359.3 287.7 L366.6 286.9 L373.9 286.1 L381.2 285.6 L388.5 285.2 L395.8 285.0 L403.0 285.0 L410.3 285.1 L417.5 285.4 L424.6 285.9 L431.8 286.5 L438.9 287.3 L445.9 288.3 L452.9 289.5 L459.9 290.9 L466.8 292.4 L473.6 294.1 L480.4 296.0 L487.1 298.1 L493.7 300.4 L500.3 302.8 L506.8 305.5 L513.2 308.3 L519.6 311.4 L525.8 314.6 L532.0 318.0 L538.0 321.6 L544.0 325.4 L549.8 329.4 L555.6 333.6 L561.2 338.0 L566.7 342.5 L572.1 347.3 L577.4 352.3 L582.6 357.5 L587.6 362.9 L592.5 368.5 L597.2 374.3 L601.8 380.3 L606.3 386.5 L610.6 392.9 L614.8 399.5 L618.8 406.4 L622.6 413.4 L626.3 420.7 L629.8 428.1 L633.2 435.8 L636.4 443.7 L639.4 451.8 L642.2 460.1 L644.8 468.6" stroke="#fcd440" stroke-width="11"></path>
+<path class="rb" pathLength="1" d="M289.7 314.7 L296.7 312.3 L303.7 310.1 L310.8 308.0 L317.9 306.0 L325.0 304.3 L332.1 302.6 L339.2 301.1 L346.3 299.8 L353.4 298.7 L360.6 297.6 L367.7 296.8 L374.8 296.1 L381.8 295.6 L388.9 295.2 L396.0 295.0 L403.0 295.0 L410.0 295.1 L416.9 295.4 L423.9 295.8 L430.7 296.5 L437.6 297.2 L444.4 298.2 L451.1 299.3 L457.8 300.7 L464.5 302.1 L471.0 303.8 L477.6 305.6 L484.0 307.6 L490.4 309.8 L496.7 312.2 L502.9 314.7 L509.1 317.4 L515.1 320.3 L521.1 323.4 L527.0 326.7 L532.8 330.1 L538.5 333.7 L544.1 337.5 L549.6 341.6 L554.9 345.7 L560.2 350.1 L565.4 354.7 L570.4 359.5 L575.4 364.4 L580.2 369.6 L584.8 375.0 L589.4 380.5 L593.8 386.3 L598.1 392.2 L602.2 398.4 L606.2 404.7 L610.1 411.3 L613.8 418.1 L617.3 425.1 L620.7 432.3 L624.0 439.7 L627.0 447.3 L629.9 455.1 L632.7 463.1 L635.2 471.4" stroke="#5cc35b" stroke-width="11"></path>
+<path class="rb" pathLength="1" d="M293.0 324.1 L299.8 321.8 L306.7 319.6 L313.5 317.6 L320.4 315.7 L327.3 314.0 L334.2 312.4 L341.1 311.0 L348.0 309.7 L355.0 308.5 L361.9 307.6 L368.7 306.7 L375.6 306.1 L382.5 305.6 L389.3 305.2 L396.1 305.0 L402.9 305.0 L409.7 305.1 L416.4 305.4 L423.1 305.8 L429.7 306.4 L436.3 307.2 L442.9 308.1 L449.3 309.2 L455.8 310.4 L462.2 311.9 L468.5 313.5 L474.7 315.2 L480.9 317.1 L487.0 319.2 L493.0 321.5 L499.0 323.9 L504.9 326.5 L510.7 329.3 L516.4 332.2 L522.0 335.3 L527.5 338.6 L533.0 342.1 L538.3 345.7 L543.5 349.5 L548.7 353.5 L553.7 357.7 L558.6 362.1 L563.4 366.6 L568.1 371.4 L572.7 376.3 L577.2 381.4 L581.6 386.7 L585.8 392.2 L589.9 397.9 L593.9 403.8 L597.7 409.9 L601.4 416.2 L604.9 422.7 L608.4 429.5 L611.6 436.4 L614.7 443.5 L617.7 450.9 L620.5 458.4 L623.1 466.2 L625.6 474.2" stroke="#3f8fe0" stroke-width="11"></path>
+<path class="rb" pathLength="1" d="M296.3 333.6 L302.9 331.3 L309.6 329.2 L316.3 327.2 L323.0 325.4 L329.7 323.7 L336.4 322.2 L343.1 320.8 L349.8 319.5 L356.5 318.4 L363.1 317.5 L369.8 316.7 L376.5 316.0 L383.1 315.5 L389.7 315.2 L396.3 315.0 L402.9 315.0 L409.4 315.1 L415.9 315.3 L422.3 315.8 L428.7 316.3 L435.0 317.1 L441.3 318.0 L447.6 319.0 L453.7 320.2 L459.9 321.6 L465.9 323.1 L471.9 324.8 L477.8 326.6 L483.6 328.6 L489.4 330.8 L495.1 333.1 L500.7 335.6 L506.2 338.2 L511.7 341.0 L517.0 344.0 L522.3 347.1 L527.5 350.4 L532.5 353.9 L537.5 357.5 L542.4 361.3 L547.2 365.3 L551.9 369.5 L556.5 373.8 L560.9 378.3 L565.3 383.0 L569.6 387.9 L573.7 392.9 L577.8 398.2 L581.7 403.6 L585.5 409.3 L589.1 415.1 L592.7 421.2 L596.1 427.4 L599.4 433.9 L602.5 440.5 L605.5 447.4 L608.4 454.5 L611.1 461.8 L613.6 469.3 L616.0 477.1" stroke="#8b5bd6" stroke-width="11"></path>
+</g>
+<!-- sweat drop -->
+<path d="M110 150 q-14 22 0 30 q14 -8 0 -30 Z" fill="#8fd3ff"></path>
+<!-- motion lines -->
+<path d="M410 200 l22 -26" fill="none"></path>
+<path d="M450 214 l30 -20" fill="none"></path>
+<!-- sparkles -->
+<path class="tw" d="M560 180 l6 18 l18 6 l-18 6 l-6 18 l-6 -18 l-18 -6 l18 -6 Z" fill="#ffffff"></path>
+<path class="tw" d="M730 330 l5 14 l14 5 l-14 5 l-5 14 l-5 -14 l-14 -5 l14 -5 Z" fill="#fcd440"></path>
+<path class="tw" d="M520 420 l4 11 l11 4 l-11 4 l-4 11 l-4 -11 l-11 -4 l11 -4 Z" fill="#ffffff"></path>
+</g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
