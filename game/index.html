@@ -569,14 +569,13 @@ class Play extends Phaser.Scene {
     if (c.got || this.done) return;
     c.got = true; this.safe = c.spawn;
     this.sparks.explode(18, c.z.x, c.z.y); this.dust.explode(6, c.z.x, c.z.y + 30);
-    // reward: +1 rainbow and +1 heart
-    this.barfs = Math.min(5, this.barfs + 1); this.updateHud();
+    // reward: +1 heart
     if (this.hearts < HEARTS) {
       this.hearts++; this.updateHearts();
       const got = this.heartIcons[this.hearts - 1];
       if (got && !reduce) this.tweens.add({ targets: got, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
     }
-    this.say('Checkpoint! +1 🌈 +1 ❤');
+    this.say('Checkpoint! +1 ❤');
   }
 
   respawnFlies() {
@@ -1126,13 +1125,12 @@ class Climb extends Play {
     if (c.got) return;
     c.got = true; this.safe = { x: c.p.x - 70, top: c.p.top };
     this.sparks.explode(18, c.p.x, c.p.top - 20);
-    this.barfs = Math.min(3, this.barfs + 1); this.updateHud();
     if (this.hearts < HEARTS) {
       this.hearts++; this.updateHearts();
       const got = this.heartIcons[this.hearts - 1];
       if (got && !reduce) this.tweens.add({ targets: got, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
     }
-    this.say('Checkpoint! +1 🌈 +1 ❤');
+    this.say('Checkpoint! +1 ❤');
   }
 
   rocket() { // costs one rainbow
