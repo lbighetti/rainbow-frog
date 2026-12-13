@@ -1,0 +1,52 @@
+# Deploys GitHub Pages: main at the site root, and every open pull request under /pr/<number>/
+name: Pages (main + PR previews)
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Build the site (main + open PRs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site
+          git archive main | tar -x -C _site
+          rm -rf _site/.github
+          # static files only: nothing from a PR is run here, just copied
+          for n in $(gh pr list --state open --json number --jq '.[].number'); do
+            git fetch -q origin "pull/$n/head:pr-$n"
+            mkdir -p "_site/pr/$n"
+            git archive "pr-$n" | tar -x -C "_site/pr/$n"
+            rm -rf "_site/pr/$n/.github"
+            echo "PR #$n -> /pr/$n/game/"
+          done
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
