@@ -538,12 +538,12 @@ class Play extends Phaser.Scene {
     });
   }
 
-  fly(x, y, id = this.flyList.length, pop = false) {
+  fly(x, y, id = this.flyList.length, pop = false, free = false) {
     const f = this.flies.create(x, y, 'fly').setScale(0.5).setDepth(4);
     f.id = id; this.flyList[id] = f; this.flySpots[id] = { x, y };
     f.body.setSize(60, 50);
     // level flies use the seeded random; respawned ones must not, so both players' levels stay identical
-    const wob = pop ? Math.random() * 300 : rnd(0, 300);
+    const wob = pop || free ? Math.random() * 300 : rnd(0, 300);
     if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + wob, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     if (pop && !reduce) { this.tweens.add({ targets: f, scale: { from: 0, to: 0.5 }, duration: 300, ease: 'Back.out' }); this.sparks.explode(6, x, y); }
   }
@@ -601,6 +601,7 @@ class Play extends Phaser.Scene {
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
     else if (m.t === 'eat') { const f = this.flyList[m.i]; if (f && f.active) { this.sparks.explode(10, f.x, f.y); f.destroy(); } }
     else if (m.t === 'flies') this.respawnFlies();
+    else if (m.t === 'gotHeart' && this.pickups) { const h = this.pickups[m.i]; if (h && h.active) { this.sparks.explode(10, h.x, h.y); h.destroy(); } }
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
     else if (m.t === 'stage') this.scene.start(m.s);
@@ -902,7 +903,7 @@ class Play extends Phaser.Scene {
 // ---------- stage 2: Sky Climb ----------
 // the frog bounces by itself on every cloud; steer left and right (off one side, back on the other).
 // Space / rainbow button = rainbow rocket (flies refill it). Storm clouds zap, and drop lightning. Falling more than a screen costs a heart.
-const TOP = 12000, G2 = 1700, BOUNCE = 820, RUN2 = 360, ACC2 = 2600, DEC2 = 1500, ROCKET_MS = 1400, ROCKET_V = 850;
+const TOP = 9000, G2 = 1700, BOUNCE = 820, RUN2 = 360, ACC2 = 2600, DEC2 = 1500, ROCKET_MS = 1400, ROCKET_V = 850;
 class Climb extends Play {
   constructor() { super('climb'); }
   init() { seed = 11; }
@@ -915,6 +916,7 @@ class Climb extends Play {
     this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'play', prompt: 'Tap or press Space to play again' };
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
+    this.coop = !!net.conn;
     this.makeTextures(); this.climbTextures();
 
     // the sky darkens into a starry night as you climb
@@ -941,10 +943,20 @@ class Climb extends Play {
       const x = Math.round(rnd(70 + w / 2, 890 - w / 2));
       const moving = k > 0.3 && rnd(0, 1) < 0.25 + k * 0.3;
       plat(x, y, w, moving ? { amp: Math.min(x - w / 2 - 20, 940 - x - w / 2, rnd(60, 160)), speed: rnd(0.8, 1.6), phase: rnd(0, 6.28) } : {});
-      if (i % 5 === 2) this.fly(Math.round(rnd(60, 900)), y - Math.round(rnd(50, 90)));
+      if (i % 5 === 2) {
+        const fx = Math.round(rnd(60, 900)), fy = y - Math.round(rnd(50, 90));
+        this.fly(fx, fy);
+        if (this.coop) this.fly(fx < 480 ? fx + 80 : fx - 80, fy - 10, undefined, false, true); // one each in co-op
+      }
       if (k > 0.12 && i % 6 === 3) this.storm(x < 480 ? Math.round(rnd(620, 860)) : Math.round(rnd(100, 340)), y - 40);
       i++;
     }
+    // collectible heart(s) halfway up: one per player
+    this.pickups = []; this.pickupSpots = [];
+    const mid = this.plats.reduce((a, q) => Math.abs(q.top + TOP / 2) < Math.abs(a.top + TOP / 2) ? q : a);
+    (this.coop ? [-34, 34] : [0]).forEach(dx => this.pickupSpots.push({ x: Phaser.Math.Clamp(mid.x + dx, 60, 900), y: mid.top - 70 }));
+    this.pickupGroup = P.add.group({ allowGravity: false, immovable: true });
+    this.respawnPickups();
     const goalTop = -TOP + 120;
     plat(480, goalTop, 380, { goal: true });
     this.add.text(480, goalTop - 60, 'Top!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setDepth(3);
@@ -958,6 +970,7 @@ class Climb extends Play {
     this.frog = this.add.image(480, 420, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
     P.add.collider(this.box, this.ground, (box, z) => this.land(z.plat), () => this.box.body.velocity.y >= 0);
     P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
+    P.add.overlap(this.box, this.pickupGroup, (f, h) => this.getHeart(h), () => this.hearts < HEARTS);
     P.world.setBounds(-200, -TOP - 600, 1360, TOP + 600 + H + 600);
     P.world.setBoundsCollision(false, false, false, false);
     const cam = this.cameras.main;
@@ -1058,6 +1071,27 @@ class Climb extends Play {
     this.sparks.explode(10, fly.x, fly.y);
     fly.destroy();
     this.barfs = Math.min(3, this.barfs + 1); this.updateHud();
+  }
+
+  respawnPickups() {
+    this.pickupSpots.forEach((p, i) => {
+      const h = this.pickups[i]; if (h && h.active) return;
+      const img = this.pickupGroup.create(p.x, p.y, 'heart').setDepth(4); img.id = i; img.body.setSize(44, 42);
+      this.pickups[i] = img;
+      if (!reduce) this.tweens.add({ targets: img, y: p.y - 10, scale: { from: 1, to: 1.12 }, duration: 600 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+  }
+
+  respawnFlies() { super.respawnFlies(); this.respawnPickups(); }
+
+  // only picked up when you're missing a heart, so a full partner leaves it for you
+  getHeart(h) {
+    send({ t: 'gotHeart', i: h.id });
+    this.sparks.explode(14, h.x, h.y); h.destroy();
+    this.hearts = Math.min(HEARTS, this.hearts + 1); this.updateHearts();
+    const got = this.heartIcons[this.hearts - 1];
+    if (got && !reduce) this.tweens.add({ targets: got, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+    this.say('+1 heart!');
   }
 
   rocket() { // costs one rainbow
