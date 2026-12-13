@@ -1,0 +1,17 @@
+# A pull request changed: ask main to redeploy Pages, which rebuilds every open PR's preview under /pr/<number>/
+name: PR preview
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  actions: write
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
