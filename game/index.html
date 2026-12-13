@@ -54,7 +54,8 @@ header p{margin:0;font-size:14px;opacity:.85}
 .frogBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
 .frogBtn:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:480px){.frogs{grid-template-columns:repeat(2,1fr)}}
-.stages{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+.stages{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+body.nopower #bb{visibility:hidden}
 .stages[hidden]{display:none}
 .stageBtn{font:inherit;font-weight:800;font-size:15px;color:#1f3a24;border:3px solid #1f3a24;border-radius:12px;background:#f3faff;padding:5px 12px;cursor:pointer}
 .stageBtn[aria-pressed="true"]{background:#fcd440}
@@ -77,7 +78,7 @@ header p{margin:0;font-size:14px;opacity:.85}
 </style>
 </head>
 <body>
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">Stage <button class="stageBtn" data-s="play">1 · Cloud Run</button><button class="stageBtn" data-s="climb">2 · Sky Climb</button></div><div class="frogs" id="frogs"></div></div></div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="climb">Jump 1</button></div><div class="frogs" id="frogs"></div></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
@@ -123,6 +124,52 @@ const flySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" widt
 <g stroke="${INK}" stroke-width="2.5"><ellipse cx="13" cy="10" rx="9" ry="7" fill="#ffffffcc"/><ellipse cx="27" cy="10" rx="9" ry="7" fill="#ffffffcc"/>
 <ellipse cx="20" cy="19" rx="8" ry="7" fill="#2b2b2b"/><circle cx="25" cy="17" r="2" fill="#fcd440" stroke="none"/></g></svg>`;
 
+// a bee, standing upright: yellow and black, grumpy brows, little stinger (wings are separate so they can buzz)
+const beeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 72" width="120" height="144">
+<g stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M26 10 Q22 3 15 5"/><path d="M36 10 Q40 3 47 5"/>
+<path d="M30 70 L25 60 L35 60 Z" fill="#1f3a24"/>
+<path d="M14 44 L7 49"/><path d="M46 44 L53 49"/>
+<ellipse cx="30" cy="46" rx="17" ry="18" fill="#fcd440"/></g>
+<circle cx="15" cy="5" r="3.2" fill="#1f3a24"/><circle cx="47" cy="5" r="3.2" fill="#1f3a24"/>
+<clipPath id="bc"><ellipse cx="30" cy="46" rx="15.5" ry="16.5"/></clipPath>
+<g clip-path="url(#bc)" fill="#1f3a24"><rect x="0" y="40" width="60" height="6"/><rect x="0" y="52" width="60" height="6"/></g>
+<circle cx="31" cy="21" r="13" fill="#fcd440" stroke="#1f3a24" stroke-width="3"/>
+<circle cx="27" cy="21" r="3" fill="#1f3a24"/><circle cx="36" cy="21" r="3" fill="#1f3a24"/>
+<circle cx="28" cy="20" r="1" fill="#fff"/><circle cx="37" cy="20" r="1" fill="#fff"/>
+<path d="M22 14 L29 17 M41 14 L34 17" stroke="#1f3a24" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M27 29 Q31.5 26 36 29" fill="none" stroke="#1f3a24" stroke-width="2.4" stroke-linecap="round"/>
+<ellipse cx="22" cy="26" rx="3" ry="2" fill="#f49ab0"/><ellipse cx="41" cy="26" rx="3" ry="2" fill="#f49ab0"/>
+</svg>`;
+const beeWingSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 24" width="60" height="48">
+<ellipse cx="15" cy="12" rx="12" ry="9" fill="#eaf7ff" fill-opacity=".9" stroke="#1f3a24" stroke-width="2.6"/>
+<path d="M6 12 Q15 9 24 12" fill="none" stroke="#9cc7e3" stroke-width="2"/></svg>`;
+// the unicorn: white, pink and lilac mane, golden horn, facing left (her wing is separate so it can flap)
+const unicornSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120" width="280" height="240">
+<g stroke="#1f3a24" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M112 62 C128 58 135 72 129 84 C125 92 132 98 136 96 C128 107 112 99 116 84 C118 76 112 71 108 70 Z" fill="#f7a8c8"/>
+<path d="M117 66 C125 69 127 77 123 85" fill="none" stroke="#c9a3f0" stroke-width="4"/>
+<rect x="92" y="78" width="11" height="31" rx="5" fill="#ece8f3"/><rect x="50" y="78" width="11" height="31" rx="5" fill="#ece8f3"/>
+<ellipse cx="80" cy="70" rx="36" ry="21" fill="#ffffff"/>
+<rect x="62" y="80" width="11" height="31" rx="5" fill="#ffffff"/><rect x="102" y="80" width="11" height="31" rx="5" fill="#ffffff"/>
+<path d="M50 66 C46 52 42 40 44 30 L62 26 C64 40 64 52 67 60 Z" fill="#ffffff"/>
+<ellipse cx="36" cy="32" rx="17" ry="13" fill="#ffffff" transform="rotate(-15 36 32)"/>
+<ellipse cx="22" cy="40" rx="11" ry="9" fill="#ffffff"/>
+<path d="M46 21 L50 8 L56 21 Z" fill="#ffffff"/>
+<path d="M33 21 L29 2 L42 19 Z" fill="#fcd440"/>
+</g>
+<path d="M31 10 L37 13 M32.5 15 L39 17" stroke="#c98f52" stroke-width="2" stroke-linecap="round"/>
+<g fill="#f49ab0"><rect x="50" y="104" width="11" height="6" rx="3"/><rect x="62" y="106" width="11" height="6" rx="3"/><rect x="92" y="104" width="11" height="6" rx="3"/><rect x="102" y="106" width="11" height="6" rx="3"/></g>
+<g stroke="#1f3a24" stroke-width="3"><circle cx="45" cy="18" r="6" fill="#f49ab0"/><circle cx="52" cy="23" r="8" fill="#f7a8c8"/><circle cx="59" cy="32" r="8" fill="#c9a3f0"/><circle cx="63" cy="43" r="8" fill="#f7a8c8"/><circle cx="66" cy="54" r="7" fill="#f49ab0"/></g>
+<path d="M27 31 Q31 26 36 30" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round"/>
+<path d="M28 31 L26 34 M31.5 31 L31 35 M35 30.5 L36.5 33.5" stroke="#1f3a24" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="31" cy="40" rx="4" ry="2.5" fill="#f9c0d4"/>
+<circle cx="15" cy="39" r="1.8" fill="#1f3a24"/>
+<path d="M14 45 Q19 48 24 45" fill="none" stroke="#1f3a24" stroke-width="2.4" stroke-linecap="round"/>
+</svg>`;
+const uniWingSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="120" height="80">
+<path d="M4 34 C8 14 28 3 57 4 C51 10 53 12 47 15 C51 19 47 23 41 23 C43 29 37 31 31 31 C27 35 14 37 4 34 Z" fill="#ffffff" stroke="#1f3a24" stroke-width="3" stroke-linejoin="round"/>
+<path d="M14 28 C22 18 34 11 50 8" fill="none" stroke="#f7a8c8" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 // Safari can reuse a smaller rendering of an SVG shown elsewhere on the page (the frog looked tiny and floating),
 // so draw each one onto a canvas of the exact size first
@@ -156,7 +203,16 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 
 // online co-op: browser to browser with PeerJS (its free server only introduces the two browsers).
 // Everyone gets a 3-character code; a friend types it in to join.
-const net = { peer: null, conn: null, role: 'solo', scene: null, code: '', stage: /stage=2/.test(location.search) ? 'climb' : 'play' };
+const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
+const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
+  stage: /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
+// World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
+const STAGES = {
+  'w1-1': { name: 'World 1-1', title: 'Rainbow Power', next: 'w1-2', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
+  'w1-2': { name: 'World 1-2', title: 'Bee Meadow', next: 'w1-3', power: true, help: 'Jump on the bees! Space spits a rainbow bridge' },
+  'w1-3': { name: 'World 1-3', title: 'Storm Skies', next: 'climb', power: true, help: 'Watch the storm clouds! Space spits a rainbow bridge' },
+};
+const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; id === 'climb' ? sc.scene.start('climb') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const send = m => { if (net.conn && net.conn.open) net.conn.send(m); };
 const PREFIX = 'rainbowfrog-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L mix-ups
@@ -217,7 +273,7 @@ const pick = (taken, then) => {
       try { localStorage.setItem('frogName', net.name); } catch (e) {}
       $('pick').classList.remove('show'); b.blur(); dialogs();
       if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
-      if (!then && net.scene && net.scene.scene.key !== net.stage) net.scene.scene.start(net.stage); // the stage chosen in the menu
+      if (!then && net.scene && net.scene.stageId !== net.stage) goStage(net.stage); // the stage chosen in the menu
       then && then();
     };
     box.append(b);
@@ -232,9 +288,9 @@ const hello = (c, n, st) => {
   if (st) net.stage = st;
   net.friendColor = c; net.friendName = n || ''; status();
   if (net.role === 'guest') {
-    const go = () => { send({ t: 'hello', c: net.color, n: net.name }); if (net.scene) net.scene.scene.start(net.stage); };
+    const go = () => { send({ t: 'hello', c: net.color, n: net.name }); goStage(net.stage); };
     if (!net.color || net.color === c) pick(c, go); else go();
-  } else if (net.scene) net.scene.scene.start(net.stage);
+  } else goStage(net.stage);
 };
 const attach = conn => {
   conn.on('open', () => {
@@ -294,11 +350,12 @@ if (joinParam) join(joinParam);
 
 // seeded random so the level is the same every time
 let seed = 7;
+const sharedT = () => (Date.now() % 1e8) / 1000;
 const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
 class Play extends Phaser.Scene {
   constructor(key = 'play') { super(key); }
-  init() { seed = 7; }
+  init(data) { seed = 7; this.lvl = (data && data.lvl) || this.lvl || 'w1-1'; this.stageId = this.lvl; }
   create() {
     const P = this.physics;
     net.scene = this;
@@ -306,8 +363,11 @@ class Play extends Phaser.Scene {
     $('game').classList.remove('climb'); document.body.classList.remove('upright'); dialogs();
     if (this.scale.width !== VW) this.scale.setGameSize(VW, VH);
     this.cameras.main.setSize(VW, VH);
-    document.querySelector('header p').textContent = 'A/D or arrows to move, W or Up to jump, Space to spit a rainbow';
-    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'climb', prompt: 'Tap or press Space for stage 2: Sky Climb' };
+    const st = STAGES[this.lvl] || STAGES['w1-1'];
+    document.querySelector('header p').textContent = st.help;
+    const nx = STAGES[st.next];
+    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump 1') };
+    this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
     this.runId = (this.runId || 0) + 1;
@@ -324,61 +384,16 @@ class Play extends Phaser.Scene {
       }
     });
 
-    // level: cloud segments with gaps
-    this.ground = P.add.staticGroup();
-    const segs = [];
-    let x = 0;
-    segs.push({ x, w: 560, top: 420 }); x += 560;
-    // each cloud's height follows the one before, and the swings grow along the level:
-    // early clouds are nearly level, later ones climb and dip more (never more than 90px up)
-    let prevTop = 420;
-    for (let i = 0; i < 14; i++) {
-      x += Math.round(rnd(150, 260 + i * 6));
-      const amp = 30 + i * 6;
-      const w = Math.round(rnd(200, 460));
-      const mag = rnd(amp * 0.4, amp);
-      const up = prevTop > 420 ? true : prevTop < 300 ? false : rnd(0, 1) < 0.55; // drift back toward the middle
-      const top = Math.round(Phaser.Math.Clamp(prevTop + (up ? -Math.min(mag, 90) : mag), 250, 470));
-      segs.push({ x, w, top }); x += w; prevTop = top;
-    }
-    const last = { x: x + 200, w: 520, top: Math.round(Phaser.Math.Clamp(prevTop + rnd(-40, 40), 300, 440)) }; segs.push(last); x = last.x + last.w;
-    this.W = x + 40;
-    this.segs = segs;
-    segs.forEach((s, i) => this.cloud(s, i));
-
-    // flies: one over each gap and a few on clouds
-    this.flies = P.add.group({ allowGravity: false, immovable: true });
-    this.flyList = []; this.flySpots = [];
-    for (let i = 1; i < segs.length; i++) {
-      const a = segs[i - 1], b = segs[i];
-      this.fly((a.x + a.w + b.x) / 2, Math.min(a.top, b.top) - 130);
-      if (i % 3 === 0) this.fly(b.x + b.w / 2, b.top - 70);
-    }
-
-    // checkpoints at 1/3 and 2/3: small ponds; run out of hearts and you restart at the last one you reached
-    this.cps = [1 / 3, 2 / 3].map(f => {
-      const tx = this.W * f;
-      const sg = segs.reduce((a, q) => Math.abs(q.x + q.w / 2 - tx) < Math.abs(a.x + a.w / 2 - tx) ? q : a);
-      const cx = sg.x + sg.w / 2 + 30;
-      this.pond(cx, sg.top + 8, 'Checkpoint', 0.55);
-      const z = this.add.zone(cx, sg.top - 30, 150, 90); P.add.existing(z, true);
-      return { z, spawn: { x: Math.max(sg.x + 50, cx - 110), y: sg.top - 60 }, got: false };
-    });
-    this.safe = null;
-
-    // home pond
-    const px = last.x + last.w - 170, py = last.top + 14;
-    this.pondAt = { x: px, y: py };
-    this.pond(px, py);
-    this.goal = this.add.zone(px, py - 20, 200, 80); P.add.existing(this.goal, true);
+    this.buildLevel(P);
+    const last = this.segs[this.segs.length - 1];
 
     this.rainbows = P.add.staticGroup();
 
     // player: an invisible physics box, and the drawn frog that follows it (so squash never changes the hitbox)
     // test hook: ?debug=end starts at the pond and logs the cloud heights
     const atEnd = new URLSearchParams(location.search).get('debug') === 'end';
-    if (atEnd) console.log('cloud tops: ' + segs.map(g => g.top).join(' '));
-    const sp = atEnd ? { x: last.x + 60, y: last.top - 60 } : START;
+    if (atEnd) console.log('cloud tops: ' + this.segs.map(g => g.top).join(' '));
+    const sp = atEnd ? { x: last.x + 60, y: last.top - 60 } : this.startPt;
     this.box = this.add.rectangle(sp.x, sp.y, 44, 34).setVisible(false);
     P.add.existing(this.box);
     const b = this.box.body;
@@ -386,6 +401,7 @@ class Play extends Phaser.Scene {
     this.frog = this.add.image(120, 300, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
     P.add.collider(this.box, this.ground);
     P.add.collider(this.box, this.rainbows);
+    P.add.collider(this.box, this.moving);
     P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
     P.add.overlap(this.box, this.goal, () => this.reachHome());
     this.cps.forEach(c => P.add.overlap(this.box, c.z, () => this.reachCheckpoint(c)));
@@ -399,7 +415,8 @@ class Play extends Phaser.Scene {
 
     // state
     this.hopY = 0; // the scene object survives a restart: reset the win hop
-    this.barfs = 3; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
+    this.barfs = this.power ? 3 : 0; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
+    this.inv = 0; this.shield = false; this.cut = false;
     this.sq = { x: 1, y: 1 }; this.lean = 0; this.wasGround = false; this.airVy = 0; this.runDust = 0; this.t = 0;
     this.checkpoint = { ...sp };
     this.makeHud('Rainbows', 5);
@@ -407,8 +424,8 @@ class Play extends Phaser.Scene {
     this.input.keyboard.enabled = !$('pick').classList.contains('show') && !$('lobby').classList.contains('show');
     this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
     // minimap under the hearts: a line from start to pond, checkpoint dots, and a little head per frog
-    const mx0 = VW - 196, mx1 = VW - 24, my = 82, span = this.pondAt.x - START.x;
-    this.miniAt = x => mx0 + (mx1 - mx0) * Phaser.Math.Clamp((x - START.x) / span, 0, 1);
+    const mx0 = VW - 196, mx1 = VW - 24, my = 82, x0 = this.startPt.x, span = this.pondAt.x - x0;
+    this.miniAt = x => mx0 + (mx1 - mx0) * Phaser.Math.Clamp((x - x0) / span, 0, 1);
     const mg = this.add.graphics().setScrollFactor(0).setDepth(10);
     mg.lineStyle(8, 0x1f3a24).lineBetween(mx0, my, mx1, my).lineStyle(4, 0xffffff).lineBetween(mx0, my, mx1, my);
     this.cps.forEach(c => mg.fillStyle(0x1f3a24).fillCircle(this.miniAt(c.z.x), my, 6).fillStyle(0x5cc35b).fillCircle(this.miniAt(c.z.x), my, 4));
@@ -416,8 +433,399 @@ class Play extends Phaser.Scene {
     this.miniFriend = this.add.image(mx0, my - 2, this.them).setScale(0.15).setScrollFactor(0).setDepth(10).setVisible(false);
     this.miniMe = this.add.image(mx0, my - 2, this.me).setScale(0.17).setScrollFactor(0).setDepth(10.5);
     if (net.conn) this.addFriend();
+    // no rainbow power yet (World 1-1 until the unicorn): hide the rainbow counter
+    if (!this.power) { this.hud.setVisible(false); this.icons.forEach(ic => ic.setVisible(false)); }
+    this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false);
+    this.say(st.name + ': ' + st.title);
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
+  }
+
+  // ---------- World 1 levels: built by hand, left to right ----------
+  buildLevel(P) {
+    this.ground = P.add.staticGroup(); this.moving = P.add.staticGroup();
+    this.flies = P.add.group({ allowGravity: false, immovable: true });
+    this.flyList = []; this.flySpots = [];
+    this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
+    this.unicorn = null; this.safe = null;
+    const coop = !!net.conn;
+    let x = 0;
+    const gap = n => { x += n; };
+    const plat = (w, top, kind) => { const sg = { x, w, top, kind }; const i = this.segs.length; this.segs.push(sg); kind ? this.island(sg, i) : this.cloud(sg, i); x += w; return sg; };
+    const cloud = (w, top) => plat(w, top);
+    const island = (w, top, kind) => plat(w, top, kind);
+    const over = (g, y) => { this.fly(x + g / 2, y); gap(g); }; // a gap with a fly over it
+    const fly = (fx, fy) => this.fly(fx, fy);
+    const bee = (sg, f, range, vert) => this.addBee(sg.x + sg.w * f, sg.top - 36, range, vert);
+    const hint = (hx, hy, text) => { const t = this.add.text(hx, hy, text, { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6, align: 'center' }).setOrigin(0.5).setDepth(3);
+      if (!reduce) this.tweens.add({ targets: t, y: hy - 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); };
+    // a cloud that moves up and down / side to side, or a ring of clouds turning like a ferris wheel
+    const vmover = (w, lo, hi, period, phase = 0) => { const x0 = x; this.addMover(w, t => ({ x: x0, top: (lo + hi) / 2 + (lo - hi) / 2 * Math.sin((t / period + phase) * Math.PI * 2) })); x += w; };
+    const hmover = (travel, w, top, period, phase = 0) => { const x0 = x; this.addMover(w, t => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / period + phase) * Math.PI * 2)), top })); x += travel + w; };
+    const wheel = (R, n, w, cy, speed) => {
+      const cx = x + R + w / 2; this.addWheel(cx, cy, R, speed);
+      for (let k = 0; k < n; k++) this.addMover(w, t => { const a = speed * t + k * Math.PI * 2 / n; return { x: cx + R * Math.cos(a) - w / 2, top: cy + R * Math.sin(a) }; });
+      x += 2 * R + w;
+    };
+    const bubble = (bx, by) => { this.addBubble(bx, by); if (coop) this.addBubble(bx + 60, by); }; // one per frog
+    const storm = (sg, f, phase = 0) => this.addStorm(sg.x + sg.w * f, sg.top, phase);
+
+    let c;
+    if (this.lvl === 'w1-2') {
+      island(560, 420, 'start');
+      gap(120); c = cloud(380, 410); bee(c, 0.62, 80); hint(c.x + 120, c.top - 150, 'Jump on the bees! 🐝');
+      gap(130); cloud(300, 390);
+      over(270, 270); c = cloud(380, 405); bee(c, 0.5, 110);
+      gap(110); hmover(340, 170, 400, 5);
+      gap(110); cloud(300, 400);
+      over(140, 280); cloud(260, 370);
+      gap(140); island(560, 400, 'cp');
+      gap(120); c = cloud(340, 400); bubble(c.x + 150, c.top - 110); hint(c.x + 170, c.top - 200, 'Rainbow bubble: it saves you once!');
+      gap(120); c = cloud(400, 410); bee(c, 0.3, 60); bee(c, 0.78, 60);
+      gap(110); wheel(150, 4, 140, 330, 0.55);
+      gap(110); cloud(300, 380);
+      over(280, 260); c = cloud(340, 400); bee(c, 0.5, 100);
+      gap(120); vmover(170, 460, 300, 4.5);
+      gap(110); cloud(280, 320);
+      gap(140); island(560, 380, 'cp');
+      gap(120); c = cloud(320, 390); bee(c, 0.5, 90);
+      over(280, 270); c = cloud(360, 400); bee(c, 0.35, 70);
+      gap(110); hmover(300, 160, 390, 4, 0.5);
+      gap(110); c = cloud(300, 380); fly(c.x + 150, c.top - 80);
+      gap(140); island(660, 370, 'home');
+    } else if (this.lvl === 'w1-3') {
+      island(560, 420, 'start');
+      gap(130); c = cloud(380, 405); bee(c, 0.55, 100);
+      over(280, 270); c = cloud(420, 400); storm(c, 0.5); hint(c.x + 90, c.top - 170, 'Storm cloud! Wait, then run ⚡');
+      gap(110); hmover(360, 160, 390, 4.2);
+      gap(110); c = cloud(360, 400); bee(c, 0.28, 60); bee(c, 0.78, 60);
+      gap(130); island(540, 390, 'cp');
+      gap(110); wheel(160, 5, 130, 330, 0.7);
+      gap(110); c = cloud(320, 380); bubble(c.x + 160, c.top - 110);
+      over(300, 260); c = cloud(380, 400); bee(c, 0.5, 120);
+      gap(120); vmover(160, 470, 290, 4); gap(90); vmover(160, 470, 290, 4, 0.5);
+      gap(110); cloud(300, 330);
+      gap(130); island(540, 360, 'cp');
+      gap(120); c = cloud(460, 390); storm(c, 0.28); storm(c, 0.74, 0.5);
+      over(290, 260); c = cloud(340, 400); bee(c, 0.5, 110);
+      gap(110); hmover(340, 160, 380, 3.8, 0.25);
+      gap(110); wheel(150, 4, 140, 320, -0.6);
+      gap(110); c = cloud(320, 380); bee(c, 0.5, 80);
+      over(280, 260); c = cloud(360, 390); storm(c, 0.5, 0.3);
+      gap(140); island(680, 370, 'home');
+    } else { // World 1-1: no powers until the unicorn halfway; ends with a cloud going up and down
+      island(620, 420, 'start');
+      gap(110); cloud(300, 410);
+      gap(130); cloud(280, 385);
+      gap(120); cloud(340, 400);
+      gap(140); cloud(260, 360);
+      gap(130); cloud(300, 395);
+      gap(150); c = island(720, 400, 'cp'); this.addUnicorn(c.x + 280, c.top);
+      hint(x - 30, c.top - 170, 'Spit a rainbow bridge!\nSpace / 🌈');
+      over(280, 280); cloud(300, 400);
+      gap(140); c = cloud(260, 370); fly(c.x + 130, c.top - 80);
+      over(300, 270); cloud(320, 400);
+      gap(130); c = cloud(260, 390); hint(c.x + 130, c.top - 160, 'Ride the cloud up! ☁️');
+      gap(120); vmover(180, 470, 270, 5);
+      gap(110); vmover(200, 470, 270, 5, 0.5); // opposite: down while the first one is up
+      gap(130); island(680, 330, 'home');
+    }
+    this.W = x + 40;
+    this.cps.forEach(cp => cp.z && P.add.existing(cp.z, true));
+  }
+
+  // floating island: grass on top, a rocky clump of earth underneath with roots
+  island(sg, i) {
+    const w = sg.w, depth = Math.round(Phaser.Math.Clamp(520 - sg.top, 80, 170)), ox = 16, oy = 26; // shallow enough to see it float
+    const key = this.bake('isl' + i, w + ox * 2, depth + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      const n = Math.max(5, Math.round(w / 60)), pts = [{ x: -4, y: 14 }, { x: w + 4, y: 14 }];
+      for (let k = 1; k < n; k++) {
+        const fx = 1 - k / n, d = 1 - Math.pow(Math.abs(fx - 0.45) / 0.55, 1.5);
+        pts.push({ x: w * fx + rnd(-10, 10), y: 30 + (depth - 30) * Math.max(0.1, d) * rnd(0.8, 1) });
+      }
+      // roots dangling from the bottom
+      g.lineStyle(4, 0x1f3a24);
+      pts.slice(3, -1).forEach((q, k) => { if (k % 2) return; g.beginPath(); g.moveTo(q.x, q.y - 4); g.lineTo(q.x + rnd(-8, 8), q.y + rnd(14, 26)); g.strokePath(); });
+      g.fillStyle(0xa86f3c).fillPoints(pts, true);
+      g.lineStyle(6, 0x1f3a24).strokePoints(pts, true);
+      // darker layers, pebbles
+      for (let k = 0; k < n * 2; k++) {
+        const fx = rnd(0.15, 0.85), top = 34 + rnd(0, 1) * (depth - 30) * (1 - Math.abs(fx - 0.45) * 1.6) * 0.55;
+        g.fillStyle(k % 3 ? 0x8a5a32 : 0xc58a4f).fillEllipse(w * fx, top, rnd(16, 34), rnd(6, 10));
+      }
+      for (let k = 0; k < Math.round(w / 120); k++) { const fx = rnd(0.2, 0.8), y = rnd(40, 60); g.fillStyle(0x1f3a24).fillCircle(w * fx, y, 8); g.fillStyle(0xb9c3c9).fillCircle(w * fx, y, 5.5); }
+      // grass: outline, green top, scalloped edge, a lighter strip, tufts and little flowers
+      g.fillStyle(0x1f3a24).fillRoundedRect(-8, 0, w + 16, 30, 14);
+      for (let xx = 4; xx < w; xx += 22) g.fillCircle(xx, 27, 10);
+      g.fillStyle(0x6cc04a).fillRoundedRect(-4, 4, w + 8, 22, 11);
+      for (let xx = 4; xx < w; xx += 22) g.fillCircle(xx, 26, 7);
+      g.fillStyle(0x8fd968).fillRoundedRect(4, 6, w - 8, 6, 3);
+      g.lineStyle(3, 0x3f9b4a);
+      for (let xx = 20; xx < w - 10; xx += rnd(40, 70)) { g.lineBetween(xx, 12, xx - 4, 5); g.lineBetween(xx, 12, xx + 4, 4); }
+      for (let xx = 40; xx < w - 20; xx += rnd(70, 120)) { g.fillStyle(rnd(0, 1) < 0.5 ? 0xf49ab0 : 0xfcd440).fillCircle(xx, 8, 3.5); }
+    });
+    this.add.image(sg.x - ox, sg.top - oy + 5, key).setOrigin(0, 0).setDepth(1); // islands stay still
+    rnd(0, 1); rnd(0, 1);
+    const z = this.add.zone(sg.x + w / 2, sg.top + 30, w, 50);
+    this.ground.add(z);
+    // ponds: start, checkpoint and home
+    if (sg.kind === 'start') {
+      this.pond(sg.x + 150, sg.top + 14, 'Start', 0.55);
+      this.startPt = { x: sg.x + w - 190, y: sg.top - 60 };
+    } else if (sg.kind === 'cp') {
+      const cx = sg.x + w - 140;
+      this.pond(cx, sg.top + 14, 'Checkpoint', 0.55);
+      this.cps.push({ z: this.add.zone(cx, sg.top - 30, 150, 90), spawn: { x: cx - 130, y: sg.top - 60 }, got: false });
+    } else if (sg.kind === 'home') {
+      const px = sg.x + w - 190, py = sg.top + 14;
+      this.pondAt = { x: px, y: py };
+      this.pond(px, py);
+      this.goal = this.add.zone(px, py - 20, 200, 80); this.physics.add.existing(this.goal, true);
+    }
+  }
+
+  cloudTex(key, w) {
+    const deep = 130, ox = 8, oy = 40;
+    return this.bake(key, w + 16, deep + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      g.fillStyle(0x9cc7e3);
+      g.fillRoundedRect(-4, 14, w + 8, deep, 34);
+      const tops = [];
+      for (let x = 18; x < w - 12; x += rnd(26, 38)) tops.push([x, 20 + rnd(-4, 6), rnd(18, 30)]);
+      tops.forEach(([x, y, r]) => g.fillCircle(x, y, r + 4));
+      g.fillStyle(0xe6f3fc).fillRoundedRect(0, 18, w, deep - 4, 30);
+      tops.forEach(([x, y, r]) => g.fillStyle(0xe6f3fc).fillCircle(x, y, r));
+      tops.forEach(([x, y, r]) => g.fillStyle(0xffffff).fillCircle(x - r * 0.2, y - r * 0.2, r * 0.78));
+      g.fillStyle(0xffffff).fillRoundedRect(6, 26, w - 12, 44, 20);
+      g.fillStyle(0xcfe4f4);
+      for (let x = 24; x < w - 16; x += 44) g.fillCircle(x, deep + 4, rnd(16, 24));
+      g.fillStyle(0xffffff, 0.8).fillEllipse(w * 0.3, 40, w * 0.25, 10);
+    });
+  }
+
+  // moving clouds follow a path in shared time (the same on both players' screens)
+  addMover(w, path) {
+    const i = this.movers.length, key = this.cloudTex('mover' + i, w);
+    const p0 = path(sharedT());
+    const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(1).setScale(1, 0.7);
+    const z = this.add.zone(p0.x + w / 2, p0.top + 20, w, 30); this.moving.add(z);
+    this.movers.push({ img, z, w, path, x: p0.x, top: p0.top });
+  }
+
+  addWheel(cx, cy, R, speed) {
+    const key = 'wheel' + Math.round(R);
+    if (!this.textures.exists(key)) this.bake(key, R * 2 + 40, R * 2 + 40, g => {
+      const c = R + 20;
+      g.lineStyle(10, 0xffffff, 0.55).strokeCircle(c, c, R);
+      RAINBOW.forEach((col, k) => { const a = k * Math.PI / 3; g.lineStyle(5, col, 0.55).lineBetween(c, c, c + R * Math.cos(a), c + R * Math.sin(a)); g.lineBetween(c, c, c - R * Math.cos(a), c - R * Math.sin(a)); });
+      g.fillStyle(0x1f3a24).fillCircle(c, c, 14); g.fillStyle(0xfcd440).fillCircle(c, c, 9);
+    });
+    this.wheels.push({ img: this.add.image(cx, cy + 15, key).setDepth(0.5), speed });
+  }
+
+  addBee(x, y, range, vert) {
+    const i = this.bees.length;
+    const body = this.add.image(0, 0, 'bee').setScale(0.42);
+    const w1 = this.add.image(-10, -20, 'beeWing').setScale(0.5).setOrigin(0.8, 0.8).setRotation(-0.4);
+    const w2 = this.add.image(10, -20, 'beeWing').setScale(0.5).setOrigin(0.2, 0.8).setRotation(0.4);
+    const ctn = this.add.container(x, y, [w1, w2, body]).setDepth(4.5);
+    if (!reduce) this.tweens.add({ targets: [w1, w2], scaleY: 0.15, duration: 60, yoyo: true, repeat: -1 });
+    this.bees.push({ i, ctn, x0: x, y0: y, range, vert: !!vert, phase: i * 0.37, alive: true, x, y });
+  }
+
+  addStorm(x, top, phase) {
+    const i = this.storms.length;
+    if (!this.textures.exists('stormH')) this.bake('stormH', 220, 110, g => {
+      g.fillStyle(0x1f3a24).fillRoundedRect(10, 40, 200, 56, 28);
+      [[44, 50, 30], [86, 36, 38], [134, 40, 34], [174, 54, 28]].forEach(([cx, cy, r]) => g.fillCircle(cx, cy, r + 4));
+      g.fillStyle(0x6b7684).fillRoundedRect(14, 44, 192, 48, 24);
+      [[44, 50, 30], [86, 36, 38], [134, 40, 34], [174, 54, 28]].forEach(([cx, cy, r]) => g.fillStyle(0x6b7684).fillCircle(cx, cy, r));
+      [[40, 46, 20], [82, 30, 26], [130, 34, 22]].forEach(([cx, cy, r]) => g.fillStyle(0x8a95a3).fillCircle(cx, cy, r));
+      // grumpy face
+      g.fillStyle(0x1f3a24).fillCircle(90, 64, 5).fillCircle(126, 64, 5);
+      g.lineStyle(4, 0x1f3a24).lineBetween(80, 52, 96, 58).lineBetween(136, 52, 120, 58);
+    });
+    const cy = top - 270;
+    const img = this.add.image(x, cy, 'stormH').setDepth(3);
+    if (!reduce) this.tweens.add({ targets: img, y: cy - 8, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const bolt = this.add.graphics().setDepth(3.5).setVisible(false);
+    this.storms.push({ i, x, cy, ground: top + 8, img, bolt, phase, state: 0 });
+  }
+
+  addBubble(x, y) {
+    const i = this.bubbles.length;
+    const img = this.add.image(x, y, 'bubble').setScale(0.55).setDepth(4);
+    if (!reduce) this.tweens.add({ targets: img, y: y - 12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.bubbles.push({ i, img, x, y, taken: false });
+  }
+
+  addUnicorn(x, top) {
+    const body = this.add.image(0, 0, 'unicorn').setOrigin(0.5, 1).setScale(0.5);
+    const wing = this.add.image(12, -70, 'uniWing').setOrigin(0.1, 0.85).setScale(0.5);
+    const ctn = this.add.container(x, top + 5, [body, wing]).setDepth(4.6);
+    this.unicorn = { ctn, body, wing, x, top, met: false, flying: false, hop: 0, sparkT: 0 };
+    // rainbow gas for her rocket exit (the same puffs as the Jump 1 rocket)
+    if (!this.textures.exists('gas')) this.bake('gas', 64, 64, g => {
+      [[32, 32, 20], [20, 26, 13], [44, 27, 13], [24, 42, 12], [42, 41, 12]].forEach(([px, py, r]) => { g.fillStyle(0xffffff, 0.35).fillCircle(px, py, r + 5); g.fillStyle(0xffffff, 0.8).fillCircle(px, py, r); });
+      g.fillStyle(0xffffff, 1).fillCircle(28, 27, 7);
+    });
+    this.uniGas = this.add.particles(0, 0, 'gas', { speed: { min: 110, max: 230 }, angle: { min: 120, max: 165 }, scale: { start: 0.45, end: 2.2 }, alpha: { start: 0.85, end: 0 }, rotate: { min: 0, max: 360 }, lifespan: { min: 600, max: 950 }, accelerationY: -60, tint: RAINBOW, emitting: false }).setDepth(4.4);
+  }
+
+  // the unicorn is never still: she breathes, sways, flutters her wing and her horn twinkles
+  // where her bottom is (under the tail), in the world, wherever she's facing and tilted
+  uniRear() {
+    const c = this.unicorn.ctn, lx = 44 * c.scaleX, ly = -46, r = c.rotation;
+    return { x: c.x + lx * Math.cos(r) - ly * Math.sin(r), y: c.y + lx * Math.sin(r) + ly * Math.cos(r) };
+  }
+
+  animUnicorn(dt) {
+    const u = this.unicorn; if (!u || !u.ctn.active) return;
+    const t = this.t, br = reduce ? 0 : Math.sin(t / 420);
+    u.body.setScale(0.5 * (1 - 0.018 * br), 0.5 * (1 + 0.035 * br));
+    if (u.flying) {
+      u.wing.setRotation(-0.25 + Math.sin(t / 45) * 0.55); // flapping hard
+      const r = this.uniRear();
+      if (!reduce && Math.random() < 0.8) this.uniGas.emitParticleAt(r.x + Phaser.Math.Between(-4, 4), r.y + Phaser.Math.Between(-4, 4), 1);
+      return;
+    }
+    u.wing.setRotation(-0.18 + (reduce ? 0 : Math.sin(t / 300) * 0.22)).setY(-70 - 2.5 * (br + 1));
+    u.ctn.setRotation(reduce ? 0 : Math.sin(t / 1300) * 0.035);
+    u.ctn.y = u.top + 5 - u.hop;
+    u.sparkT -= dt;
+    if (u.sparkT <= 0 && !reduce) { u.sparkT = 900 + Math.random() * 700; this.sparks.explode(3, u.ctn.x - 40, u.ctn.y - 114); }
+  }
+
+  // the unicorn gives the frog its rainbow power: a little cutscene
+  meetUnicorn() {
+    const u = this.unicorn; u.met = true; this.cut = true;
+    const b = this.box.body; b.setVelocityX(0);
+    this.facing = u.x > this.box.x ? 1 : -1;
+    if (!reduce) this.tweens.add({ targets: u, hop: 26, duration: 240, yoyo: true, repeat: 1, ease: 'Sine.out' });
+    this.time.delayedCall(1300, () => {
+      // a rainbow beam from the horn to the frog
+      const g = this.add.graphics().setDepth(6), pr = { tail: 0, head: 0 };
+      const p0 = { x: u.x - 40, y: u.top - 113 }, p2 = { x: this.box.x, y: b.bottom - 40 }, p1 = { x: (p0.x + p2.x) / 2, y: Math.min(p0.y, p2.y) - 90 };
+      const draw = () => this.stream(g, p0, p1, p2, pr.tail, pr.head);
+      this.tweens.add({ targets: pr, head: 1, duration: 380, ease: 'Sine.inOut', onUpdate: draw, onComplete: () => {
+        this.sparks.explode(30, p2.x, p2.y); this.frog.setTexture(this.me + 'Happy'); this.sq = { x: 0.8, y: 1.25 };
+        this.tweens.add({ targets: pr, tail: 1, delay: 200, duration: 300, onUpdate: draw, onComplete: () => g.destroy() });
+      } });
+    });
+    this.time.delayedCall(2200, () => {
+      this.power = true; this.barfs = 3; document.body.classList.remove('nopower');
+      this.hud.setVisible(true).setAlpha(0); this.icons.forEach(ic => ic.setVisible(true).setAlpha(0));
+      this.tweens.add({ targets: this.hud, alpha: 1, duration: 400 });
+      this.shown = 0; this.updateHud();
+      this.frog.setTexture(this.me);
+      // off she goes: turn around, crouch, then rocket up farting rainbows
+      u.ctn.setScale(-1, 1);
+      if (reduce) { u.ctn.destroy(); return; }
+      this.tweens.add({ targets: u.body, scaleY: 0.4, duration: 220, yoyo: true, ease: 'Quad.out', onComplete: () => {
+        u.flying = true;
+        const r = this.uniRear();
+        for (let k = 0; k < 16; k++) this.uniGas.emitParticleAt(r.x + Phaser.Math.Between(-6, 6), r.y + Phaser.Math.Between(-6, 6), 1); // pfft!
+        this.cameras.main.shake(140, 0.004); // pfft!
+        this.tweens.add({ targets: u.ctn, rotation: -0.45, duration: 300, ease: 'Sine.out' });
+        this.tweens.add({ targets: u.ctn, x: u.x + 650, y: u.top - 700, duration: 1700, ease: 'Quad.in', onComplete: () => u.ctn.destroy() });
+      } });
+    });
+    this.time.delayedCall(2700, () => { this.cut = false; });
+  }
+
+  // lose a heart: falls put you back on your last cloud; bees and lightning knock you back
+  hurt(fromX, fell) {
+    if (this.done || (!fell && this.inv > 0)) return;
+    const cam = this.cameras.main, b = this.box.body;
+    if (!fell && this.shield) { // the bubble pops instead
+      this.shield = false; this.inv = 1000;
+      this.sparks.explode(26, this.box.x, this.box.y - 20); cam.shake(140, 0.005);
+      b.setVelocity(Math.sign(this.box.x - fromX || 1) * 260, -380);
+      this.say('Pop! 🫧');
+      return;
+    }
+    this.hearts--;
+    const lost = this.heartIcons[this.hearts];
+    if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+    if (this.hearts <= 0) { // out of hearts: back to the last checkpoint (or the start), fresh hearts
+      this.hearts = HEARTS; this.barfs = this.power ? 3 : 0; this.shield = false;
+      this.checkpoint = { ...(this.safe || this.startPt) };
+      this.respawnFlies(); send({ t: 'flies' });
+      this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
+      cam.flash(300, 255, 255, 255);
+      b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 1200;
+    } else if (fell) {
+      if (this.power) this.barfs = Math.max(this.barfs, 2);
+      cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
+      b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 800;
+    } else {
+      cam.shake(160, 0.006); this.inv = 1400;
+      b.setVelocity(Math.sign(this.box.x - fromX || 1) * 280, -420);
+    }
+    this.updateHud(); this.updateHearts();
+  }
+
+  // every frame: moving clouds (carrying the frog), bees, storms, bubbles, the unicorn
+  world(dt, onGround) {
+    const t = sharedT(), b = this.box.body, bx = this.box.x;
+    this.movers.forEach(m => {
+      const p = m.path(t), dx = p.x - m.x, dy = p.top - m.top;
+      const riding = onGround && b.velocity.y >= -1 && Math.abs(b.bottom - (m.top + 5)) < 10 && bx > m.x - 20 && bx < m.x + m.w + 20;
+      if (riding) { this.box.x += dx; this.box.y += dy; }
+      m.x = p.x; m.top = p.top;
+      m.img.setPosition(p.x - 8, p.top - 40 + 12); m.z.setPosition(p.x + m.w / 2, p.top + 20); m.z.body.updateFromGameObject();
+    });
+    this.wheels.forEach(w => w.img.setRotation(w.speed * t));
+    this.bees.forEach(e => {
+      if (!e.alive) return;
+      const a = (t / 3.4 + e.phase) * Math.PI * 2, nx = e.vert ? e.x0 : e.x0 + e.range * Math.sin(a), ny = e.vert ? e.y0 + e.range * Math.sin(a) : e.y0 + 6 * Math.sin(a * 2);
+      if (!e.vert && Math.abs(nx - e.x) > 0.01) e.ctn.setScale(nx < e.x ? -1 : 1, 1);
+      e.x = nx; e.y = ny; e.ctn.setPosition(nx, ny);
+      if (this.done || this.cut) return;
+      if (Math.abs(bx - nx) < 40 && Math.abs(this.box.y - ny) < 42) {
+        const prevBottom = b.prev.y + b.height; // where the feet were last frame
+        if (b.velocity.y > -150 && (this.box.y < ny - 4 || prevBottom < ny - 10)) this.stompBee(e, true); // landed on its head
+        else this.hurt(nx);
+      }
+    });
+    this.storms.forEach(st => {
+      const ph = ((t / 3.2 + st.phase) % 1 + 1) % 1, state = ph < 0.66 ? 0 : ph < 0.88 ? 1 : 2; // calm, warning, strike
+      if (state !== st.state) {
+        st.state = state;
+        st.img.setTint(state === 1 ? 0xfff3a0 : 0xffffff); if (state === 0) st.img.clearTint();
+        st.bolt.clear().setVisible(state === 2);
+        if (state === 2) { const g = st.bolt; let y = st.cy + 40, xx = st.x; const pts = [[xx, y]];
+          while (y < st.ground) { y = Math.min(st.ground, y + 34); xx = st.x + (pts.length % 2 ? 14 : -14); pts.push([xx, y]); }
+          g.lineStyle(14, 0x1f3a24); g.beginPath(); pts.forEach(([px, py], k) => g[k ? 'lineTo' : 'moveTo'](px, py)); g.strokePath();
+          g.lineStyle(7, 0xfcd440); g.beginPath(); pts.forEach(([px, py], k) => g[k ? 'lineTo' : 'moveTo'](px, py)); g.strokePath();
+          this.sparks.explode(10, st.x, st.ground);
+        }
+      }
+      if (state === 1 && !reduce) st.img.x = st.x + Math.sin(this.t / 30) * 2;
+      if (state === 2 && Math.abs(bx - st.x) < 34 && b.bottom > st.cy + 50 && this.box.y < st.ground + 10) this.hurt(st.x);
+    });
+    this.bubbles.forEach(u => {
+      if (u.taken || this.shield || this.done) return;
+      if (Math.abs(bx - u.x) < 46 && Math.abs(this.box.y - u.img.y) < 50) { this.takeBubble(u.i, true); this.shield = true; this.say('Rainbow bubble! 🫧'); }
+    });
+    if (this.unicorn) this.animUnicorn(dt);
+    if (this.unicorn && !this.unicorn.met && !this.cut && onGround && bx > this.unicorn.x - 230 && bx < this.unicorn.x + 200) this.meetUnicorn();
+  }
+
+  stompBee(e, mine) {
+    if (!e.alive) return;
+    e.alive = false;
+    if (mine) { send({ t: 'bee', i: e.i }); this.box.body.setVelocityY(-V0 * 0.8); this.sq = { x: 1.3, y: 0.75 }; this.inv = Math.max(this.inv, 250); }
+    this.sparks.explode(14, e.x, e.y);
+    this.tweens.add({ targets: e.ctn, y: e.y + 400, angle: 200, alpha: 0, scaleY: -1, duration: reduce ? 0 : 900, ease: 'Quad.in', onComplete: () => e.ctn.destroy() });
+  }
+
+  takeBubble(i, mine) {
+    const u = this.bubbles[i]; if (!u || u.taken) return;
+    u.taken = true; u.img.setVisible(false);
+    this.sparks.explode(16, u.x, u.img.y);
+    if (mine) send({ t: 'bub', i });
   }
 
   makeTextures() {
@@ -447,7 +855,12 @@ class Play extends Phaser.Scene {
     };
     heart(1.22, 0xe8434a);
     rg.fillStyle(0xffffff, 0.85).fillCircle(13, 13, 3.5);
-    rg.generateTexture('heart', 48, 46); rg.destroy();
+    rg.generateTexture('heart', 48, 46); rg.clear();
+    rg.fillStyle(0xffffff, 0.16).fillCircle(56, 56, 50);
+    RAINBOW.forEach((c, k) => { rg.lineStyle(5, c, 0.85); rg.beginPath(); rg.arc(56, 56, 50, k * Math.PI / 3, (k + 1) * Math.PI / 3 + 0.02); rg.strokePath(); });
+    rg.lineStyle(5, 0xffffff, 0.9); rg.beginPath(); rg.arc(56, 56, 38, Math.PI * 1.1, Math.PI * 1.45); rg.strokePath();
+    rg.fillStyle(0xffffff, 0.9).fillCircle(36, 30, 4);
+    rg.generateTexture('bubble', 112, 112); rg.destroy();
   }
 
   // a puffy cloud shape: shaded under-puff with a lighter puff up and to the left, for volume
@@ -580,13 +993,14 @@ class Play extends Phaser.Scene {
 
   respawnFlies() {
     this.flySpots.forEach((p, i) => { const f = this.flyList[i]; if (!f || !f.active) this.fly(p.x, p.y, i, true); });
+    (this.bubbles || []).forEach(u => { if (u.taken) { u.taken = false; u.img.setVisible(true); } });
   }
 
   eat(fly) {
     send({ t: 'eat', i: fly.id });
     this.sparks.explode(10, fly.x, fly.y);
     fly.destroy();
-    this.barfs = Math.min(5, this.barfs + 1);
+    if (this.power) this.barfs = Math.min(5, this.barfs + 1);
     this.updateHud();
   }
 
@@ -598,11 +1012,12 @@ class Play extends Phaser.Scene {
     const style = { fontFamily: FONT, fontSize: '20px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 5 };
     this.friend.label = this.add.text(120, 270, net.friendName || '', style).setOrigin(0.5, 1).setAlpha(0.7).setDepth(4.95);
     this.friend.arrowLabel = this.add.text(0, 0, net.friendName || '', style).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setVisible(false);
+    this.friend.bub = this.textures.exists('bubble') ? this.add.image(0, 0, 'bubble').setDepth(5.4).setVisible(false) : null;
   }
 
   dropFriend() {
     if (!this.friend) return;
-    this.friend.img.destroy(); this.friend.label.destroy(); this.friend.arrowLabel.destroy(); this.friend = null; this.arrow.clear();
+    this.friend.img.destroy(); this.friend.label.destroy(); this.friend.arrowLabel.destroy(); if (this.friend.bub) this.friend.bub.destroy(); this.friend = null; this.arrow.clear();
     if (this.waitText) this.waitText.destroy();
     this.tryWin();
   }
@@ -611,14 +1026,16 @@ class Play extends Phaser.Scene {
     const fr = this.friend;
     if (m.t === 's' && fr) {
       if (m.h && fr.img.texture.key !== this.them + 'Happy') fr.img.setTexture(this.them + 'Happy');
-      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k });
+      Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh });
       if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
     else if (m.t === 'eat') { const f = this.flyList[m.i]; if (f && f.active) { this.sparks.explode(10, f.x, f.y); f.destroy(); } }
     else if (m.t === 'flies') this.respawnFlies();
+    else if (m.t === 'bee') { const e = this.bees && this.bees[m.i]; if (e) this.stompBee(e, false); }
+    else if (m.t === 'bub') this.takeBubble(m.i, false);
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
-    else if (m.t === 'stage') { net.stage = m.s; this.scene.start(m.s); }
+    else if (m.t === 'stage') goStage(m.s);
   }
 
   reachHome() {
@@ -703,6 +1120,7 @@ class Play extends Phaser.Scene {
   }
 
   spit() {
+    if (!this.power) return;
     if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
     this.barfs--; this.updateHud();
     const b = this.box.body, dir = this.facing;
@@ -784,7 +1202,7 @@ class Play extends Phaser.Scene {
     this.sparks.explode(30, this.box.x, this.box.y - 40);
     this.add.text(this.cameras.main.width / 2, 150, this.stageInfo.win[this.friend ? 1 : 0] + '\n' + this.stageInfo.prompt, { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.time.delayedCall(400, () => {
-      const again = () => { if (!this.done || !this.scene.isActive()) return; net.stage = this.stageInfo.next; send({ t: 'stage', s: net.stage }); this.scene.start(net.stage); };
+      const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); };
       this.input.once('pointerdown', again);
       this.keys.SPACE.once('down', again);
       document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', again, { once: true }));
@@ -797,13 +1215,16 @@ class Play extends Phaser.Scene {
     this.sky.forEach(c => { c.x -= c.speed * dt / 1000; if (c.x - cam.scrollX * c.sf < -320) c.x += VW + 1100; });
     if (this.done) return;
     const k = this.keys, b = this.box.body, s = dt / 1000;
-    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
-    const held = input.jump || k.UP.isDown || k.W.isDown;
-    const jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
-    const barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
+    let left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    let held = input.jump || k.UP.isDown || k.W.isDown;
+    let jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
+    let barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
     input.jumpHit = input.barfHit = false;
+    if (this.cut) left = right = held = jumpHit = barfHit = false; // the unicorn is talking
 
     const onGround = b.blocked.down || b.touching.down;
+    this.inv = Math.max(0, this.inv - dt);
+    if (this.movers) this.world(dt, onGround);
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
 
@@ -844,24 +1265,7 @@ class Play extends Phaser.Scene {
 
     if (barfHit) this.spit();
 
-    if (this.box.y > H + 120) { // fell: back to the last cloud
-      this.hearts--;
-      const lost = this.heartIcons[this.hearts];
-      if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
-      let cp;
-      if (this.hearts <= 0) { // out of hearts: back to the very beginning, fresh hearts and rainbows
-        this.hearts = HEARTS; this.barfs = 3; cp = this.checkpoint = { ...(this.safe || START) };
-        this.respawnFlies(); send({ t: 'flies' }); // flies come back for both players
-        this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
-        cam.flash(300, 255, 255, 255);
-      } else {
-        cp = this.checkpoint; // always your own last cloud: predictable, even in co-op
-        this.barfs = Math.max(this.barfs, 2);
-        cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
-      }
-      b.reset(cp.x, cp.y);
-      this.updateHud(); this.updateHearts();
-    }
+    if (this.box.y > H + 120) this.hurt(this.box.x, true); // fell: back to the last cloud
   }
 
   // after physics: draw the frog on the box, with squash and stretch, lean, run bounce and breathing
@@ -884,6 +1288,8 @@ class Play extends Phaser.Scene {
     this.lean += ((b.velocity.x / RUN) * 0.12 - this.lean) * ease;
     const dp = this.drawAt ? this.drawAt() : { x: this.box.x, y: b.bottom };
     f.setPosition(dp.x, dp.y + 2 - bob - (this.hopY || 0)).setScale(SCALE * sx, SCALE * sy).setRotation(this.lean).setFlipX(this.facing < 0);
+    f.setAlpha(this.inv > 0 && !this.done ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1); // hurt: blink for a moment
+    if (this.shieldImg) this.shieldImg.setVisible(!!this.shield).setPosition(f.x, f.y - 28).setRotation(this.t / 900).setScale(0.76 + (reduce ? 0 : Math.sin(this.t / 200) * 0.02));
     const cam = this.cameras.main;
     cam.followOffset.x += (-this.facing * 110 - cam.followOffset.x) * Math.min(1, (dt || 16) / 1000 * 3);
 
@@ -892,7 +1298,7 @@ class Play extends Phaser.Scene {
     if (this.sendT <= 0) { // about 20 updates a second
       this.sendT = 50;
       const r2 = v => Math.round(v * 100) / 100;
-      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0 });
+      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0, sh: this.shield ? 1 : 0 });
     }
     const fr = this.friend;
     if (!fr || !fr.seen) return;
@@ -901,6 +1307,7 @@ class Play extends Phaser.Scene {
     fr.x += (fr.tx - fr.x) * k; fr.b += (fr.tb - fr.b) * k;
     fr.img.setPosition(fr.x, fr.b).setScale(SCALE * fr.sx, SCALE * fr.sy).setRotation(fr.r).setFlipX(fr.f < 0);
     fr.label.setPosition(fr.x, fr.b - 62);
+    if (fr.bub) fr.bub.setVisible(!!fr.sh).setPosition(fr.x, fr.b - 28).setRotation(this.t / 900).setScale(0.76);
     // off screen: an arrow at the edge pointing to the friend, with their name under it
     if (fr.k && this.fart) this.fart.emitParticleAt(fr.x, fr.b - 4, 2); // their rainbow rocket
     const v = cam.worldView, a = this.arrow.clear();
@@ -936,7 +1343,8 @@ class Climb extends Play {
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
     this.cameras.main.setSize(CW, CH);
     document.querySelector('header p').textContent = 'Sky Climb: A/D or arrows to steer, Space for a rainbow rocket. Avoid storm clouds!';
-    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'play', prompt: 'Tap or press Space to play again' };
+    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'w1-1', prompt: 'Tap or press Space for World 1-1' };
+    this.stageId = 'climb'; this.power = true; document.body.classList.remove('nopower');
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
     this.coop = !!net.conn;
@@ -1292,7 +1700,8 @@ if (/[?&]fps/.test(location.search)) {
     requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
-Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...frogImgs]).then(([, fl, ...frogs]) => {
+const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
+Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: VW, height: VH,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -1300,7 +1709,7 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(/stage=2/.test(location.search) ? 'climb' : 'play'); }
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : 'play', { lvl: net.stage }); }
     }, Play, Climb]
   });
 });
