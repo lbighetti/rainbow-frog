@@ -54,12 +54,17 @@ header p{margin:0;font-size:14px;opacity:.85}
 .frogBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
 .frogBtn:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:480px){.frogs{grid-template-columns:repeat(2,1fr)}}
-#turn{display:none;position:fixed;inset:0;z-index:20;background:#1f3a24;color:#e9f9d9;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
-#turn p{margin:0;font-size:26px;font-weight:800;line-height:1.2}
-#turn svg{width:120px;height:120px;animation:tilt 1.8s ease-in-out infinite}
-@keyframes tilt{0%,25%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}
-@media (orientation:landscape) and (pointer:coarse){#turn{display:flex}}
-@media (prefers-reduced-motion:reduce){#turn svg{animation:none}}
+#turn,#turnUp{display:none;position:fixed;inset:0;z-index:20;background:#1f3a24;color:#e9f9d9;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#turn p,#turnUp p{margin:0;font-size:26px;font-weight:800;line-height:1.2}
+#turn svg,#turnUp svg{width:120px;height:120px;animation:tilt 1.8s ease-in-out infinite}
+#turnUp svg{animation-name:tiltUp}
+@keyframes tilt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@keyframes tiltUp{0%,25%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}
+/* phones: the game wants sideways; the frog picker and join box want upright (room for the keyboard).
+   body.land / body.port come from the device's real orientation (see script): the on-screen keyboard
+   makes the page wider than tall, which fools a plain CSS orientation check */
+@media (pointer:coarse){body.port:not(.dialog) #turn{display:flex}body.land.dialog:not(.typing) #turnUp{display:flex}}
+@media (prefers-reduced-motion:reduce){#turn svg{animation:none;transform:rotate(-90deg)}#turnUp svg{animation:none;transform:none}}
 @media(hover:hover) and (pointer:fine){.pad{opacity:.55}}
 @media(max-width:900px){header p{display:none}}
 @media(max-width:600px){.pad button{width:66px;height:66px}}
@@ -67,7 +72,8 @@ header p{margin:0;font-size:14px;opacity:.85}
 </head>
 <body>
 <div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="frogs" id="frogs"></div></div></div>
-<div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to play 🐸🌈</p></div>
+<div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
+<div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
 <header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
 <div id="game">
 <div id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle"><div class="card">
@@ -129,7 +135,7 @@ const hold = (id, key) => {
 hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const H = 540, VW = 470, VH = 850, SKY = VH - H, RB_LEN = 200, RB_LIFE = 7000, SCALE = 0.42;
+const H = 540, VW = 960, VH = 540, SKY = VH - H, RB_LEN = 200, RB_LIFE = 7000, SCALE = 0.42;
 // movement tuning (px, px/s, px/s²): ramps instead of instant speed changes
 const RUN = 300, ACC = 2600, DEC = 3400, TURN = 5600, AIR_ACC = 1800, AIR_DEC = 700;
 // jump built from height and time to apex, then shaped: lighter at the apex, heavier falling, cut when released
@@ -149,11 +155,25 @@ const send = m => { if (net.conn && net.conn.open) net.conn.send(m); };
 const PREFIX = 'rainbowfrog-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L mix-ups
 const newCode = () => Array.from({ length: 3 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 // the game ignores the keyboard while a dialog is open, so typing a code or name doesn't move the frog
-const keysOn = on => { if (net.scene) net.scene.input.keyboard.enabled = on && !$('pick').classList.contains('show'); };
+// the phone's real orientation, not the page shape (the keyboard shrinks the page)
+const orient = () => {
+  const t = screen.orientation && screen.orientation.type;
+  const land = t ? t.startsWith('landscape') : typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight;
+  document.body.classList.toggle('land', land); document.body.classList.toggle('port', !land);
+};
+orient();
+if (screen.orientation) screen.orientation.addEventListener('change', orient);
+addEventListener('orientationchange', () => setTimeout(orient, 50));
+// while typing (keyboard up) never show the turn-upright screen
+addEventListener('focusin', e => { if (e.target.matches('input')) document.body.classList.add('typing'); });
+addEventListener('focusout', e => { if (e.target.matches('input')) document.body.classList.remove('typing'); });
+const dialogs = () => document.body.classList.toggle('dialog', $('pick').classList.contains('show') || $('lobby').classList.contains('show'));
+const keysOn = on => { dialogs(); if (net.scene) net.scene.input.keyboard.enabled = on && !$('pick').classList.contains('show'); };
 const lobby = (title, text, form) => {
   $('lobbyTitle').textContent = title; $('lobbyText').textContent = text; $('joinForm').hidden = !form;
   $('lobby').classList.add('show'); keysOn(false);
-  (form ? $('joinCode') : $('lobbyClose')).focus();
+  // touch screens: don't focus the code box by itself (that pops the keyboard up before the phone is upright)
+  (form && !matchMedia('(pointer:coarse)').matches ? $('joinCode') : $('lobbyClose')).focus();
 };
 const closeLobby = () => { $('lobby').classList.remove('show'); if (document.activeElement) document.activeElement.blur(); keysOn(true); }; // blur so Space spits, not clicks
 $('lobbyClose').onclick = closeLobby;
@@ -184,14 +204,14 @@ const pick = (taken, then) => {
     b.onclick = () => {
       net.color = c; net.name = $('pickName').value.trim().slice(0, 12);
       try { localStorage.setItem('frogName', net.name); } catch (e) {}
-      $('pick').classList.remove('show'); b.blur();
+      $('pick').classList.remove('show'); b.blur(); dialogs();
       if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
       then && then();
     };
     box.append(b);
   });
   try { $('pickName').value = localStorage.getItem('frogName') || ''; } catch (e) {}
-  $('pick').classList.add('show');
+  $('pick').classList.add('show'); dialogs();
   if (net.scene) net.scene.input.keyboard.enabled = false; // let the name field get every key
   const first = box.querySelector('button:not(:disabled)'); if (first) first.focus();
 };
@@ -281,7 +301,7 @@ class Play extends Phaser.Scene {
       for (let i = 0; i < 6; i++) {
         const w = rnd(140, 220) * size, k = 0.5 * size, pad = 40 * k;
         const key = this.bake('sky' + L + '_' + i, Math.ceil(w + pad * 2), Math.ceil(pad * 3), g => this.puffs(g, w / 2 + pad, pad * 1.4, w, 0xffffff, 0xffffff, k));
-        const c = this.add.image(i * 280 + rnd(0, 160), rnd(-SKY + 60, 230), key).setScrollFactor(sf).setAlpha(alpha);
+        const c = this.add.image(i * 280 + rnd(0, 160), rnd(50, 230), key).setScrollFactor(sf).setAlpha(alpha);
         c.speed = reduce ? 0 : speed; c.sf = sf; this.sky.push(c);
       }
     });
@@ -354,7 +374,7 @@ class Play extends Phaser.Scene {
 
     P.world.setBounds(0, 0, this.W, H + 300);
     P.world.setBoundsCollision(true, true, false, false);
-    this.cameras.main.setBounds(0, -SKY - 900, this.W, VH + 900 + 120).startFollow(this.box, true, 0.06, 0.05, -40, 70).setDeadzone(60, 120); // frog a bit below the middle of the screen
+    this.cameras.main.setBounds(0, -300, this.W, H + 300).startFollow(this.box, true, 0.1, 0.05, -110, 40).setDeadzone(60, 120); // scrolls up only when laddering high
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
     this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: [0xe8434a, 0xfcd440, 0x5cc35b, 0x3f8fe0], lifespan: 380, emitting: false }).setDepth(6);
@@ -367,7 +387,7 @@ class Play extends Phaser.Scene {
     // HUD: big label plus one little rainbow per spit left
     this.hud = this.add.text(16, 10, 'Rainbows', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setScrollFactor(0).setDepth(10);
     this.icons = [];
-    for (let i = 0; i < 5; i++) this.icons.push(this.add.image(38 + i * 40, 76, 'rbIcon').setScale(ICON * 0.75).setScrollFactor(0).setDepth(10));
+    for (let i = 0; i < 5; i++) this.icons.push(this.add.image(this.hud.width + 44 + i * 40, 30, 'rbIcon').setScale(ICON * 0.75).setScrollFactor(0).setDepth(10));
     this.shown = null;
     // hearts, top right: lose one per fall, lose them all and it's back to the start
     this.hearts = HEARTS;
@@ -467,7 +487,9 @@ class Play extends Phaser.Scene {
   // home pond: grassy rim, water with glints, lily pads and a flower, cattails, a wooden sign, ripples
   pond(px, py, label = 'Home', sc = 1) {
     const W = 360, PH = 190, cx = 170, cy = 150;
-    const key = this.textures.exists('pond') && this.pondBaked === this.sys.settings.key + this.runId ? 'pond' : (this.pondBaked = this.sys.settings.key + this.runId, this.bake('pond', W, PH, g => {
+    const tk = sc < 1 ? 'pondSmall' : 'pond', run = this.sys.settings.key + this.runId;
+    this.pondBaked = this.pondBaked || {};
+    const key = this.textures.exists(tk) && this.pondBaked[tk] === run ? tk : (this.pondBaked[tk] = run, this.bake(tk, W, PH, g => {
       const reed = (x, top) => {
         g.lineStyle(6, 0x1f3a24).lineBetween(x, cy - 4, x, top);
         g.lineStyle(3, 0x3f9b4a).lineBetween(x, cy - 4, x, top + 2);
@@ -475,9 +497,11 @@ class Play extends Phaser.Scene {
         g.fillStyle(0x8a5a32).fillRoundedRect(x - 4, top - 22, 8, 26, 4);
       };
       [[36, 84], [52, 64], [68, 92], [318, 80], [334, 98]].forEach(([x, t]) => reed(x, t));
-      // sign, behind the rim
-      g.fillStyle(0x1f3a24).fillRect(253, 66, 10, 80); g.fillStyle(0x8a5a32).fillRect(255, 68, 6, 76);
-      g.fillStyle(0x1f3a24).fillRoundedRect(210, 32, 96, 48, 10); g.fillStyle(0xc98f52).fillRoundedRect(213, 35, 90, 42, 8);
+      // sign, behind the rim (big pond only)
+      if (sc >= 1) {
+        g.fillStyle(0x1f3a24).fillRect(253, 66, 10, 80); g.fillStyle(0x8a5a32).fillRect(255, 68, 6, 76);
+        g.fillStyle(0x1f3a24).fillRoundedRect(210, 32, 96, 48, 10); g.fillStyle(0xc98f52).fillRoundedRect(213, 35, 90, 42, 8);
+      }
       // rim and water
       g.fillStyle(0x1f3a24).fillEllipse(cx, cy, 278, 68);
       g.fillStyle(0x5cc35b).fillEllipse(cx, cy, 270, 60);
@@ -534,7 +558,14 @@ class Play extends Phaser.Scene {
     if (c.got || this.done) return;
     c.got = true; this.safe = c.spawn;
     this.sparks.explode(18, c.z.x, c.z.y); this.dust.explode(6, c.z.x, c.z.y + 30);
-    this.say('Checkpoint!');
+    // reward: +1 rainbow and +1 heart
+    this.barfs = Math.min(5, this.barfs + 1); this.updateHud();
+    if (this.hearts < HEARTS) {
+      this.hearts++; this.updateHearts();
+      const got = this.heartIcons[this.hearts - 1];
+      if (got && !reduce) this.tweens.add({ targets: got, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+    }
+    this.say('Checkpoint! +1 🌈 +1 ❤');
   }
 
   respawnFlies() {
@@ -592,7 +623,7 @@ class Play extends Phaser.Scene {
 
   // a short message in the middle of the screen that floats up and fades
   say(msg) {
-    const t = this.add.text(VW / 2, 240, msg, { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+    const t = this.add.text(VW / 2, 200, msg, { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.tweens.add({ targets: t, y: 150, alpha: 0, delay: 900, duration: 700, onComplete: () => t.destroy() });
   }
 
@@ -604,7 +635,7 @@ class Play extends Phaser.Scene {
       lifespan: 300, tint: [0xffffff, 0xfcd440], emitting: false }).setDepth(18);
     const launch = () => {
       const v = this.cameras.main.worldView;
-      const x = v.x + Phaser.Math.Between(90, v.width - 90), y = v.y + Phaser.Math.Between(140, 400);
+      const x = v.x + Phaser.Math.Between(90, v.width - 90), y = v.y + Phaser.Math.Between(110, 260);
       const rocket = this.add.image(x, v.bottom + 10, 'dust').setScale(0.4).setTint(Phaser.Utils.Array.GetRandom(RAINBOW)).setDepth(19);
       this.tweens.add({ targets: rocket, y, duration: 620, ease: 'Quad.out',
         onUpdate: () => trail.emitParticleAt(rocket.x, rocket.y, 1),
@@ -722,7 +753,7 @@ class Play extends Phaser.Scene {
       onRepeat: () => { this.sq = { x: 1.25, y: 0.8 }; this.dust.explode(5, this.box.x, this.box.body.bottom - 4); } }); // little splash
     if (!reduce) this.fireworks();
     this.sparks.explode(30, this.box.x, this.box.y - 40);
-    this.add.text(VW / 2, 230, (this.friend ? 'Both frogs home!' : 'Home!') + '\nTap or press Space\nto play again', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+    this.add.text(VW / 2, 150, (this.friend ? 'Both frogs home!' : 'Home!') + '\nTap or press Space to play again', { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.time.delayedCall(400, () => {
       const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'restart' }); this.scene.restart(); };
       this.input.once('pointerdown', again);
@@ -824,7 +855,7 @@ class Play extends Phaser.Scene {
     this.lean += ((b.velocity.x / RUN) * 0.12 - this.lean) * ease;
     f.setPosition(this.box.x, b.bottom + 2 - bob - (this.hopY || 0)).setScale(SCALE * sx, SCALE * sy).setRotation(this.lean).setFlipX(this.facing < 0);
     const cam = this.cameras.main;
-    cam.followOffset.x += (-this.facing * 40 - cam.followOffset.x) * Math.min(1, (dt || 16) / 1000 * 1.5);
+    cam.followOffset.x += (-this.facing * 110 - cam.followOffset.x) * Math.min(1, (dt || 16) / 1000 * 3);
 
     if (!net.conn) return;
     this.sendT -= dt || 16;
@@ -845,7 +876,7 @@ class Play extends Phaser.Scene {
     const off = fr.x < v.x - 10 || fr.x > v.right + 10;
     fr.arrowLabel.setVisible(off && !!fr.arrowLabel.text);
     if (off) {
-      const lft = fr.x < v.x, ax = lft ? 30 : cam.width - 30, ay = Phaser.Math.Clamp(fr.b - 30 - v.y, 150, VH - 130), d = lft ? -1 : 1;
+      const lft = fr.x < v.x, ax = lft ? 30 : cam.width - 30, ay = Phaser.Math.Clamp(fr.b - 30 - v.y, 120, VH - 130), d = lft ? -1 : 1;
       const k = reduce ? 1 : 1 + Math.sin(this.t / 160) * 0.12; // gentle pulse
       a.fillStyle(colorNum(this.them.slice(5))).lineStyle(4, 0x1f3a24);
       const tri = [ax + d * 20 * k, ay, ax - d * 14 * k, ay - 20 * k, ax - d * 14 * k, ay + 20 * k];
@@ -859,7 +890,7 @@ const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [[false,
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: VW, height: VH,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { y: 0 } } },
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
