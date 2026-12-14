@@ -1779,9 +1779,9 @@ class Play extends Phaser.Scene {
   }
 
   // home pond: grassy rim, water with glints, lily pads and a flower, cattails, a wooden sign, ripples
-  pond(px, py, label = 'Home', sc = 1) {
+  pond(px, py, label = '', sc = 1) { // no label: the finish pond, no sign
     const W = 360, PH = 190, cx = 170, cy = 150;
-    const tk = sc < 1 ? 'pondSmall' : 'pond', run = this.sys.settings.key + this.runId;
+    const tk = sc < 1 ? 'pondSmall' : label ? 'pond' : 'pondBare', run = this.sys.settings.key + this.runId;
     this.pondBaked = this.pondBaked || {};
     const key = this.textures.exists(tk) && this.pondBaked[tk] === run ? tk : (this.pondBaked[tk] = run, this.bake(tk, W, PH, g => {
       const reed = (x, top) => {
@@ -1792,7 +1792,7 @@ class Play extends Phaser.Scene {
       };
       [[36, 84], [52, 64], [68, 92], [318, 80], [334, 98]].forEach(([x, t]) => reed(x, t));
       // sign, behind the rim (big pond only)
-      if (sc >= 1) {
+      if (sc >= 1 && label) {
         g.fillStyle(0x1f3a24).fillRect(253, 66, 10, 80); g.fillStyle(0x8a5a32).fillRect(255, 68, 6, 76);
         g.fillStyle(0x1f3a24).fillRoundedRect(210, 32, 96, 48, 10); g.fillStyle(0xc98f52).fillRoundedRect(213, 35, 90, 42, 8);
       }
