@@ -280,7 +280,7 @@ const STAGES = {
   'w2-1': { name: 'World 2-1', title: 'Night Flight' },
   'w2-2': { name: 'World 2-2', title: 'Free Fall' },
   'w2-3': { name: 'World 2-3', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
-  'w2-4': { name: 'World 2-4', title: 'Floating Lakes', next: 'w1-1', power: true, help: 'In the water: hold jump to swim up, let go to sink. Come up fast to leap far!' },
+  'w2-4': { name: 'World 2-4', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim: hold jump to go up. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
 const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
@@ -476,9 +476,10 @@ class Play extends Phaser.Scene {
     P.add.overlap(this.box, this.goal, () => this.reachHome());
     this.cps.forEach(c => P.add.overlap(this.box, c.z, () => this.reachCheckpoint(c)));
 
-    P.world.setBounds(0, 0, this.W, H + 300);
+    P.world.setBounds(0, 0, this.W, this.LH + 300);
     P.world.setBoundsCollision(true, true, false, false);
     this.cameras.main.setBounds(0, -300, this.W, H + 300).startFollow(this.box, true, 0.1, 0.05, -110, 40).setDeadzone(60, 120); // scrolls up only when laddering high
+    if (this.LH > H) { const cam = this.cameras.main; cam.setBounds(0, 0, this.W, this.LH).setLerp(0.1, 0.12).setDeadzone(60, 80); cam.scrollY = Phaser.Math.Clamp(sp.y - VH * 0.6, 0, this.LH - VH); } // a tall level: follow up and down
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
     this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: [0xe8434a, 0xfcd440, 0x5cc35b, 0x3f8fe0], lifespan: 380, emitting: false }).setDepth(6);
@@ -523,6 +524,7 @@ class Play extends Phaser.Scene {
     this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
     this.unicorn = null; this.safe = null; this.boss = null; this.drifters = [];
     this.house = null; this.lakes = null; this.fishes = []; this.wet = false; this.meadow = null; this.nextLake = null;
+    this.shots = []; this.crabs = []; this.pads = []; this.falls = []; this.sea = null; this.LH = H; this.onPad = false; this.thrownT = 0;
     const coop = !!net.conn;
     let x = 0;
     const gap = n => { x += n; };
@@ -621,20 +623,42 @@ class Play extends Phaser.Scene {
       gap(120); c = cloud(380, 400); fly(c.x + 190, c.top - 90);
       this.houseStop = x; // the end of the clouds: the house can't follow you over the last gap
       over(250, 280); island(720, 380, 'home');
-    } else if (this.lvl === 'w2-4') { // floating lakes: swim (hold jump to rise, let go to sink) and leap out to the next island
-      island(520, 420, 'start');
-      gap(120); c = lake(700, 420, 150, 470); hint(c.x + 380, c.top - 150, 'Swim up fast, leap far! ⬆');
-      gap(170); lake(640, 400, 100, 470);
-      fly(x + 95, 260); gap(180); lake(620, 390, 110, 440, true);
-      gap(140); island(520, 400, 'cp');
-      gap(170); lake(660, 410, 120, 470, true);
-      fly(x + 95, 250); gap(190); lake(600, 380, 100, 430);
-      gap(120); cloud(240, 360);
-      over(240, 270); lake(680, 400, 140, 470, true);
-      gap(140); island(520, 390, 'cp');
-      gap(180); lake(620, 400, 110, 440, true);
-      fly(x + 100, 240); gap(200); lake(640, 380, 130, 440);
-      gap(190); island(680, 370, 'home');
+    } else if (this.lvl === 'w2-4') { // the lily pad sea: lots of water, bits of land, lakes up high, waterfalls
+      this.LH = 1000; const SEA = 860; this.seaTextures(); this.lakes = [];
+      this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true };
+      const land = (w, top, kind = 'land') => { const sg = island(w, top, kind); this.addColumn(sg, top + 50); return sg; };
+      const high = (w, top, off, lw, o = {}) => { this.nextLake = { off, lw, d: 90, ...o }; const sg = plat(w, top, 'lake'); this.nextLake = null; this.addColumn(sg, top + 8 + 90 + 24); return sg; }; // a lake up on the land
+      const water = (n, o = {}) => {
+        const x0 = x; x += n;
+        for (let j = 1; j <= (o.pads || 0); j++) this.addPad(x0 + n * j / (o.pads + 1), SEA, j % 2 === 0);
+        for (let j = 0; j < (o.fish || 0); j++) this.addFish(this.seaL, x0 + n * (j + 0.25) / o.fish, n / (4 * o.fish)); // home: away from the lily pads
+        for (let j = 0; j < (o.bees || 0); j++) this.addBee(x0 + n * (j + 0.5) / o.bees, SEA - 160, 100);
+        for (let j = 0; j < (o.flies || 0); j++) this.fly(x0 + n * (j + 0.5) / o.flies, SEA - 120);
+      };
+      c = land(460, 780, 'start');
+      water(380, { flies: 1 });
+      c = land(340, 770); this.addCrab(c, 0.5, 110); hint(c.x + 170, c.top - 170, '🌈 button: rainbow shot!');
+      water(640, { pads: 1, fish: 1, flies: 2 }); hint(x - 320, SEA - 250, 'Hide from pufferfish\non a lily pad!');
+      land(240, 720); land(220, 620); land(220, 520);
+      high(600, 430, 60, 450, { fall: true }); this.fly(x - 300, 380);
+      gap(20); high(560, 640, 20, 450, { fall: true });
+      water(780, { pads: 2, fish: 2, bees: 1, flies: 2 });
+      land(440, 770, 'cp');
+      water(620, { pads: 1, fish: 1, flies: 1, bees: 1 });
+      c = land(320, 750); this.addCrab(c, 0.5, 100);
+      land(220, 650); land(220, 550);
+      high(560, 470, 50, 420, { fall: true }); // straight down into the sea
+      water(940, { pads: 3, fish: 3, bees: 2, flies: 3 });
+      land(440, 760, 'cp');
+      water(440, { pads: 1, fish: 1, flies: 1 });
+      land(240, 700); land(240, 600);
+      high(520, 520, 60, 360, { fish: true, pad: true }); // a quiet lake halfway up, with its own pufferfish
+      c = land(320, 480); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.72, 50);
+      high(620, 380, 50, 480, { fall: true });
+      gap(20); high(580, 620, 20, 460, { fall: true });
+      water(660, { pads: 2, fish: 2, flies: 2 });
+      land(640, 760, 'home');
+      this.lakes.push(this.seaL); this.addSea(x + 40, SEA); this.finishFalls();
     } else { // World 1-1: no powers until the unicorn halfway; ends with a cloud going up and down
       island(620, 420, 'start');
       gap(110); cloud(300, 410);
@@ -1231,6 +1255,7 @@ class Play extends Phaser.Scene {
     if (this.hearts <= 0 && this.boss && this.boss.on && !this.boss.dead) { this.bossDown(); return; } // boss fight: knocked out
     if (this.hearts <= 0) { // out of hearts: back to the last checkpoint (or the start), fresh hearts
       this.hearts = HEARTS; this.barfs = this.power ? 3 : 0; this.shield = false;
+      if (this.fishes) this.fishes.forEach(f => { f.state = 'home'; f.cool = 2500; });
       this.checkpoint = { ...(this.safe || this.startPt) };
       this.respawnFlies(); send({ t: 'flies' });
       this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
@@ -1515,6 +1540,8 @@ class Play extends Phaser.Scene {
     else if (m.t === 'flies') this.respawnFlies();
     else if (m.t === 'bee') { const e = this.bees && this.bees[m.i]; if (e) this.stompBee(e, false); }
     else if (m.t === 'bub') this.takeBubble(m.i, false);
+    else if (m.t === 'bolt' && this.shots) this.rainbowShot(m, false);
+    else if (m.t === 'crab') { const c = this.crabs && this.crabs[m.i]; if (c) this.killCrab(c, false); }
     else if (m.t === 'uni') this.meetUnicorn(false);
     else if (m.t === 'bossHit') this.hitBoss(false);
     else if (m.t === 'down' && fr) { if ((m.e || 0) >= ((this.boss && this.boss.tryN) || 0)) fr.down = true; }
@@ -1655,14 +1682,7 @@ class Play extends Phaser.Scene {
 
   // ---------- World 2-4: floating islands with lakes in them; swim, then leap out ----------
   addLake(sg, z, spec) {
-    if (!this.textures.exists('fish')) this.bake('fish', 80, 60, g => { // a grumpy puffer fish, facing right
-      const O = 0x1f3a24;
-      g.fillStyle(O).fillTriangle(2, 12, 2, 48, 28, 30); g.fillStyle(0xf6913a).fillTriangle(7, 19, 7, 41, 23, 30);
-      for (let a = 0; a < 12; a++) { const an = a / 12 * Math.PI * 2; g.fillStyle(O).fillCircle(50 + Math.cos(an) * 24, 30 + Math.sin(an) * 22, 4); }
-      g.fillStyle(O).fillCircle(50, 30, 23); g.fillStyle(0xfcd440).fillCircle(50, 30, 19); g.fillStyle(0xfff1b0).fillEllipse(50, 39, 26, 11);
-      g.fillStyle(O).fillCircle(60, 25, 5); g.fillStyle(0xffffff).fillCircle(61, 23, 1.8);
-      g.lineStyle(3, O).lineBetween(52, 15, 65, 20);
-    });
+    this.seaTextures();
     this.ground.remove(z, true, true);
     this.lakes = this.lakes || []; this.fishes = this.fishes || [];
     const L = { x1: sg.x + spec.off, x2: sg.x + spec.off + spec.lw, y1: sg.top + 8, y2: sg.top + 8 + (spec.d || 100) };
@@ -1684,10 +1704,9 @@ class Play extends Phaser.Scene {
     for (let x = 0; x <= w; x += 8) surf[x ? 'lineTo' : 'moveTo'](L.x1 + x, L.y1 + 3 + Math.sin(x / 18) * 2.5);
     surf.strokePath();
     if (!reduce) this.tweens.add({ targets: surf, y: 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    if (spec.fish) {
-      const img = this.add.image(L.x1 + w / 2, L.y1 + h / 2, 'fish').setDepth(5.2);
-      this.fishes.push({ L, img, x: L.x1 + w / 2, dir: 1, ph: Math.random() * 6 });
-    }
+    if (spec.fish) this.addFish(L, L.x1 + w / 2, w / 2 - 60);
+    if (spec.pad) this.addPad(L.x1 + w / 2, L.y1);
+    if (spec.fall) { L.fall = true; L.spillX = sg.x + sg.w; } // spills over its right edge
     this.lakes.push(L);
   }
 
@@ -1703,11 +1722,16 @@ class Play extends Phaser.Scene {
     const b = this.box.body, depth = this.box.y - L.y1;
     if (!this.wet) { this.wet = true; this.splash(this.box.x, L.y1, Math.abs(b.velocity.y)); b.setVelocityY(Math.min(b.velocity.y * 0.45, 240)); }
     b.setGravityY(0);
-    b.setVelocityX(toward(b.velocity.x, dir * 240, (dir ? 1300 : 800) * s));
+    b.setVelocityX(toward(b.velocity.x, dir * 240 + (L.fall ? 90 : 0), (dir ? 1300 : 800) * s)); // a lake that spills has a current towards its edge
     let vy = b.velocity.y;
     if (held) vy = toward(vy, -480, 1800 * s);
     else vy = toward(vy, 130, 650 * s);
     this.lastLake = L;
+    if (L.fall) { // the current pulls you to the edge, then over it
+      const d = L.x2 - this.box.x;
+      if (d < 190) b.setVelocityX(b.velocity.x + (1 - d / 190) * 1500 * s);
+      if (d < 42) { this.throwOver(L); return; }
+    }
     if (depth < 12 && (jumpHit || (held && vy < 0))) { this.leap(L, vy); return; }
     b.setVelocityY(vy);
     this.coyote = 0; this.wasGround = false; this.airVy = 0;
@@ -1722,14 +1746,210 @@ class Play extends Phaser.Scene {
     if (k > 0.8) this.sparks.explode(8, this.box.x, L.y1);
   }
 
+
+
+  // ---------- World 2-4: the lily pad sea ----------
+  seaTextures() {
+    const O = 0x1f3a24;
+    if (!this.textures.exists('fish')) this.bake('fish', 80, 60, g => { // a grumpy puffer fish, facing right
+      g.fillStyle(O).fillTriangle(2, 12, 2, 48, 28, 30); g.fillStyle(0xf6913a).fillTriangle(7, 19, 7, 41, 23, 30);
+      for (let a = 0; a < 12; a++) { const an = a / 12 * Math.PI * 2; g.fillStyle(O).fillCircle(50 + Math.cos(an) * 24, 30 + Math.sin(an) * 22, 4); }
+      g.fillStyle(O).fillCircle(50, 30, 23); g.fillStyle(0xfcd440).fillCircle(50, 30, 19); g.fillStyle(0xfff1b0).fillEllipse(50, 39, 26, 11);
+      g.fillStyle(O).fillCircle(60, 25, 5); g.fillStyle(0xffffff).fillCircle(61, 23, 1.8);
+      g.lineStyle(3, O).lineBetween(52, 15, 65, 20);
+    });
+    if (this.textures.exists('lily')) return;
+    const pad = flower => g => { // a big round lily pad with a notch, seen a little from the side
+      g.fillStyle(O).fillEllipse(76, 22, 150, 34); g.fillStyle(0x3e9b4f).fillEllipse(76, 21, 142, 27);
+      g.fillStyle(0x5cc35b).fillEllipse(76, 18, 128, 19);
+      g.fillStyle(O).fillTriangle(76, 18, 118, 30, 132, 24); g.fillStyle(0x2b6fb8).fillTriangle(80, 19, 118, 28, 128, 24); // the notch
+      g.lineStyle(2, 0x3e9b4f); [-0.9, -0.4, 0.2, 0.7, 1.4, 2.0, 2.6].forEach(a => g.lineBetween(76, 18, 76 + Math.cos(a) * 60, 18 + Math.sin(a) * 9));
+      if (flower) { // a pink water lily
+        [[-14, 2], [14, 2], [-8, -6], [8, -6], [0, -9]].forEach(([dx, dy]) => { g.fillStyle(O).fillEllipse(48 + dx, 8 + dy, 18, 13); g.fillStyle(0xf49ab0).fillEllipse(48 + dx, 8 + dy, 14, 9); });
+        g.fillStyle(0xfcd440).fillCircle(48, 6, 5);
+      }
+    };
+    this.bake('lily', 152, 40, pad(false)); this.bake('lilyF', 152, 40, pad(true));
+    this.bake('crab', 96, 64, g => { // a red crab, claws up
+      g.lineStyle(5, O); [[-1, 0], [1, 0]].forEach(([sx]) => { for (let k = 0; k < 3; k++) g.lineBetween(48 + sx * 20, 44, 48 + sx * (32 + k * 6), 58 - k * 2); });
+      g.lineStyle(5, O).lineBetween(30, 38, 16, 24).lineBetween(66, 38, 80, 24);
+      [[14, 18], [82, 18]].forEach(([cx, cy]) => { g.fillStyle(O).fillCircle(cx, cy, 12); g.fillStyle(0xe8434a).fillCircle(cx, cy, 9); g.fillStyle(O).fillTriangle(cx - 3, cy - 12, cx + 3, cy - 12, cx, cy - 2); });
+      g.fillStyle(O).fillEllipse(48, 42, 60, 36); g.fillStyle(0xe8434a).fillEllipse(48, 42, 53, 29); g.fillStyle(0xf57a7f).fillEllipse(44, 36, 30, 10);
+      g.lineStyle(4, O).lineBetween(40, 30, 38, 16).lineBetween(56, 30, 58, 16);
+      [38, 58].forEach(cx => { g.fillStyle(O).fillCircle(cx, 14, 7); g.fillStyle(0xffffff).fillCircle(cx, 14, 5); g.fillStyle(O).fillCircle(cx + 1, 15, 2.5); });
+      g.lineStyle(3, O).beginPath(); g.arc(48, 46, 8, 0.3, Math.PI - 0.3); g.strokePath();
+    });
+    this.bake('rbShot', 74, 24, g => { // the frog's rainbow shot: six stripes with a bright head
+      g.fillStyle(0xffffff, 0.3).fillRoundedRect(0, 0, 74, 24, 12);
+      RAINBOW.forEach((c, i) => g.fillStyle(c).fillRoundedRect(6, 3 + i * 3, 54, 3, 1.5));
+      g.fillStyle(0xffffff, 0.5).fillCircle(62, 12, 11).fillStyle(0xffffff).fillCircle(62, 12, 7);
+    });
+    this.bake('fallTex', 64, 64, g => { // falling water: light blue with white streaks (tiles top to bottom)
+      g.fillStyle(0x6fc0f5).fillRect(0, 0, 64, 64);
+      [[8, 10, 30], [22, 40, 26], [36, 4, 34], [50, 30, 24], [14, 52, 20], [44, 58, 22]].forEach(([x, y, h]) => [y, y - 64].forEach(yy => g.fillStyle(0xffffff, 0.65).fillRoundedRect(x, yy, 5, h, 2.5)));
+    });
+    this.bake('wave', 64, 12, g => { g.lineStyle(3, 0xffffff, 0.9).beginPath(); for (let x = 0; x <= 64; x += 4) g[x ? 'lineTo' : 'moveTo'](x, 6 + Math.sin(x / 64 * Math.PI * 2) * 3); g.strokePath(); });
+    this.bake('seabed', 128, 64, g => { // sand, pebbles and swaying weed
+      g.lineStyle(5, 0x2e7d32); [[18, 40], [60, 52], [100, 36]].forEach(([x, h]) => { g.beginPath(); g.moveTo(x, 64); g.lineTo(x - 6, 64 - h / 2); g.lineTo(x + 3, 64 - h); g.strokePath(); });
+      g.fillStyle(0xe8cf8a).fillRect(0, 26, 128, 38); for (let x = 0; x <= 128; x += 32) g.fillCircle(x, 28, 14);
+      g.fillStyle(0xd1b26b); [[20, 44], [70, 52], [108, 40], [46, 58]].forEach(([x, y]) => g.fillEllipse(x, y, 18, 7));
+      g.fillStyle(0x8a95a3); [[88, 30], [34, 32]].forEach(([x, y]) => g.fillEllipse(x, y, 14, 9));
+    });
+  }
+
+  // land that rises out of the water all the way from the sea floor
+  addColumn(sg, from) {
+    const LH = this.LH, x1 = sg.x + 12, w = sg.w - 24;
+    const g = this.add.graphics().setDepth(0.9);
+    g.fillStyle(0x1f3a24).fillRoundedRect(x1 - 3, from - 30, w + 6, LH - from + 70, 12);
+    g.fillStyle(0x8a5a32).fillRect(x1, from - 27, w, LH - from + 64);
+    g.fillStyle(0x7a4f2c); for (let y = from; y < LH; y += 70) g.fillRect(x1 + 6, y, w - 12, 16);
+    for (let k = 0; k < (LH - from) / 90; k++) g.fillStyle(0xb9c3c9).fillCircle(x1 + 14 + Math.random() * (w - 28), from + Math.random() * (LH - from), 5);
+    const z = this.add.zone(sg.x + sg.w / 2, (from + LH) / 2 + 10, sg.w - 16, LH - from + 20); this.ground.add(z);
+  }
+
+  addPad(x, top, flower) {
+    const img = this.add.image(x, top - 6, flower ? 'lilyF' : 'lily').setOrigin(0.5, 0.35).setDepth(4.9);
+    const z = this.add.zone(x, top + 2, 120, 12); this.ground.add(z);
+    Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); // you climb onto it from the water below
+    this.pads.push({ x, top: top - 4, w: 120, img, y0: top - 6, ph: Math.random() * 6 });
+  }
+
+  addFish(L, home, range) {
+    const y0 = (L.y1 + L.y2) / 2;
+    const img = this.add.image(home, y0, 'fish').setDepth(5.2);
+    this.fishes.push({ L, img, home, range: Math.max(40, range), x: home, y: y0, y0, px: home, dir: 1, state: 'patrol', t: 0, cool: 0, sc: 1, ph: Math.random() * 6 });
+  }
+
+  addCrab(sg, f, range) {
+    const x = sg.x + sg.w * f, i = this.crabs.length;
+    const img = this.add.image(x, sg.top + 8, 'crab').setOrigin(0.5, 1).setScale(0.72).setDepth(4.6);
+    this.crabs.push({ i, img, x, y: sg.top + 6, x1: Math.max(sg.x + 30, x - range), x2: Math.min(sg.x + sg.w - 30, x + range), dir: 1, alive: true });
+  }
+
+  addSea(W, SEA) {
+    const LH = this.LH;
+    this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x2b6fb8).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, SEA + 70, W + 600, LH - SEA + 300, 0x123f73, 0.35).setOrigin(0).setDepth(0.5);
+    this.add.tileSprite(-300, LH - 64, W + 600, 64, 'seabed').setOrigin(0).setDepth(0.6);
+    this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x8fd3ff, 0.28).setOrigin(0).setDepth(5.6); // in front of the frog: it's under water
+    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7);
+    const z = this.add.zone(W / 2, LH - 12, W + 600, 40); this.ground.add(z); // the sea floor
+    this.sea = { wave, SEA };
+  }
+
+  // each spilling lake gets its waterfall, down to the first water below it
+  finishFalls() {
+    this.lakes.filter(L => L.fall).forEach(L => {
+      const fx = L.spillX + 62;
+      const to = this.lakes.filter(q => q !== L && q.x1 < fx && q.x2 > fx && q.y1 > L.y1).sort((a, b) => a.y1 - b.y1)[0];
+      const ty = to ? to.y1 : this.sea.SEA;
+      this.add.rectangle(L.x2 - 6, L.y1 - 4, L.spillX + 40 - L.x2, 14, 0x6fc0f5).setOrigin(0).setDepth(5.62).setStrokeStyle(3, 0xffffff, 0.9);
+      const ts = this.add.tileSprite(fx, L.y1 - 6, 58, ty - L.y1 + 14, 'fallTex').setOrigin(0.5, 0).setDepth(5.65).setAlpha(0.92);
+      const foam = this.add.particles(fx, ty, 'dust', { x: { min: -30, max: 30 }, speed: { min: 60, max: 170 }, angle: { min: 215, max: 325 }, gravityY: 600, scale: { start: 0.5, end: 0 }, tint: [0xffffff, 0x8fd3ff], lifespan: 520, frequency: reduce ? 400 : 70 }).setDepth(5.8);
+      this.falls.push({ L, ts, foam, fx, ty });
+    });
+  }
+
+  // swept over the edge of a waterfall: thrown out, then you fall with the water
+  throwOver(L) {
+    const b = this.box.body;
+    this.wet = false; this.thrownT = 450;
+    b.reset(L.spillX + 30, L.y1 - 26); b.setVelocity(240, -200);
+    this.splash(L.x2 - 10, L.y1, 500);
+    this.frog.setTexture(this.me + 'Open'); this.sq = { x: 0.75, y: 1.3 };
+    this.time.delayedCall(700, () => { if (this.frog.texture.key === this.me + 'Open') this.frog.setTexture(this.me); });
+  }
+
+  seaStep(dt, onGround) {
+    const s = dt / 1000, b = this.box.body;
+    const pad = onGround ? this.pads.find(p => Math.abs(this.box.x - p.x) < p.w / 2 + 8 && Math.abs(b.bottom - p.top) < 8) : null;
+    this.onPad = !!pad;
+    if (pad && !this.wasGround && !reduce) this.tweens.add({ targets: pad.img, y: pad.y0 + 5, duration: 120, yoyo: true, ease: 'Sine.out' });
+    this.pads.forEach(p => { if (!reduce) p.img.setRotation(Math.sin(this.t / 900 + p.ph) * 0.02); });
+    if (this.sea) this.sea.wave.tilePositionX += 40 * s;
+    this.falls.forEach(f => { f.ts.tilePositionY -= 480 * s; });
+    this.fishStep(dt);
+    this.crabStep(dt);
+    this.shotStep(dt);
+  }
+
+  // puffer fish: they chase you while you're in their water. Get out (a lily pad, land) and wait: they get bored and swim home
   fishStep(dt) {
     const s = dt / 1000;
     this.fishes.forEach(f => {
-      const L = f.L;
-      f.x += f.dir * 70 * s;
-      if (f.x > L.x2 - 34) f.dir = -1; else if (f.x < L.x1 + 34) f.dir = 1;
-      f.img.setPosition(f.x, L.y1 + (L.y2 - L.y1) * 0.55 + Math.sin(this.t / 400 + f.ph) * 14).setFlipX(f.dir < 0);
-      if (this.inv <= 0 && Math.abs(this.box.x - f.x) < 36 && Math.abs(this.box.y - f.img.y) < 28) this.hurt(f.x);
+      const L = f.L, wet = this.wet && this.lastLake === L && !this.done && !this.cut;
+      const dx = this.box.x - f.x, dy = this.box.y - f.y;
+      f.cool = Math.max(0, f.cool - dt);
+      if (f.state === 'patrol' && wet && f.cool <= 0 && Math.abs(dx) < 360 && Math.abs(dy) < 300) { f.state = 'chase'; f.sc = 1.5; }
+      else if (f.state === 'chase' && !wet) { f.state = 'wait'; f.t = 0; }
+      else if (f.state === 'chase' && Math.abs(dx) > 650) { f.state = 'home'; f.cool = 2000; }
+      else if (f.state === 'wait') { f.t += dt; if (wet && f.t > 250) f.state = 'chase'; else if (f.t > 2600) { f.state = 'home'; f.cool = 3500; } }
+      else if (f.state === 'home') { if (Math.abs(f.x - f.home) < 16) { f.state = 'patrol'; f.px = f.x; } else if (wet && f.cool <= 0 && Math.abs(dx) < 300) f.state = 'chase'; }
+      let tx, ty, sp;
+      if (f.state === 'chase') { tx = this.box.x; ty = this.box.y; sp = 170; }
+      else if (f.state === 'wait') { tx = this.box.x; ty = L.y1 + 30; sp = 100; }
+      else if (f.state === 'home') { tx = f.home; ty = f.y0; sp = 75; }
+      else {
+        f.px += f.dir * 50 * s;
+        if (f.px > f.home + f.range) f.dir = -1; else if (f.px < f.home - f.range) f.dir = 1;
+        tx = f.px; ty = f.y0 + Math.sin(this.t / 600 + f.ph) * 14; sp = 70;
+      }
+      const mx = tx - f.x, my = ty - f.y, d = Math.hypot(mx, my) || 1, step = Math.min(d, sp * s);
+      f.x += mx / d * step; f.y = Phaser.Math.Clamp(f.y + my / d * step, L.y1 + 24, L.y2 - 20);
+      const big = f.state === 'chase' || f.state === 'wait' ? 1.3 : 1;
+      f.sc += (big - f.sc) * Math.min(1, s * 5);
+      f.img.setPosition(f.x, f.y + Math.sin(this.t / 260 + f.ph) * 3).setScale(f.sc);
+      if (Math.abs(mx) > 3) f.img.setFlipX(mx < 0);
+      if (wet && this.inv <= 0 && Math.abs(dx) < 34 * f.sc && Math.abs(dy) < 30 * f.sc) { this.hurt(f.x); f.state = 'home'; f.cool = 2500; }
+    });
+  }
+
+  crabStep(dt) {
+    const s = dt / 1000, b = this.box.body;
+    this.crabs.forEach(c => {
+      if (!c.alive) return;
+      c.x += c.dir * 55 * s;
+      if (c.x > c.x2) c.dir = -1; else if (c.x < c.x1) c.dir = 1;
+      c.img.setPosition(c.x, c.y + 2 - Math.abs(Math.sin(this.t / 90)) * 3);
+      if (this.done || this.cut || Math.abs(this.box.x - c.x) > 46 || this.box.y < c.y - 70 || this.box.y > c.y + 10) return;
+      if (b.velocity.y > 40 && b.bottom < c.y - 22) { this.killCrab(c, true); b.setVelocityY(-V0 * 0.8); this.sq = { x: 1.3, y: 0.75 }; }
+      else if (this.inv <= 0) this.hurt(c.x);
+    });
+  }
+
+  killCrab(c, mine) {
+    if (!c.alive) return;
+    c.alive = false;
+    if (mine) send({ t: 'crab', i: c.i });
+    this.sparks.explode(14, c.x, c.y - 20);
+    this.tweens.add({ targets: c.img, y: c.y + 500, angle: 200, alpha: 0, duration: reduce ? 0 : 900, ease: 'Quad.in', onComplete: () => c.img.setVisible(false) });
+  }
+
+  // the rainbow shot: flies straight ahead, pops bees and crabs, and bounces off puffer fish
+  rainbowShot(m, mine) {
+    const img = this.add.image(m.x, m.y, 'rbShot').setDepth(4.7).setFlipX(m.d < 0).setScale(0.8);
+    this.shots.push({ img, vx: m.d * 820, vy: 0, life: 850, mine, dead: false });
+    this.sparks.explode(5, m.x, m.y);
+  }
+
+  shotStep(dt) {
+    const s = dt / 1000;
+    this.shots = this.shots.filter(sh => {
+      sh.life -= dt; sh.img.x += sh.vx * s; sh.img.y += sh.vy * s;
+      if (sh.dead) { sh.vy += 900 * s; sh.img.alpha = Math.max(0, sh.img.alpha - 1.8 * s); sh.img.angle += 500 * s * Math.sign(sh.vx || 1); }
+      else if (Math.random() < 0.5) this.sparks.emitParticleAt(sh.img.x - Math.sign(sh.vx) * 24, sh.img.y, 1);
+      if (sh.life <= 0 || sh.img.alpha <= 0) { sh.img.destroy(); return false; }
+      if (sh.dead) return true;
+      const hx = sh.img.x + Math.sign(sh.vx) * 24, hy = sh.img.y;
+      const f = this.fishes.find(q => Math.abs(hx - q.x) < 36 * q.sc && Math.abs(hy - q.y) < 32 * q.sc);
+      if (f) { sh.dead = true; sh.vx *= -0.35; sh.vy = -320; sh.life = 700; f.sc = 1.9; this.sparks.explode(8, hx, hy); return true; } // boing: it doesn't work on them
+      if (!sh.mine) return true;
+      const e = this.bees.find(q => q.alive && Math.abs(hx - q.x) < 38 && Math.abs(hy - q.y) < 38);
+      if (e) { this.stompBee(e, false); send({ t: 'bee', i: e.i }); sh.img.destroy(); return false; }
+      const c = this.crabs.find(q => q.alive && Math.abs(hx - q.x) < 40 && hy > q.y - 52 && hy < q.y + 8);
+      if (c) { this.killCrab(c, true); sh.img.destroy(); return false; }
+      return true;
     });
   }
 
@@ -1809,6 +2029,13 @@ class Play extends Phaser.Scene {
     if (!this.power) return;
     if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
     this.barfs--; this.updateHud();
+    if (this.lvl === 'w2-4') {
+      const m = { t: 'bolt', x: Math.round(this.box.x + this.facing * 26), y: Math.round(this.box.body.bottom - 22), d: this.facing };
+      send(m); this.rainbowShot(m, true);
+      this.sq = { x: 1.18, y: 0.86 }; this.frog.setTexture(this.me + 'Open');
+      this.time.delayedCall(160, () => { if (this.frog.texture.key === this.me + 'Open') this.frog.setTexture(this.me); });
+      return;
+    }
     const b = this.box.body, dir = this.facing;
     this.sq = { x: 1.18, y: 0.86 };
     b.velocity.x -= dir * 80; // a little recoil
@@ -1915,7 +2142,7 @@ class Play extends Phaser.Scene {
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
     if (this.lakes) { // swimming
-      this.fishStep(dt);
+      this.seaStep(dt, onGround);
       const L = this.lakes.find(q => this.box.x > q.x1 && this.box.x < q.x2 && b.bottom > q.y1 + 6 && this.box.y < q.y2 + 10);
       if (L) { this.swim(L, dir, held, jumpHit, s); if (barfHit) this.spit(); return; }
       if (this.wet && held && b.velocity.y < 0 && this.lastLake && this.box.y < this.lastLake.y1 + 12) this.leap(this.lastLake, b.velocity.y);
@@ -1926,7 +2153,8 @@ class Play extends Phaser.Scene {
     const vx = b.velocity.x;
     const turning = dir && vx && Math.sign(vx) !== dir;
     const a = onGround ? (turning ? TURN : dir ? ACC : DEC) : (turning ? AIR_ACC * 1.4 : dir ? AIR_ACC : AIR_DEC);
-    b.setVelocityX(toward(vx, dir * RUN, a * s));
+    if (this.thrownT > 0) this.thrownT -= dt; // flying off a waterfall: no steering for a moment
+    else b.setVelocityX(toward(vx, dir * RUN, a * s));
     if (onGround && turning && Math.abs(vx) > 150 && this.t - this.runDust > 60) { this.dust.explode(2, this.box.x, b.bottom); this.runDust = this.t; this.sq = { x: 1.12, y: 0.9 }; }
     else if (onGround && Math.abs(vx) > 200 && this.t - this.runDust > 140) { this.dust.explode(1, this.box.x - Math.sign(vx) * 18, b.bottom); this.runDust = this.t; }
 
@@ -1946,7 +2174,7 @@ class Play extends Phaser.Scene {
     } else this.coyote -= dt;
     this.buffer = jumpHit ? BUFFER : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
-      b.setVelocityY(-V0); this.buffer = 0; this.coyote = 0;
+      b.setVelocityY(-V0 * (this.onPad ? 0.42 : 1)); this.buffer = 0; this.coyote = 0; // only a little hop from a lily pad
       this.sq = { x: 0.75, y: 1.3 };
       this.dust.explode(5, this.box.x, b.bottom);
     }
@@ -1960,7 +2188,7 @@ class Play extends Phaser.Scene {
 
     if (barfHit) this.spit();
 
-    if (this.box.y > H + 120) this.hurt(this.box.x, true); // fell: back to the last cloud
+    if (this.box.y > this.LH + 120) this.hurt(this.box.x, true); // fell: back to the last cloud
   }
 
   // after physics: draw the frog on the box, with squash and stretch, lean, run bounce and breathing
