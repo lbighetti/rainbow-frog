@@ -2,22 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rainbow Frog</title>
 <meta name="claude:search" content="A small browser platformer for touch screens and keyboards. A green cartoon frog hops along a floor of fluffy clouds and spits rainbows that become bridges over the gaps. Collect flies to refill rainbows and reach the home pond.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;background:#8fd3ff;font-family:'Baloo 2',system-ui,sans-serif;color:#1f3a24;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;touch-action:manipulation;background:#8fd3ff;font-family:'Baloo 2',system-ui,sans-serif;color:#1f3a24;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 header{height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:#1f3a24;color:#e9f9d9}
 h1{margin:0;font-size:22px;line-height:1;font-weight:800}
 header p{margin:0;font-size:14px;opacity:.85}
 header{display:none} /* no top bar: the menu is the lobby, the game shows only the code */
-#game{position:relative;display:flow-root;height:100dvh;background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
+#game{position:relative;display:flow-root;height:100%;background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
 #game canvas{display:block;margin:0 auto;touch-action:none}
-.pad{position:absolute;bottom:14px;display:flex;gap:14px;touch-action:none}
-.pad.l{left:14px}.pad.r{right:14px}
+#title,#pick,#lobby,#turn,#turnUp,#turnClimb,#waitTurn,#hud,#game,button,label,a,input{touch-action:manipulation}
+.pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:14px;touch-action:none}
+.pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:76px;height:76px;border-radius:50%;border:4px solid #1f3a24;background:rgba(255,255,255,.75);display:grid;place-items:center;padding:0;touch-action:none;cursor:pointer}
 .pad button.on{background:#fcd440}
 .pad button:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
@@ -102,7 +103,7 @@ body.flight #game{background:linear-gradient(#0c1033,#1f2461 55%,#3d3b86)}
 #stick{display:none;position:absolute;left:0;bottom:0;width:48%;height:72%;touch-action:none;z-index:3}
 body.flight #stick{display:block}
 @media (pointer:coarse){#stick{display:block}.pad.l{display:none}} /* touch: the stick everywhere */
-body.flight .pad.l,body.flight #bj{display:none}
+body.flight .pad.l,body.flight #bj{visibility:hidden}
 #bj,#bb{position:relative}#bj::before,#bb::before{content:'';position:absolute;top:-80px;bottom:-12px;border-radius:40px}#bj::before{left:-6px;right:-12px}#bb::before{left:-12px;right:-6px} /* the buttons' touch areas reach well above them (same look) */
 #stickBase{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:4px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);pointer-events:none;transition:opacity .2s}
 #stickKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.85);border:4px solid #1f3a24}
@@ -394,6 +395,10 @@ const uri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 // iPhone Safari ignores user-scalable=no: block pinch and double-tap zoom ourselves
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('input')) e.preventDefault(); }, { passive: false });
+// if Safari zoomed or scrolled anyway, put it back (a zoomed page hides the buttons in the bottom corner)
+const unzoom = () => { scrollTo(0, 0); const vv = window.visualViewport; if (vv && vv.scale > 1.01) { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c + ',x'; setTimeout(() => m.content = c, 50); } };
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (visualViewport.scale > 1.01 && !(document.activeElement && document.activeElement.matches('input'))) unzoom(); });
 let lastTouch = 0;
 document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input,button,a,label,select,textarea')) e.preventDefault(); lastTouch = now; }, { passive: false });
 document.addEventListener('focusout', e => { if (e.target.matches('input')) { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c + ',x'; setTimeout(() => m.content = c, 50); } }); // nudge Safari back to normal zoom after typing
@@ -411,7 +416,7 @@ hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
 const stick = { x: 0, y: 0, id: null, rest: () => {} };
 (() => {
   const zone = document.getElementById('stick'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob'), R = 56;
-  const rest = () => { base.style.left = '96px'; base.style.top = Math.max(96, zone.clientHeight - 96) + 'px'; base.style.opacity = 0.55; knob.style.transform = ''; stick.x = stick.y = 0; stick.id = null; };
+  const rest = () => { base.style.left = 'calc(96px + env(safe-area-inset-left))'; base.style.top = Math.max(96, zone.clientHeight - 96) + 'px'; base.style.opacity = 0.55; knob.style.transform = ''; stick.x = stick.y = 0; stick.id = null; };
   const move = e => {
     const r = zone.getBoundingClientRect(); let dx = e.clientX - r.left - stick.cx, dy = e.clientY - r.top - stick.cy;
     const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
@@ -464,6 +469,7 @@ const STAGES = {
 const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
+  unzoom();
   { // finished the level with your shield on? it comes with you
     const G = window.GAME, sc = G && G.scene && G.scene.getScenes(true).find(x => x.sys.settings.key !== 'boot');
     net.carryShield = !!(sc && sc.shield && (sc.done || sc.home || sc.riding) && id !== (sc.stageId || sc.lvl));
@@ -480,6 +486,7 @@ const newCode = () => Array.from({ length: 3 }, () => ABC[Math.floor(Math.random
 // the game ignores the keyboard while a dialog is open, so typing a code or name doesn't move the frog
 // the phone's real orientation, not the page shape (the keyboard shrinks the page)
 const orient = () => {
+  unzoom();
   const t = screen.orientation && screen.orientation.type;
   const land = t ? t.startsWith('landscape') : typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : innerWidth > innerHeight;
   document.body.classList.toggle('land', land); document.body.classList.toggle('port', !land);
@@ -576,6 +583,7 @@ const openMenu = () => {
   renderMenu();
 };
 const closeMenu = () => {
+  unzoom();
   net.name = myName(); net.color = net.pickColor;
   try { localStorage.setItem('frogName', net.name); } catch (e) {}
   $('pick').classList.remove('show'); $('pickGo').blur(); dialogs();
@@ -1897,6 +1905,7 @@ class Play extends Phaser.Scene {
   onNet(m) {
     const fr = this.friend;
     if (m.t === 's' && net.dropIn && this.box && this.box.body) { net.dropIn = false; this.box.body.reset(m.x, m.b - 17); } // dropped in: next to the host's frog
+    if (m.t === 's' && m.p && !this.power && this.unicorn && !this.unicorn.met) this.meetUnicorn(false); // your partner already has the rainbow power
     if (m.t === 's' && fr) {
       if (m.h && fr.img.texture.key !== this.them + 'Happy') fr.img.setTexture(this.them + 'Happy');
       Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh });
@@ -2712,7 +2721,7 @@ class Play extends Phaser.Scene {
     if (this.sendT <= 0) { // about 20 updates a second
       this.sendT = 50;
       const r2 = v => Math.round(v * 100) / 100;
-      send({ t: 's', x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean + (this.downed ? -1.55 * this.facing : 0)), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0, sh: this.shield ? 1 : 0 });
+      send({ t: 's', p: this.power ? 1 : 0, x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean + (this.downed ? -1.55 * this.facing : 0)), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0, sh: this.shield ? 1 : 0 });
     }
     const fr = this.friend;
     if (!fr || !fr.seen) return;
