@@ -79,7 +79,9 @@ body.nopower #bb{visibility:hidden}
 body.flight #game{background:linear-gradient(#0c1033,#1f2461 55%,#3d3b86)}
 #stick{display:none;position:absolute;left:0;bottom:0;width:48%;height:72%;touch-action:none;z-index:3}
 body.flight #stick{display:block}
+@media (pointer:coarse){#stick{display:block}.pad.l{display:none}} /* touch: the stick everywhere */
 body.flight .pad.l,body.flight #bj{display:none}
+#bj,#bb{position:relative}#bj::before,#bb::before{content:'';position:absolute;top:-80px;bottom:-12px;border-radius:40px}#bj::before{left:-6px;right:-12px}#bb::before{left:-12px;right:-6px} /* the buttons' touch areas reach well above them (same look) */
 #stickBase{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:4px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);pointer-events:none;transition:opacity .2s}
 #stickKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.85);border:4px solid #1f3a24}
 #bb.hint{animation:pulse .65s ease-in-out 4}
@@ -236,7 +238,7 @@ const hold = (id, key) => {
   b.addEventListener('contextmenu', e => e.preventDefault());
 };
 hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
-// World 2's analog stick: touch anywhere in the lower left and drag; it springs back when you let go
+// the analog stick (every level on a touch screen): touch anywhere in the lower left and drag; it springs back when you let go
 const stick = { x: 0, y: 0, id: null, rest: () => {} };
 (() => {
   const zone = document.getElementById('stick'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob'), R = 56;
@@ -256,7 +258,7 @@ const stick = { x: 0, y: 0, id: null, rest: () => {} };
   ['pointerup', 'pointercancel'].forEach(t => zone.addEventListener(t, e => { if (e.pointerId === stick.id) rest(); }));
   zone.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('resize', () => { if (stick.id === null) rest(); });
-  stick.rest = rest;
+  stick.rest = rest; rest();
 })();
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -287,9 +289,9 @@ const STAGES = {
   'w2-1': { name: 'World 2-1', title: 'Night Flight' },
   'w2-2': { name: 'World 2-2', title: 'Free Fall' },
   'w2-3': { name: 'World 2-3', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
-  'w2-4': { name: 'World 2-4', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim: hold jump to go up. Hide from pufferfish on lily pads. Space: rainbow shot' },
+  'w2-4': { name: 'World 2-4', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
+const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const send = m => { if (net.conn && net.conn.open) net.conn.send(m); };
 const PREFIX = 'rainbowfrog-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L mix-ups
@@ -436,7 +438,7 @@ class Play extends Phaser.Scene {
   create() {
     const P = this.physics;
     net.scene = this;
-    if (location.search.includes('debug')) window.scene = this; // for automated tests
+    if (location.search.includes('debug')) { window.scene = this; window.stickS = stick; window.inputS = input; window.goStageS = goStage; window.sendS = send; } // for automated tests
     $('game').classList.remove('climb'); document.body.classList.remove('upright'); dialogs();
     if (this.scale.width !== VW) this.scale.setGameSize(VW, VH);
     this.cameras.main.setSize(VW, VH);
@@ -1561,7 +1563,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'bossIn' && this.boss) this.bossIntro(false);
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
-    else if (m.t === 'stage') goStage(m.s);
+    else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
   }
 
   reachHome() {
@@ -1736,10 +1738,13 @@ class Play extends Phaser.Scene {
   // in the water: hold jump to swim up, let go to sink; come up through the surface to leap out (faster = higher)
   swim(L, dir, held, jumpHit, s) {
     const b = this.box.body, depth = this.box.y - L.y1;
+    if (this.launchT > 0 && b.velocity.y < -300) { this.launchT -= s * 1000; return; } // leaping out: the water doesn't hold you back
     if (!this.wet) { this.wet = true; this.splash(this.box.x, L.y1, Math.abs(b.velocity.y)); b.setVelocityY(Math.min(b.velocity.y * 0.45, 240)); }
     b.setGravityY(0);
-    const surface = depth < 12;
+    const sy = Math.abs(stick.y) > 0.25 ? stick.y : 0; // the stick: up and down
+    const surface = depth < 12 || (sy < 0 && depth < 40); // near the top with the stick up counts too
     this.kickT = Math.max(0, (this.kickT || 0) - s * 1000);
+    if (this.launchT > 0) this.launchT -= s * 1000;
     if (jumpHit && !surface) { // a frog kick: a quick sprint the way you face, with a trail of bubbles
       const kd = dir || this.facing || 1; this.kickT = 450; this.facing = kd;
       b.setVelocityX(kd * 380); this.sq = { x: 1.35, y: 0.75 };
@@ -1748,7 +1753,8 @@ class Play extends Phaser.Scene {
     if (this.kickT > 0) b.setVelocityX(toward(b.velocity.x, (dir || this.facing) * 380, 400 * s));
     else b.setVelocityX(toward(b.velocity.x, dir * 240 + (L.fall ? 90 : 0), (dir ? 1300 : 800) * s)); // a lake that spills has a current towards its edge
     let vy = b.velocity.y;
-    if (this.kickT > 0) vy = toward(vy, 0, 900 * s); // the sprint stays level
+    if (sy) { vy = toward(vy, sy * 440 * (sy < 0 ? Phaser.Math.Clamp((depth - 4) / 70, 0, 1) : 1), 1800 * s); /* slows down as you reach the surface */ if (sy < 0 && depth < 14 && !(this.launchT > 0)) vy = Math.max(vy, 0); } // (not while leaping out) // stick up: float at the surface, ready to leap
+    else if (this.kickT > 0) vy = toward(vy, 0, 900 * s); // the sprint stays level
     else if (held) vy = toward(vy, -480, 1800 * s); // keep holding: swim up
     else vy = toward(vy, 130, 650 * s);
     this.lastLake = L;
@@ -1757,7 +1763,7 @@ class Play extends Phaser.Scene {
       if (d < 220) { const k = 1 - d / 220; b.setVelocityX(b.velocity.x + k * 1600 * s); vy = toward(vy, -240, k * 2600 * s); }
       if (d < 70 && depth < 40) { this.flingOver(L); return; }
     }
-    if (surface && (jumpHit || (held && vy < 0 && this.kickT <= 0))) { this.leap(L, vy); return; }
+    if (surface && (jumpHit || (held && vy < 0 && this.kickT <= 0 && !sy))) { this.leap(L, sy < 0 ? -480 : vy); return; } // stick up + jump: the big leap
     b.setVelocityY(vy);
     this.coyote = 0; this.wasGround = false; this.airVy = 0;
   }
@@ -2240,7 +2246,7 @@ class Play extends Phaser.Scene {
     this.sky.forEach(c => { c.x -= c.speed * dt / 1000; if (c.x - cam.scrollX * c.sf < -320) c.x += VW + 1100; });
     if (this.done) return;
     const k = this.keys, b = this.box.body, s = dt / 1000;
-    let left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    let left = input.left || stick.x < -0.3 || k.LEFT.isDown || k.A.isDown, right = input.right || stick.x > 0.3 || k.RIGHT.isDown || k.D.isDown;
     let held = input.jump || k.UP.isDown || k.W.isDown;
     let jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
     let barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
@@ -2706,7 +2712,7 @@ class Climb extends Play {
 
     // steering: always in the air, so a quick, floaty feel
     const k = this.keys;
-    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const left = input.left || stick.x < -0.3 || k.LEFT.isDown || k.A.isDown, right = input.right || stick.x > 0.3 || k.RIGHT.isDown || k.D.isDown;
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
     const vx = b.velocity.x, turning = dir && vx && Math.sign(vx) !== dir;
@@ -3166,7 +3172,7 @@ class Flight extends Play {
     else if (m.t === 'fk') { const e = this.enemies[m.i]; if (e) this.killEnemy(e, false); }
     else if (m.t === 'home') { this.friendHome = true; if (this.done && this.updateWin) this.updateWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
-    else if (m.t === 'stage') goStage(m.s);
+    else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
   }
 
   update(time, dt) {
@@ -3553,7 +3559,7 @@ class Fall extends Climb {
     if (this.done) return;
 
     // steering: always in the air
-    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const left = input.left || stick.x < -0.3 || k.LEFT.isDown || k.A.isDown, right = input.right || stick.x > 0.3 || k.RIGHT.isDown || k.D.isDown;
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
     const vx = b.velocity.x, turning = dir && vx && Math.sign(vx) !== dir;
