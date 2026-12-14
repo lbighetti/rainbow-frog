@@ -23,4 +23,4 @@ The game is one file: `game/index.html` (Phaser 3 from a CDN, no build step).
 ## Deploys
 
 - `main` is the live game: https://lbighetti.github.io/rainbow-frog/game/
-- `dev` is at `/dev/game/`; each open PR gets a preview at `/pr/<number>/game/`.
+- `dev` deploys to Netlify: https://rainbowfrog.netlify.app/ (GitHub Pages only serves `main`, the live game).
