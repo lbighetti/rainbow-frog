@@ -1,0 +1,26 @@
+# Rainbow Frog: notes for Claude
+
+The game is one file: `game/index.html` (Phaser 3 from a CDN, no build step).
+
+## Testing
+
+**The main playing devices are an iPhone 11 and an iPhone 16e, held sideways.** Check every change on both.
+
+- Playwright has both as built-in presets: `iPhone 11 landscape` (800x364, 2x) and `iPhone 16e landscape` (726x340, 3x).
+- `tests/phones.py` loads stages on both and saves a screenshot per phone and stage:
+  ```
+  cd game && python3 -m http.server 8000 --bind 127.0.0.1 &
+  python tests/phones.py 2-4 2-3      # stages to check; default 1-1 2-1 2-3 2-4
+  ```
+  (needs `pip install playwright`; it uses the system Chrome.)
+- Two things the phone presets get wrong, both handled in `tests/phones.py`:
+  - The emulated phone reports itself as upright, so the game shows "Turn your phone sideways". Set the screen orientation to landscape over CDP (`Emulation.setDeviceMetricsOverride` with `screenOrientation`).
+  - `page.screenshot()` resets that orientation. Take screenshots with CDP `Page.captureScreenshot` instead.
+- Add `&debug` to the URL to get `window.scene` for scripted checks; `&nopick` skips the frog picker.
+- Headless game time runs several times slower than real time: give movement checks plenty of time.
+- Emulation is Chrome, not real iPhone Safari. Safari-only behaviour (zooming into text boxes under 16px, ignoring `user-scalable=no`, double-tap zoom) can only be confirmed on the phones themselves.
+
+## Deploys
+
+- `main` is the live game: https://lbighetti.github.io/rainbow-frog/game/
+- `dev` is at `/dev/game/`; each open PR gets a preview at `/pr/<number>/game/`.
