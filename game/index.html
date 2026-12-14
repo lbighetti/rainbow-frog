@@ -40,13 +40,11 @@ header p{margin:0;font-size:14px;opacity:.85}
 #lobby .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #title{position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;background:linear-gradient(#8fd3ff,#d4f0ff 70%,#f4fbff);text-align:center}
 #title.show{display:flex}
-#title h1{margin:0;width:min(86vw,420px)}#title h1 svg{width:100%;display:block;overflow:visible}
-#hero{width:min(100%,460px,62vh);aspect-ratio:400/330}
+#hero{width:min(100%,470px,calc((100vh - 90px) * 400 / 470));aspect-ratio:400/470}
 #hero svg{width:100%;height:100%;overflow:visible}
 #titlePlay{font-size:30px;padding:6px 52px;border-width:4px;box-shadow:0 5px 0 #1f3a24}
 #titlePlay:active{transform:translateY(4px);box-shadow:0 1px 0 #1f3a24}
-@media (orientation:landscape) and (max-height:500px){#title{flex-direction:row;gap:18px}#title h1{width:min(40vw,340px)}#hero{width:auto;height:min(78vh,330px)}}
-#pick{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:rgba(31,58,36,.6);padding:16px}
+@media (orientation:landscape) and (max-height:500px){#title{flex-direction:row;gap:18px}#hero{width:auto;height:calc(100vh - 24px)}}
 #pick.show{display:grid}
 #pick .card{background:#fff;border:4px solid #1f3a24;border-radius:18px;padding:16px 20px;width:min(100%,620px);text-align:center}
 #pick h2{margin:0;font-size:28px;line-height:1.1}
@@ -98,7 +96,7 @@ body.flight .pad.l,body.flight #bj{display:none}
 </style>
 </head>
 <body>
-<div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div><h1><svg viewBox="0 0 400 190" role="img" aria-label="Rainbow Frog"><defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#e8434a"/><stop offset=".2" stop-color="#f6913a"/><stop offset=".4" stop-color="#fcd440"/><stop offset=".6" stop-color="#6cc04a"/><stop offset=".8" stop-color="#3f8fe0"/><stop offset="1" stop-color="#8e5fd0"/></linearGradient></defs><g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" text-anchor="middle" stroke="#1f3a24" stroke-width="10" stroke-linejoin="round" paint-order="stroke" fill="url(#rbw)"><text x="200" y="86" font-size="96">Rainbow</text><text x="200" y="176" font-size="96">Frog</text></g></svg></h1><button class="btn" id="titlePlay">Play</button></div><div id="hero"></div></div>
+<div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div id="hero" role="img" aria-label="Rainbow Frog: the frog barfs a rainbow into a pond, the unicorn rockets up on a rainbow fart"></div><button class="btn" id="titlePlay">Play</button></div>
 <div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump 1</button> World 2 <button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div><div class="frogs" id="frogs"></div></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
@@ -436,31 +434,24 @@ const joinParam = new URLSearchParams(location.search).get('join');
 function showTitle() {
   const img = (svg, x, y, w, h, extra = '') => `<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
   const O = '#1f3a24', R = ['#e8434a', '#f6913a', '#fcd440', '#6cc04a', '#3f8fe0', '#8e5fd0'];
-  const arc = (x0, y0, cx, cy, x1, y1, wd) => R.map((c, i) => { const o = (i - 2.5) * wd; return `<path d="M${x0} ${y0 + o * 0.6} Q${cx} ${cy + o} ${x1 + o * 0.5} ${y1}" fill="none" stroke="${c}" stroke-width="${wd + 0.6}" stroke-linecap="round"/>`; }).join('');
-  const puffs = [[368, 150, 11, 0], [380, 176, 13, 1], [380, 204, 15, 2], [372, 232, 17, 3], [358, 258, 19, 4], [342, 282, 21, 5]]
-    .map(([x, y, r, i]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${R[i]}" opacity="${0.95 - i * 0.1}" stroke="${O}" stroke-width="2.5"/>`).join('');
-  $('hero').innerHTML = `<svg viewBox="0 0 400 330" xmlns="http://www.w3.org/2000/svg">
-    <g opacity=".9"><!-- far away and below: a cloud on the right -->
-      <g fill="#ffffff" stroke="#bcdcef" stroke-width="3"><ellipse cx="320" cy="300" rx="56" ry="16"/><circle cx="296" cy="290" r="16"/><circle cx="322" cy="282" r="20"/><circle cx="348" cy="292" r="14"/></g>
+  const arc = (x0, y0, cx, cy, x1, y1, wd) => R.map((c, i) => { const o = (i - 2.5) * wd; return `<path d="M${x0} ${y0 + o * 0.5} Q${cx} ${cy + o} ${x1 + o} ${y1}" fill="none" stroke="${c}" stroke-width="${wd + 0.6}" stroke-linecap="round"/>`; }).join('');
+  const puffs = [[318, 318, 9], [310, 334, 10], [304, 350, 11], [300, 366, 12], [298, 382, 13], [298, 398, 14]]
+    .map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${R[i]}" opacity="${0.95 - i * 0.09}" stroke="${O}" stroke-width="2.5"/>`).join('');
+  const frog = img(frogSvg(true), 116, 268, 168, 147); /* between the title and Play, a little high */
+  const uni = img(unicornSvg, 280, 204, 146, 125, 'transform="rotate(-52 353 266) translate(706 0) scale(-1 1)"'); // flying up and to the right
+  $('hero').innerHTML = `<svg viewBox="0 0 400 470" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;overflow:visible">
+    <defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#e8434a"/><stop offset=".2" stop-color="#f6913a"/><stop offset=".4" stop-color="#fcd440"/><stop offset=".6" stop-color="#6cc04a"/><stop offset=".8" stop-color="#3f8fe0"/><stop offset="1" stop-color="#8e5fd0"/></linearGradient></defs>
+    <!-- the title, in front of their bodies -->
+    <g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" text-anchor="middle" stroke="${O}" stroke-width="10" stroke-linejoin="round" paint-order="stroke" fill="url(#rbw)">
+      <text x="214" y="150" font-size="88">Rainbow</text><text x="268" y="226" font-size="88">Frog</text>
     </g>
-    <g><!-- far away and below: the floating island with its pond -->
-      <path d="M58 262 L222 262 L206 280 Q160 318 128 322 Q92 312 70 280 Z" fill="#a86f3c" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
-      <path d="M100 300 l-4 14 M150 306 l3 14 M182 292 l5 12" stroke="${O}" stroke-width="3"/>
-      <rect x="52" y="252" width="176" height="14" rx="7" fill="#6cc04a" stroke="${O}" stroke-width="3.5"/>
-      <ellipse cx="150" cy="258" rx="40" ry="8" fill="#3f8fe0" stroke="${O}" stroke-width="3"/>
-      <ellipse cx="138" cy="258" rx="9" ry="3" fill="#5cc35b"/><circle cx="162" cy="257" r="3" fill="#f49ab0"/>
-      <path d="M100 252 v-22 M106 252 v-16 M206 252 v-20" stroke="${O}" stroke-width="3"/><path d="M100 230 v-8 M106 236 v-8 M206 232 v-8" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/>
-    </g>
-    <!-- the frog's rainbow, arcing down into the pond -->
-    ${arc(118, 120, 250, 70, 150, 252, 5.5)}
-    <!-- the unicorn's rainbow fart puffs, trailing down to the cloud -->
-    ${puffs}
-    ${img(unicornSvg, 214, 30, 168, 144, 'transform="rotate(20 298 102)"')}
-    ${img(frogSvg(true), 0, 70, 160, 140)}
+    <!-- the frog and the unicorn, in front of the letters: their heads pop over the title -->
+    ${frog}
   </svg>`;
   $('title').classList.add('show'); dialogs();
   $('titlePlay').onclick = () => { $('title').classList.remove('show'); pick(null); };
 }
+
 if (!joinParam && !/debug=end|nopick/.test(location.search)) showTitle();
 startPeer();
 if (joinParam) join(joinParam);
