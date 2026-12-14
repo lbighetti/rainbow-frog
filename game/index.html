@@ -2862,13 +2862,15 @@ class Climb extends Play {
       if (Math.abs(ip.cx - ip.px) > 150 || Math.abs(ip.cy - ip.py) > 150) { ip.px = ip.cx; ip.py = ip.cy; } }; // teleports (wrap, respawn) snap
     const world = this.physics.world; world.on('worldstep', onStep);
     this.events.once('shutdown', () => { this.events.off('postupdate', this.place, this); this.events.off('postupdate', this.camStep, this); if (world) world.off('worldstep', onStep); });
-    if (net.arrive) { net.arrive = false; this.arrive(); } else b.setVelocityY(-BOUNCE); // off we go
+    this.safeUntil = this.time.now + 6000; // the first seconds: falling off the start puts you back, no heart lost
+    if (net.arrive) { net.arrive = false; this.arrive(); } else { b.reset(this.startX(), 400); b.setVelocityY(-BOUNCE); } // off we go
   }
+  startX() { return CW / 2 + (net.conn ? (net.role === 'guest' ? 1 : -1) * 60 : 0); } // each frog's fixed spot on the first cloud
 
   arrive() {
     const b = this.box.body; b.enable = false; this.arriving = true;
     this.frog.setTexture(this.me + 'Happy');
-    const side = net.role === 'guest' ? 1 : -1, mine = CW / 2 + (net.conn ? side * 60 : 0);
+    const side = net.role === 'guest' ? 1 : -1, mine = this.startX();
     const fly = (x, delay) => {
       const u = this.rideUni(-160, 1000 + delay * 0.3); u.ctn.setScale(-1, 1).setRotation(-0.4); u.fart = true;
       this.tweens.add({ targets: u.ctn, x: x + 15, y: 395, rotation: 0, duration: reduce ? 0 : 1400, delay, ease: 'Sine.out' });
@@ -2878,7 +2880,7 @@ class Climb extends Play {
     this.seat = me;
     this.time.delayedCall(1500, () => { // drop off onto the first cloud
       this.rideList.forEach(u => { u.fart = false; });
-      this.seat = null; b.enable = true; b.reset(mine, 330); b.setVelocity(0, 0);
+      this.seat = null; b.enable = true; b.reset(mine, 400); b.setVelocity(0, 0); this.safeUntil = this.time.now + 4000;
       this.arriving = false; this.frog.setTexture(this.me);
       this.time.delayedCall(250, () => this.uniLeave(me));
       if (them) this.time.delayedCall(380, () => this.uniLeave(them));
@@ -3120,7 +3122,8 @@ class Climb extends Play {
       if ((dx < 78 && Math.abs(dy) < 40) || (st.on && dx < 26 && dy > 10 && dy < 210)) { this.zap(); break; }
     }
 
-    if (this.box.y > Math.min(this.bestY + 760, 760)) this.fell();
+    if (this.time.now < (this.safeUntil || 0) && this.box.body.enable && this.box.y > 520) { this.box.body.reset(this.startX(), 400); this.box.body.setVelocity(0, 0); } // still starting: back on your spot
+    else if (this.box.y > Math.min(this.bestY + 760, 760)) this.fell();
   }
 }
 
