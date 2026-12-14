@@ -556,13 +556,13 @@ const renderMenu = () => {
     b.querySelector('span').textContent = COLORS[c][2] + (c === taken ? ' (' + friend + ')' : '');
   });
   const go = $('pickGo');
-  go.textContent = guest && !net.hostPlaying ? (net.ready ? 'Waiting…' : 'Ready!') : 'Go!';
-  go.disabled = !net.pickColor || (guest && net.ready && !net.hostPlaying);
+  go.textContent = net.ready && net.conn && !(guest && net.hostPlaying) ? waitFor() : 'Go!'; // both press Go: whoever's first waits
+  go.disabled = !net.pickColor || (net.ready && !!net.conn && !(guest && net.hostPlaying));
   if (!net.conn) return;
   const st = STAGES[net.stage] ? lvlName(net.stage) : '';
   $('menuNet').textContent = guest
-    ? 'Joined ' + friend + "'s game (" + st + ')' + (net.hostPlaying ? ": they're playing, press Go to jump in!" : net.ready ? ': waiting for them to press Go' : '')
-    : friend + ' has joined! ' + (net.friendReady ? 'Ready to go.' : 'Choosing a frog…');
+    ? 'Joined ' + friend + "'s game (" + st + ')' + (net.hostPlaying ? ": they're playing, press Go to jump in!" : '')
+    : friend + ' has joined! ' + (net.friendReady ? 'They pressed Go.' : net.ready ? '' : 'Choosing a frog…');
 };
 const openMenu = () => {
   $('pick').classList.add('show'); dialogs();
@@ -596,7 +596,11 @@ $('pickGo').onclick = () => {
   const guest = net.role === 'guest' && !!net.conn;
   if (guest && !net.hostPlaying) { net.ready = true; tell('ready'); renderMenu(); return; } // the host starts us both
   if (guest) { net.friendIn = true; net.dropIn = true; closeMenu(); tell('in'); goStage(net.stage); return; } // drop in where the host is
-  net.friendIn = !!net.conn && !!net.friendReady; net.friendReady = false;
+  if (net.conn && !net.friendReady) { net.ready = true; renderMenu(); return; } // wait for the partner's Go too
+  hostStart();
+};
+const hostStart = () => {
+  net.ready = false; net.friendIn = !!net.conn && !!net.friendReady; net.friendReady = false;
   closeMenu(); goStage(net.stage);
   if (net.conn) tell('start', { s: net.stage });
 };
@@ -611,7 +615,7 @@ const onLobby = m => {
     if (guest) { if (m.s) net.stage = m.s; net.hostPlaying = !!m.p; }
     else { net.friendReady = false; if (!menuOpen()) toast((m.n || 'Your friend') + ' has joined!'); }
   } else if (m.t === 'menu') { if (guest && m.s) net.stage = m.s; }
-  else if (m.t === 'ready') net.friendReady = true;
+  else if (m.t === 'ready') { net.friendReady = true; if (!guest && net.ready && menuOpen()) { hostStart(); return; } }
   else if (m.t === 'start' && guest) {
     net.stage = m.s; net.hostPlaying = true;
     if (net.ready && menuOpen()) { net.ready = false; net.friendIn = true; closeMenu(); goStage(m.s); }
