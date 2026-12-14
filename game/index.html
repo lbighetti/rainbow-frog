@@ -834,6 +834,7 @@ class Play extends Phaser.Scene {
       this.goal = this.add.zone(-9999, -9999, 10, 10); P.add.existing(this.goal, true); // the pond only appears once he's beaten
       this.W = A + 960;
       this.addBoss(A, 440);
+      bubble(A + 420, 330); // a shield for the fight, one per frog
       return;
     }
     if (this.lvl === 'w1-2') {
@@ -884,7 +885,7 @@ class Play extends Phaser.Scene {
       over(230, 300); c = cloud(360, 400); bee(c, 0.6, 80);
       gap(140); cloud(260, 380);
       gap(120); hmover(300, 160, 400, 4);
-      gap(120); c = cloud(340, 400); fly(c.x + 170, c.top - 90);
+      gap(120); c = cloud(340, 400); fly(c.x + 170, c.top - 90); bubble(c.x + 50, c.top - 110);
       over(260, 270); cloud(300, 390);
       gap(140); island(560, 400, 'cp');
       gap(120); c = cloud(360, 410); bee(c, 0.3, 60); bee(c, 0.75, 60);
@@ -927,7 +928,7 @@ class Play extends Phaser.Scene {
       land(220, 650); land(220, 550);
       high(500, 470, 50, 410, { fall: true }); // straight down into the sea
       water(2480, { pads: 3, fish: 3, bees: 2, flies: 4, spikes: 3 });
-      land(440, 760, 'cp');
+      c = land(440, 760, 'cp'); bubble(c.x + 190, c.top - 110);
       water(560, { fish: 1, flies: 1, spikes: 1 }); tree(620, 760); water(560, { flies: 1 });
       land(240, 700); land(240, 600);
       high(1360, 520, 60, 1240, { fish: true, pad: true }); // a wide quiet lake halfway up, with its own pufferfish
@@ -948,7 +949,7 @@ class Play extends Phaser.Scene {
       hint(x - 40, c.top - 170, '🌈 button: rainbow bridge!');
       over(280, 280); cloud(300, 400);
       gap(140); c = cloud(260, 370); fly(c.x + 130, c.top - 80);
-      over(300, 270); cloud(320, 400);
+      over(300, 270); c = cloud(320, 400); bubble(c.x + 110, c.top - 110);
       gap(130); c = cloud(260, 390);
       gap(120); vmover(180, 470, 270, 5);
       gap(110); vmover(200, 470, 270, 5, 0.5); // opposite: down while the first one is up
@@ -1645,6 +1646,24 @@ class Play extends Phaser.Scene {
     this.sparks.explode(14, e.x, e.y);
     this.tweens.add({ targets: e.ctn, y: e.y + 400, angle: 200, alpha: 0, scaleY: -1, duration: reduce ? 0 : 900, ease: 'Quad.in', onComplete: () => e.ctn.destroy() });
   }
+
+  // rainbow shields, in every level: fly or jump into a bubble, and it pops instead of you losing a heart
+  shieldInit() { this.bubbles = []; this.shield = false; this.shieldImg = null; }
+  shieldDraw() { if (!this.shieldImg) this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false); }
+  bubbleCheck(x, y) { // x, y: the middle of your frog
+    if (!this.bubbles) return;
+    this.bubbles.forEach(u => {
+      if (u.taken || this.shield || this.done || this.out || this.downed) return;
+      if (Math.abs(x - u.img.x) < 50 && Math.abs(y - u.img.y) < 55) { this.takeBubble(u.i, true); this.shield = true; this.say('Rainbow shield! 🫧'); }
+    });
+  }
+  shieldPop(x, y) { // true when the shield took the hit
+    if (!this.shield) return false;
+    this.shield = false; this.inv = Math.max(this.inv || 0, 1000);
+    this.sparks.explode(26, x, y); this.cameras.main.shake(140, 0.005);
+    return true;
+  }
+  bubblePair(x, y, dx = 60) { this.addBubble(x, y); if (net.conn) this.addBubble(x + dx, y); } // one per frog
 
   takeBubble(i, mine) {
     const u = this.bubbles[i]; if (!u || u.taken) return;
@@ -2650,6 +2669,7 @@ class Play extends Phaser.Scene {
     const dp = this.drawAt ? this.drawAt() : { x: this.box.x, y: b.bottom };
     f.setPosition(dp.x, dp.y + 2 - bob - (this.hopY || 0) + (this.sipY || 0)).setScale(SCALE * sx, SCALE * sy).setRotation(this.downed ? -1.55 * this.facing : this.lean + (this.drinkR || 0) * 0.45 * this.facing + (this.spin || 0)).setFlipX(this.facing < 0);
     f.setAlpha(this.inv > 0 && !this.done ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1); // hurt: blink for a moment
+    if (this.scene.key !== 'play') this.bubbleCheck(this.box.x, this.box.y);
     if (this.shieldImg) this.shieldImg.setVisible(!!this.shield).setPosition(f.x, f.y - 28).setRotation(this.t / 900).setScale(0.76 + (reduce ? 0 : Math.sin(this.t / 200) * 0.02));
     const cam = this.cameras.main;
     cam.followOffset.x += (-this.facing * 110 - cam.followOffset.x) * Math.min(1, (dt || 16) / 1000 * 3);
@@ -2709,7 +2729,7 @@ class Climb extends Play {
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
     this.coop = !!net.conn;
-    this.makeTextures(); this.climbTextures();
+    this.makeTextures(); this.climbTextures(); this.shieldInit(); this.shieldDraw();
 
     // the sky darkens into a starry night as you climb
     this.night = this.add.rectangle(CW / 2, CH / 2, CW, CH, 0x241a4f).setScrollFactor(0).setDepth(-2).setAlpha(0);
@@ -2743,6 +2763,7 @@ class Climb extends Play {
         const p = plat(x, y, w, { cp: true });
         const parts = this.pond(x + 30, y + 8, 'Checkpoint', 0.55);
         this.cps.push({ p, got: false, parts });
+        if (this.cps.length === 1) this.bubblePair(x - 60, y - 120, 120);
       } else plat(x, y, w, mv);
       if (i % 5 === 2) {
         const fx = Math.round(rnd(50, CW - 50)), fy = y - Math.round(rnd(50, 90));
@@ -2953,6 +2974,8 @@ class Climb extends Play {
   }
 
   zap() { // storm cloud or lightning
+    if (this.inv > 0) return;
+    if (this.shieldPop(this.box.x, this.box.y)) { this.box.body.setVelocityY(260); return; }
     if (this.loseHeart()) return;
     this.inv = 1500; this.box.body.setVelocityY(260);
     this.sparks.explode(14, this.box.x, this.box.y);
@@ -3098,7 +3121,7 @@ class Flight extends Play {
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
     this.runId = (this.runId || 0) + 1;
-    this.makeTextures(); this.flightTextures();
+    this.makeTextures(); this.flightTextures(); this.shieldInit(); this.shieldDraw();
     this.events.once('shutdown', () => document.body.classList.remove('flight'));
 
     // the night: stars and a moon far away, dark clouds drifting at two depths (the sky colour is the page behind the canvas)
@@ -3290,6 +3313,7 @@ class Flight extends Play {
     this.walls = this.walls.map((w, i) => this.darkWall(i, w.x, w.w, w.h, w.top));
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'fly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
+    [0.3, 0.68].forEach(f => this.bubblePair(Math.round(FL.HX * f), 230, 0)); // two shields along the way (one each in co-op)
     this.enemies.forEach((e, i) => {
       e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0;
       e.hp = e.type === 'storm' ? 3 : 1;
@@ -3373,6 +3397,7 @@ class Flight extends Play {
 
   hurtFly(fromY) {
     if (this.inv > 0 || this.landing || this.done) return;
+    if (this.shieldPop(this.px, this.py - 60)) { this.vx = -200; return; }
     this.hearts--; this.updateHearts(); this.inv = 1600;
     this.vx = -260; this.vy = fromY < this.py - 60 ? 280 : -280;
     this.cameras.main.shake(180, 0.008);
@@ -3499,6 +3524,7 @@ class Flight extends Play {
   }
 
   onNet(m) {
+    if (m.t === 'bub') { this.takeBubble(m.i, false); return; }
     const fr = this.friend;
     if (m.t === 's') net.dropIn = false; // flying: everyone flies along together anyway
     if (m.t === 's' && fr) {
@@ -3513,6 +3539,8 @@ class Flight extends Play {
   }
 
   update(time, dt) {
+    if (this.mounted && !this.landing) { const hb = this.hitbox(); this.bubbleCheck(hb.cx, hb.cy); }
+    if (this.shieldImg) { const hb = this.hitbox(); this.shieldImg.setVisible(!!this.shield && this.mounted).setPosition(hb.cx, hb.cy).setRotation(this.t / 900); }
     const s = Math.min(dt, 50) / 1000, cam = this.cameras.main;
     // paused while the menu or the join box is open
     if ($('pick').classList.contains('show') || $('lobby').classList.contains('show')) return;
@@ -3677,7 +3705,7 @@ class Flight extends Play {
 // He warns before each attack: flashing yellow and shaking, then a volley of bombs lobbed at you;
 // flashing red with an aim line, then a dive straight across the screen at your height.
 // In co-op the host runs him and tells the partner where he is; the partner's hits are sent to the host.
-const CR = { HX: VW - 250, HP: 10 };
+const CR = { HX: VW - 250, HP: 20 };
 class Croc extends Flight {
   constructor() { super('croc'); }
   init() { seed = 33; this.arena = true; }
@@ -3696,6 +3724,34 @@ class Croc extends Flight {
     this.bossName = this.add.text(VW / 2, 44, 'Bombardiro Crocodilo', { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(10);
     this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.drawBar();
+    this.drifters = []; this.driftT = 3000;
+    // a shield each, flying loops around the screen at the start
+    this.bubblePair(420, 200, 0);
+    this.bubbles.forEach((u, k) => { if (!reduce) { this.tweens.killTweensOf(u.img); this.tweens.add({ targets: u.img, x: { from: 330 + k * 60, to: 620 }, duration: 2600 + k * 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); this.tweens.add({ targets: u.img, y: { from: 150 + k * 210, to: 260 + k * 120 }, duration: 1700 + k * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); } });
+  }
+
+  // hearts drift across now and then (more often when you're low), to keep you going
+  driftStep(dt) {
+    const B = this.boss;
+    this.driftT -= dt;
+    if (this.driftT <= 0 && B && B.st !== 'dead' && B.st !== 'gone' && B.st !== 'enter') {
+      this.driftT = 3200 + Math.random() * 1600;
+      if (Math.random() < (this.hearts <= 1 ? 0.9 : this.hearts === 2 ? 0.6 : 0.3)) {
+        const y = 140 + Math.random() * 280;
+        this.drifters.push({ img: this.add.image(VW + 40, y, 'heart').setScale(0.8).setDepth(4.5), y, ph: Math.random() * 6, speed: 110 + Math.random() * 50 });
+      }
+    }
+    const hb = this.hitbox();
+    this.drifters = this.drifters.filter(d => {
+      d.img.x -= d.speed * dt / 1000; d.img.y = d.y + Math.sin(this.t / 320 + d.ph) * 22;
+      if (this.mounted && !this.out && Math.abs(hb.cx - d.img.x) < 52 && Math.abs(hb.cy - d.img.y) < 52) {
+        this.sparks.explode(12, d.img.x, d.img.y);
+        if (this.hearts < HEARTS) { this.hearts++; this.updateHearts(); }
+        d.img.destroy(); return false;
+      }
+      if (d.img.x < -60) { d.img.destroy(); return false; }
+      return true;
+    });
   }
 
   buildFlight() { this.enemies = []; this.walls = []; this.flyList = []; this.pickups = []; this.cps = []; } // just him and the night sky
@@ -3743,6 +3799,7 @@ class Croc extends Flight {
     if (menuOpen() || $('lobby').classList.contains('show')) return;
     this.bossStep(dt);
     this.bombStep(dt);
+    this.driftStep(dt);
     if (this.out) this.outStep(dt);
   }
 
@@ -3778,10 +3835,10 @@ class Croc extends Flight {
     else if (B.st === 'idle') {
       B.ty = target(); B.y += (B.ty - B.y) * k(1.3 * sp); B.x += (CR.HX - B.x) * k(2);
       if (B.t > (angry ? 1000 : 1600)) { B.n++; go(B.n % 2 ? 'warnB' : 'warnD'); }
-    } else if (B.st === 'warnB') { if (B.t > 750 / sp) { go('bombs'); B.left = angry ? 4 : 3; B.cd = 0; } }
+    } else if (B.st === 'warnB') { if (B.t > 750 / sp) { go('bombs'); B.left = angry ? 7 : 5; B.cd = 0; } }
     else if (B.st === 'bombs') {
       B.cd -= dt;
-      if (B.cd <= 0 && B.left > 0) { B.cd = 180; B.left--; this.dropBomb(); }
+      if (B.cd <= 0 && B.left > 0) { B.cd = angry ? 130 : 160; B.left--; this.dropBomb(); }
       if (B.left <= 0 && B.t > 800) go('idle');
     } else if (B.st === 'warnD') { B.x += 50 * dt / 1000; B.ty = target(); if (B.t > 950 / sp) go('dive'); }
     else if (B.st === 'dive') {
@@ -3877,7 +3934,7 @@ class Croc extends Flight {
   }
 
   goOut() {
-    this.out = true; this.outT = 3000; this.flying = false; this.mounted = false; this.rider.ctn.setVisible(false);
+    this.out = true; this.outT = 3000; this.shield = false; this.flying = false; this.mounted = false; this.rider.ctn.setVisible(false);
     send({ t: 'out' });
     this.outText = this.add.text(VW / 2, 160, '', { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(12);
   }
@@ -3933,7 +3990,7 @@ class Fall extends Climb {
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
     this.runId = (this.runId || 0) + 1;
-    this.makeTextures(); this.climbTextures(); this.houseTextures();
+    this.makeTextures(); this.climbTextures(); this.houseTextures(); this.shieldInit(); this.shieldDraw();
 
     // from the night down into the morning: the dark sky and the stars fade as you fall
     this.night = this.add.rectangle(CW / 2, CH / 2, CW, CH, 0x241a4f).setScrollFactor(0).setDepth(-2).setAlpha(0.75);
@@ -3961,6 +4018,7 @@ class Fall extends Climb {
         nextCp++;
         const p = plat(CW / 2, y, 280);
         this.cps.push({ p, got: false, parts: this.pond(CW / 2 + 40, y + 8, 'Checkpoint', 0.55) });
+        if (this.cps.length === 1) this.bubblePair(CW / 2 - 60, y - 70, 120);
         i++; continue;
       }
       if (k > 0.25 && rnd(0, 1) < 0.55) { // two clouds with a gap between them
