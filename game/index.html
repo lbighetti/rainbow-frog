@@ -447,21 +447,20 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^7$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
-  'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-2', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
-  'w1-2': { name: 'Level 2', title: 'Bee Meadow', next: 'w1-3', power: true, help: 'Jump on the bees! Space spits a rainbow bridge' },
-  'w1-3': { name: 'Level 3', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Watch the storm clouds! Space spits a rainbow bridge' },
-  'w1-boss': { name: 'Level 4', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
-  'climb': { name: 'Level 5', title: 'Jump' },
-  'w2-1': { name: 'Level 6', title: 'Night Flight', next: 'croc' },
-  'croc': { name: 'Level 7', title: 'Bombardiro Crocodilo', next: 'w2-2' },
-  'w2-2': { name: 'Level 8', title: 'Free Fall' },
-  'w2-3': { name: 'Level 9', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
-  'w2-4': { name: 'Level 10', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
+  'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
+  'w1-3': { name: 'Level 2', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Jump on the bees, watch the storm clouds! Space spits a rainbow bridge' },
+  'w1-boss': { name: 'Level 3', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
+  'climb': { name: 'Level 4', title: 'Jump' },
+  'w2-1': { name: 'Level 5', title: 'Night Flight', next: 'croc' },
+  'croc': { name: 'Level 6', title: 'Bombardiro Crocodilo', next: 'w2-2' },
+  'w2-2': { name: 'Level 7', title: 'Free Fall' },
+  'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
+  'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const LEVELS = ['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
+const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
   net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
@@ -864,44 +863,25 @@ class Play extends Phaser.Scene {
       bubble(A + 420, 330); // a shield for the fight, one per frog
       return;
     }
-    if (this.lvl === 'w1-2') {
+    if (this.lvl === 'w1-3') { // Storm Skies: bees in the first half, shocking storm clouds from the middle on
       island(560, 420, 'start');
       gap(120); c = cloud(380, 410); bee(c, 0.62, 80); hint(c.x + 120, c.top - 150, 'Jump on the bees! 🐝');
       gap(130); cloud(300, 390);
       over(270, 270); c = cloud(380, 405); bee(c, 0.5, 110);
       gap(110); hmover(340, 170, 400, 5);
-      gap(110); cloud(300, 400);
-      over(140, 280); cloud(260, 370);
-      gap(140); island(560, 400, 'cp');
-      gap(120); c = cloud(340, 400); bubble(c.x + 150, c.top - 110); hint(c.x + 170, c.top - 200, 'Rainbow shield!');
+      gap(110); c = cloud(340, 400); bubble(c.x + 150, c.top - 110); hint(c.x + 170, c.top - 200, 'Rainbow shield!');
       gap(120); c = cloud(400, 410); bee(c, 0.3, 60); bee(c, 0.78, 60);
+      gap(140); island(560, 400, 'cp');
       gap(110); wheel(150, 4, 140, 330, 0.55);
       gap(110); cloud(300, 380);
       over(280, 260); c = cloud(340, 400); bee(c, 0.5, 100);
-      gap(120); vmover(170, 460, 300, 4.5);
-      gap(110); cloud(280, 320);
-      gap(140); island(560, 380, 'cp');
-      gap(120); c = cloud(320, 390); bee(c, 0.5, 90);
-      over(280, 270); c = cloud(360, 400); bee(c, 0.35, 70);
-      gap(110); hmover(300, 160, 390, 4, 0.5);
-      gap(110); c = cloud(300, 380); fly(c.x + 150, c.top - 80);
-      gap(140); island(660, 370, 'home');
-    } else if (this.lvl === 'w1-3') {
-      island(560, 420, 'start');
-      gap(130); c = cloud(380, 405); bee(c, 0.55, 100);
-      over(280, 270); c = cloud(420, 400); storm(c, 0.5); hint(c.x + 90, c.top - 170, 'Storm cloud! Wait, then run ⚡');
+      gap(120); c = cloud(420, 400); storm(c, 0.5); hint(c.x + 90, c.top - 170, 'Storm cloud! Wait, then run ⚡');
       gap(110); hmover(360, 160, 390, 4.2);
-      gap(110); c = cloud(360, 400); bee(c, 0.28, 60); bee(c, 0.78, 60);
       gap(130); island(540, 390, 'cp');
-      gap(110); wheel(160, 5, 130, 330, 0.7);
       gap(110); c = cloud(320, 380); bubble(c.x + 160, c.top - 110);
-      over(300, 260); c = cloud(380, 400); bee(c, 0.5, 120);
-      gap(120); vmover(160, 470, 290, 4); gap(90); vmover(160, 470, 290, 4, 0.5);
-      gap(110); cloud(300, 330);
-      gap(130); island(540, 360, 'cp');
       gap(120); c = cloud(460, 390); storm(c, 0.28); storm(c, 0.74, 0.5);
       over(290, 260); c = cloud(340, 400); bee(c, 0.5, 110);
-      gap(110); hmover(340, 160, 380, 3.8, 0.25);
+      gap(120); vmover(160, 470, 290, 4); gap(90); vmover(160, 470, 290, 4, 0.5);
       gap(110); wheel(150, 4, 140, 320, -0.6);
       gap(110); c = cloud(320, 380); bee(c, 0.5, 80);
       over(280, 260); c = cloud(360, 390); storm(c, 0.5, 0.3);
