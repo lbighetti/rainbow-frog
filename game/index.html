@@ -954,8 +954,8 @@ class Play extends Phaser.Scene {
       island(620, 420, 'start');
       gap(110); cloud(300, 410);
       gap(130); cloud(280, 385);
-      gap(120); cloud(340, 400);
-      gap(140); cloud(260, 360);
+      gap(120); c = cloud(340, 400); hint(c.x + 170, c.top - 190, 'Hold the jump button\nto jump higher!');
+      gap(140); cloud(260, 320); // a taller, wider jump: only a held jump makes it
       gap(130); cloud(300, 395);
       gap(150); c = island(720, 400, 'cp'); this.addUnicorn(c.x + 280, c.top);
       hint(x - 40, c.top - 170, '🌈 button: rainbow bridge!');
