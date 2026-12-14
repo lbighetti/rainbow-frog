@@ -3563,7 +3563,7 @@ class Flight extends Play {
     const fr = this.friend;
     if (m.t === 's') net.dropIn = false; // flying: everyone flies along together anyway
     if (m.t === 's' && fr) {
-      Object.assign(fr, { tx: m.x, tb: m.b, rot: m.r, m: m.m, hurt: m.i });
+      Object.assign(fr, { tx: m.x, tb: m.b, rot: m.r, m: m.m, hurt: m.i, v: m.v, fm: m.fm, sc: m.sc, sv: m.sv, sx: m.sx, sy: m.sy, sh: m.sh });
       if (!fr.seen || Math.abs(m.x - fr.x) > 400) { fr.x = m.x; fr.b = m.b; }
       fr.seen = true;
     } else if (m.t === 'shot') this.ghostBolts.push({ img: this.add.image(m.x, m.y, 'rbBolt').setDepth(4.65).setAlpha(0.85) });
@@ -3716,14 +3716,20 @@ class Flight extends Play {
       this.sendT -= dt;
       if (this.sendT <= 0) {
         this.sendT = 50;
-        send({ t: 's', x: Math.round(c.x), b: Math.round(c.y), r: Math.round(c.rotation * 100) / 100, m: this.mounted || this.leaving ? 1 : 0, i: this.inv > 0 ? 1 : 0 });
+        const sf = this.standFrog; // the whole cutscene too: her coming down, you hopping on and off
+        send({ t: 's', x: Math.round(c.x), b: Math.round(c.y), r: Math.round(c.rotation * 100) / 100, m: this.mounted || this.leaving ? 1 : 0, i: this.inv > 0 ? 1 : 0,
+          v: c.visible ? 1 : 0, fm: this.rider.frog.visible ? 1 : 0, sc: c.scaleX < 0 ? -1 : 1, sv: sf.visible ? 1 : 0, sx: Math.round(sf.x), sy: Math.round(sf.y), sh: sf.texture.key.endsWith('Happy') ? 1 : 0 });
       }
     }
     if (fr && fr.seen) {
       const kk = Math.min(1, dt / 1000 * 12);
       fr.x += (fr.tx - fr.x) * kk; fr.b += (fr.tb - fr.b) * kk;
-      fr.r.ctn.setVisible(!!fr.m).setPosition(fr.x, fr.b).setRotation(fr.rot || 0).setAlpha(fr.hurt ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1);
-      if (fr.m) { fr.stand.setVisible(false); if (Math.random() < 0.35 && !reduce) this.flyGas.emitParticleAt(fr.x - 44 * FL.S, fr.b - 46 * FL.S, 1); }
+      const shown = fr.v === undefined ? !!fr.m : !!fr.v;
+      fr.r.ctn.setVisible(shown).setPosition(fr.x, fr.b).setRotation(fr.rot || 0).setAlpha(fr.hurt ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1);
+      if (fr.sc) fr.r.ctn.scaleX = fr.sc * FL.S;
+      fr.r.frog.setVisible(fr.fm === undefined ? true : !!fr.fm);
+      if (fr.sv !== undefined) { fr.stand.setVisible(!!fr.sv).setTexture(this.them + (fr.sh ? 'Happy' : '')); if (fr.sv) fr.stand.setPosition(fr.sx, fr.sy); }
+      if (fr.m) { if (fr.sv === undefined) fr.stand.setVisible(false); if (Math.random() < 0.35 && !reduce) this.flyGas.emitParticleAt(fr.x - 44 * FL.S, fr.b - 46 * FL.S, 1); }
       fr.label.setVisible(!!fr.m).setPosition(fr.x, fr.b - 116 * FL.S);
       this.miniFriend.setVisible(true).x = this.miniAt(fr.x);
       const a = this.arrow.clear(), off = fr.m && (fr.x < this.scrollX - 20 || fr.x > this.scrollX + VW + 20);
