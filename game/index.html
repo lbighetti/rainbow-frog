@@ -3441,7 +3441,37 @@ class Flight extends Play {
     if (this.hearts <= 0) this.time.delayedCall(250, () => this.backToCheckpoint());
   }
 
+  // co-op: out of hearts while your partner still flies? you're out for 3 seconds, then back next to them.
+  // Both out (or flying alone): back to the checkpoint.
   backToCheckpoint() {
+    const fr = this.friend;
+    if (net.conn && fr && fr.seen && fr.m && !fr.out && !this.landing) { this.goOut(); return; }
+    this.checkpointReset();
+  }
+  goOut() {
+    this.out = true; this.outT = 3000; this.shield = false; this.flying = false; this.mounted = false; this.rider.ctn.setVisible(false);
+    send({ t: 'out' });
+    this.outText = this.add.text(VW / 2, 160, '', { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(12);
+  }
+  outStep(dt) {
+    const fr = this.friend;
+    if (!fr) { this.endOut(false); this.checkpointReset(); return; } // your partner left: back on your own
+    this.outT -= dt;
+    if (this.outText) this.outText.setText('Back in ' + Math.max(1, Math.ceil(this.outT / 1000)) + '…');
+    if (this.outT <= 0) this.endOut(true);
+  }
+  endOut(respawn) {
+    if (!this.out) return;
+    this.out = false; if (this.outText) { this.outText.destroy(); this.outText = null; }
+    if (!respawn) { this.rider.ctn.setVisible(true); this.mount(); this.flying = !this.landing; return; }
+    const fr = this.friend, x = fr ? fr.x : this.scrollX + 220, y = fr ? fr.b : 260;
+    this.rider.ctn.setPosition(x, y); this.mount(); this.px = x; this.py = y;
+    this.flying = !this.landing; this.hearts = HEARTS; this.updateHearts(); this.inv = 2000;
+    this.sparks.explode(20, x, y - 60);
+    send({ t: 'back' });
+  }
+
+  checkpointReset() {
     const cx = this.checkpoint || 0, from = cx ? cx - 300 : 0;
     this.cameras.main.flash(300, 20, 20, 60);
     this.scrollX = from; this.px = from + 220; this.py = net.role === 'guest' ? 360 : 240; this.vx = this.vy = 0;
@@ -3569,6 +3599,8 @@ class Flight extends Play {
     else if (m.t === 'fk') { const e = this.enemies[m.i]; if (e) this.killEnemy(e, false); }
     else if (m.t === 'home') { this.friendHome = true; if (this.done && this.updateWin) this.updateWin(); if (this.home && !this.done) this.nextIfBoth(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
+    else if (m.t === 'out') { if (fr) fr.out = true; if (this.out) { this.endOut(false); this.checkpointReset(); } } // both out: back to the checkpoint together
+    else if (m.t === 'back') { if (fr) fr.out = false; }
     else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
   }
 
@@ -3584,7 +3616,8 @@ class Flight extends Play {
 
     // the camera glides right by itself; it stops at the home island
     const STOP = FL.HX - 560;
-    if (this.flying && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
+    if ((this.flying || this.out) && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
+    if (this.out && this.scene.key === 'flight') this.outStep(dt);
     cam.scrollX = this.scrollX;
     this.starsBg.tilePositionX = this.scrollX * 0.03;
     this.sky.forEach(c => { c.x -= c.speed * s; if (c.x - this.scrollX * c.sf < -320) c.x += VW + 1100; });
