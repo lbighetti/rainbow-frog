@@ -1999,17 +1999,24 @@ class Play extends Phaser.Scene {
     this.uniPals = [this.rideUni(sg.x + 810, sg.top + 6), this.rideUni(sg.x + 890, sg.top + 6)];
     this.uniPals[1].ctn.setScale(-1, 1);
     this.uniPals.forEach((u, k) => { u.ctn.setDepth(4); if (!reduce) this.tweens.add({ targets: u.body, scaleY: 0.47, duration: 900 + k * 170, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); });
-    this.time.delayedCall(500, () => { // happy to be on the ground
+    // each frog hops onto a lily pad of its own (a partner gets the other one)
+    const sp = net.role === 'guest' ? [64, 3] : [-66, 9], P0 = this.meadowPond;
+    const from = { x: this.box.x, y: b.bottom }, to = { x: P0.x + sp[0], y: P0.y + sp[1] }, hop = { k: 0 };
+    b.enable = false;
+    this.tweens.add({ targets: hop, k: 1, duration: reduce ? 0 : 800, ease: 'Sine.inOut',
+      onUpdate: () => b.reset(from.x + (to.x - from.x) * hop.k, from.y + (to.y - from.y) * hop.k - Math.sin(hop.k * Math.PI) * 160 - 17),
+      onComplete: () => { b.reset(to.x, to.y - 17); this.sq = { x: 1.3, y: 0.75 }; this.dust.explode(5, to.x, to.y); } });
+    this.time.delayedCall(900, () => { // happy to be on the ground
       this.frog.setTexture(this.me + 'Happy');
       if (!reduce) this.tweens.add({ targets: this, hopY: 20, duration: 180, ease: 'Quad.out', yoyo: true, repeat: 1 });
     });
-    this.time.delayedCall(1300, () => { this.frog.setTexture(this.me); this.facing = 1; this.tongue({ x: this.meadowPond.x - 130, y: this.meadowPond.y + 8 }, 3); });
+    this.time.delayedCall(1700, () => { const d = sp[0] < 0 ? 1 : -1; this.frog.setTexture(this.me); this.facing = d; this.tongue({ x: to.x + d * 58, y: to.y + 8 }, 3); });
     this.time.delayedCall(3200, () => { // the house wakes up
       H0.img.setTexture('houseAwake'); H0.legs.forEach(l => l.setVisible(true));
       H0.img.y = H0.y - 60; // stands up on its legs
       this.tweens.add({ targets: H0, shake: 1, duration: 70, yoyo: true, repeat: 7, onComplete: () => { H0.shake = 0; } });
       this.cameras.main.shake(600, 0.012); this.dust.explode(20, H0.x, H0.y);
-      this.time.delayedCall(250, () => { this.frog.setTexture(this.me + 'Open'); this.sq = { x: 0.7, y: 1.35 }; b.setVelocityY(-520); this.facing = -1; });
+      this.time.delayedCall(250, () => { this.frog.setTexture(this.me + 'Open'); this.sq = { x: 0.7, y: 1.35 }; b.enable = true; b.reset(to.x, sg.top - 20); b.setVelocityY(-520); this.facing = -1; });
       this.time.delayedCall(550, () => this.uniPals.forEach((u, k) => this.time.delayedCall(k * 200, () => this.uniLeave(u))));
     });
     this.time.delayedCall(4700, () => { this.facing = 1; this.frog.setTexture(this.me); this.say('Run!'); this.cut = false; H0.on = true; H0.voidR.setVisible(true); H0.edge.setVisible(true); });
