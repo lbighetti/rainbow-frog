@@ -3446,6 +3446,7 @@ class Flight extends Play {
   backToCheckpoint() {
     const fr = this.friend;
     if (net.conn && fr && fr.seen && fr.m && !fr.out && !this.landing) { this.goOut(); return; }
+    if (fr && fr.out) send({ t: 'out' }); // your partner is out too: both back to the checkpoint
     this.checkpointReset();
   }
   goOut() {
