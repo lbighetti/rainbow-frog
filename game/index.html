@@ -16,7 +16,9 @@ header p{margin:0;font-size:14px;opacity:.85}
 header{display:none} /* no top bar: the menu is the lobby, the game shows only the code */
 #game{position:relative;display:flow-root;height:100%;background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
 #game canvas{display:block;margin:0 auto;touch-action:none}
-#title,#pick,#lobby,#turn,#turnUp,#turnClimb,#waitTurn,#hud,#game,button,label,a,input{touch-action:manipulation}
+button,label,a,input,#lobby{touch-action:manipulation}
+#game,#game *,#turn,#turnUp,#turnClimb,#waitTurn,#title,#title *,#hud{touch-action:none}
+#pick,#pick *{touch-action:manipulation}
 .pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:14px;touch-action:none}
 .pad.l{left:calc(14px + env(safe-area-inset-left))}.pad.r{right:calc(14px + env(safe-area-inset-right))}
 .pad button{width:76px;height:76px;border-radius:50%;border:4px solid #1f3a24;background:rgba(255,255,255,.75);display:grid;place-items:center;padding:0;touch-action:none;cursor:pointer}
@@ -397,11 +399,11 @@ const uri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('input')) e.preventDefault(); }, { passive: false });
 // if Safari zoomed or scrolled anyway, put it back (a zoomed page hides the buttons in the bottom corner)
-const unzoom = () => { scrollTo(0, 0); const vv = window.visualViewport; if (vv && vv.scale > 1.01) { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c + ',x'; setTimeout(() => m.content = c, 50); } };
-if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (visualViewport.scale > 1.01 && !(document.activeElement && document.activeElement.matches('input'))) unzoom(); });
+const unzoom = () => { const vv = window.visualViewport; if (!vv || vv.scale <= 1.01) scrollTo(0, 0); }; // put back a page scroll (not while zoomed: that pans away from the buttons)
+if (window.visualViewport && location.search.includes('debug')) visualViewport.addEventListener('resize', () => { const m = document.getElementById('hudMsg'); if (m) m.textContent = 'zoom ' + visualViewport.scale.toFixed(2); }); // ?debug: shows the page zoom (stays 1 if it's iOS Accessibility Zoom)
 let lastTouch = 0;
 document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input,button,a,label,select,textarea')) e.preventDefault(); lastTouch = now; }, { passive: false });
-document.addEventListener('focusout', e => { if (e.target.matches('input')) { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c + ',x'; setTimeout(() => m.content = c, 50); } }); // nudge Safari back to normal zoom after typing
+document.addEventListener('focusout', e => { if (e.target.matches('input')) setTimeout(unzoom, 50); }); // the keyboard can leave the page scrolled
 const input = { left: false, right: false, jump: false, barf: false, jumpHit: false, barfHit: false };
 const hold = (id, key) => {
   const b = document.getElementById(id);
@@ -586,7 +588,7 @@ const closeMenu = () => {
   unzoom();
   net.name = myName(); net.color = net.pickColor;
   try { localStorage.setItem('frogName', net.name); } catch (e) {}
-  $('pick').classList.remove('show'); $('pickGo').blur(); dialogs();
+  $('pick').classList.remove('show'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); dialogs();
   if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
 };
 const pick = () => openMenu();
@@ -4328,6 +4330,10 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
       create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'croc' ? 'croc' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
     }, Play, Climb, Flight, Croc, Fall]
   });
+  const refit = () => { const sm = window.GAME && GAME.scale; if (sm) { sm.getParentBounds(); sm.refresh(); } }; // Phaser 3.80 redraws with the old size after a rotation
+  addEventListener('resize', () => setTimeout(refit, 60));
+  addEventListener('orientationchange', () => { setTimeout(refit, 60); setTimeout(refit, 400); });
+
 });
 }
 </script>
