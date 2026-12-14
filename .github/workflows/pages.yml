@@ -1,6 +1,5 @@
-# Deploys GitHub Pages: main at the site root, the dev branch under /dev/, and every open pull request under /pr/<number>/
-# (only main deploys; dev and PRs are just copied in as static files)
-name: Pages (main + dev + PR previews)
+# Deploys the live game (main) to GitHub Pages. The dev branch is on Netlify: https://rainbowfrog.netlify.app/
+name: Pages (main)
 
 on:
   push:
@@ -11,11 +10,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  pull-requests: read
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false # let a running deploy finish; the next one waits its turn
 
 jobs:
   deploy:
@@ -24,35 +22,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-      - name: Build the site (main + dev + open PRs)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+      - name: Build the site
         run: |
           mkdir -p _site
-          git archive main | tar -x -C _site
+          git archive HEAD | tar -x -C _site
           rm -rf _site/.github
-          # the dev branch, if there is one
-          if git fetch -q origin dev:dev 2>/dev/null; then
-            mkdir -p _site/dev
-            git archive dev | tar -x -C _site/dev
-            rm -rf _site/dev/.github
-            echo "dev -> /dev/game/"
-          fi
-          # static files only: nothing from a PR is run here, just copied
-          for n in $(gh pr list --state open --json number --jq '.[].number'); do
-            git fetch -q origin "pull/$n/head:pr-$n"
-            mkdir -p "_site/pr/$n"
-            git archive "pr-$n" | tar -x -C "_site/pr/$n"
-            rm -rf "_site/pr/$n/.github"
-            echo "PR #$n -> /pr/$n/game/"
-          done
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
