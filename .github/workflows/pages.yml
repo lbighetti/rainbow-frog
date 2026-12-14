@@ -1,5 +1,6 @@
-# Deploys GitHub Pages: main at the site root, and every open pull request under /pr/<number>/
-name: Pages (main + PR previews)
+# Deploys GitHub Pages: main at the site root, the dev branch under /dev/, and every open pull request under /pr/<number>/
+# (only main deploys; dev and PRs are just copied in as static files)
+name: Pages (main + dev + PR previews)
 
 on:
   push:
@@ -27,13 +28,20 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Build the site (main + open PRs)
+      - name: Build the site (main + dev + open PRs)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p _site
           git archive main | tar -x -C _site
           rm -rf _site/.github
+          # the dev branch, if there is one
+          if git fetch -q origin dev:dev 2>/dev/null; then
+            mkdir -p _site/dev
+            git archive dev | tar -x -C _site/dev
+            rm -rf _site/dev/.github
+            echo "dev -> /dev/game/"
+          fi
           # static files only: nothing from a PR is run here, just copied
           for n in $(gh pr list --state open --json number --jq '.[].number'); do
             git fetch -q origin "pull/$n/head:pr-$n"

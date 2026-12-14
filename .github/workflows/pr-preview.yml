@@ -1,9 +1,12 @@
-# A pull request changed: ask main to redeploy Pages, which rebuilds every open PR's preview under /pr/<number>/
-name: PR preview
+# A pull request changed, or dev got new commits: ask main to redeploy Pages,
+# which rebuilds /dev/ and every open PR's preview under /pr/<number>/
+name: PR and dev preview
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [dev]
 
 permissions:
   actions: write
