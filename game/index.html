@@ -70,6 +70,7 @@ header{display:none} /* no top bar: the menu is the lobby, the game shows only t
 #menuNet{min-height:1.3em;margin-top:8px;font-weight:800;color:#2f7d32}
 #hud{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;font-weight:800}
 #hudCode{font-size:13px;letter-spacing:.12em;color:#1f3a24;background:rgba(255,255,255,.6);border-radius:999px;padding:1px 10px}
+#waitTurn{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:16;background:rgba(31,58,36,.88);color:#fff;font-weight:800;font-size:20px;padding:10px 20px;border-radius:16px;text-align:center}#waitTurn[hidden]{display:none}
 #hudMsg{font-size:15px;color:#fff;background:rgba(31,58,36,.8);border-radius:999px;padding:2px 12px;transition:opacity .4s}#hudMsg:empty{display:none}#pickGo:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:480px){.frogs{gap:6px}.frogBtn{font-size:12px;padding:4px 2px}.frogBtn img{max-width:52px}} /* phones: the four frogs stay in one row */
 .stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
@@ -117,7 +118,7 @@ body.flight .pad.l,body.flight #bj{display:none}
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
 <header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
 <div id="game">
-<div id="hud" hidden><span id="hudCode"></span><span id="hudMsg" role="status"></span></div>
+<div id="waitTurn" role="status" hidden></div><div id="hud" hidden><span id="hudCode"></span><span id="hudMsg" role="status"></span></div>
 <div id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle"><div class="card">
 <h2 id="lobbyTitle"></h2><p id="lobbyText"></p>
 <form id="joinForm" hidden><input id="joinCode" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your friend's code"><button class="btn" type="submit">Join</button></form>
@@ -462,9 +463,11 @@ const STAGES = {
 };
 const LEVELS = ['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
-const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
+const goStage = id => {
+  net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
-const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping']);
+const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping', 'turn', 'next']);
+const waitFor = () => 'Waiting for ' + (net.friendName || 'your friend') + '…';
 const menuOpen = () => $('pick').classList.contains('show');
 // while you're in the menu your game behind it says nothing (the menu talks instead)
 const send = m => { if (net.conn && net.conn.open && (LOBBY_MSG.has(m.t) || !menuOpen())) net.conn.send(m); };
@@ -478,6 +481,23 @@ const orient = () => {
   document.body.classList.toggle('land', land); document.body.classList.toggle('port', !land);
 };
 orient();
+// the level waits (frozen) while a "turn your phone" screen is up: yours, or in co-op your partner's
+let turnOK = true;
+const turning = () => ['turn', 'turnClimb'].some(id => { const e = $(id); return e && getComputedStyle(e).display !== 'none'; });
+setInterval(() => {
+  const ok = menuOpen() || !turning();
+  if (ok !== turnOK) { turnOK = ok; send({ t: 'turn', ok }); }
+  const friendOK = !(net.conn && net.friendIn) || net.friendTurned !== false;
+  const run = ok && friendOK, G = window.GAME;
+  if (G && G.scene) G.scene.getScenes(false).forEach(sc => {
+    if (sc.sys.settings.key === 'boot') return;
+    if (!run && sc.sys.isActive()) sc.scene.pause();
+    else if (run && sc.sys.isPaused()) sc.scene.resume();
+  });
+  const w = $('waitTurn'), msg = menuOpen() || !ok ? '' : !friendOK || (net.nextMe && !net.nextFriend && net.conn) ? waitFor() : '';
+  if (w.textContent !== msg) w.textContent = msg;
+  w.hidden = !msg;
+}, 200);
 if (screen.orientation) screen.orientation.addEventListener('change', orient);
 addEventListener('orientationchange', () => setTimeout(orient, 50));
 // while typing (keyboard up) never show the turn-upright screen
@@ -582,6 +602,8 @@ $('pickGo').onclick = () => {
 };
 // lobby messages
 const onLobby = m => {
+  if (m.t === 'turn') { net.friendTurned = m.ok; return; }
+  if (m.t === 'next') { net.nextFriend = true; if (net.tryNext) net.tryNext(); return; }
   if (m.c !== undefined) net.friendColor = m.c;
   if (m.n !== undefined) net.friendName = m.n || '';
   const guest = net.role === 'guest';
@@ -604,6 +626,7 @@ const attach = conn => {
   conn.on('open', () => {
     net.conn = conn; net.lastMsg = Date.now(); closeLobby(); status();
     tell('hello', net.role === 'host' ? { s: net.stage, p: !menuOpen() } : {});
+    send({ t: 'turn', ok: turnOK });
   });
   conn.on('data', m => {
     net.lastMsg = Date.now();
@@ -1647,6 +1670,22 @@ class Play extends Phaser.Scene {
     this.tweens.add({ targets: e.ctn, y: e.y + 400, angle: 200, alpha: 0, scaleY: -1, duration: reduce ? 0 : 900, ease: 'Quad.in', onComplete: () => e.ctn.destroy() });
   }
 
+  // win screens: a tap anywhere on the screen (the stick, the buttons, the picture) or Space moves on
+  tapToGo(fn) { // in co-op both players tap: whoever taps first sees "Waiting for <name>…"
+    let gone = false;
+    const go = () => { if (gone || !this.scene.isActive()) return; gone = true; fn(); };
+    const tapped = () => {
+      off();
+      if (!(net.conn && this.friend)) { go(); return; }
+      net.nextMe = true; send({ t: 'next' }); net.tryNext = () => { if (net.nextMe && net.nextFriend) go(); }; net.tryNext();
+    };
+    const onTap = e => { if (e.target.closest && e.target.closest('#pick, #lobby, #title, header')) return; tapped(); };
+    const off = () => document.removeEventListener('pointerdown', onTap, true);
+    document.addEventListener('pointerdown', onTap, true);
+    this.events.once('shutdown', () => { off(); net.tryNext = null; });
+    this.keys.SPACE.once('down', tapped);
+  }
+
   // rainbow shields, in every level: fly or jump into a bubble, and it pops instead of you losing a heart
   shieldInit() { this.bubbles = []; this.shield = false; this.shieldImg = null; }
   shieldDraw() { if (!this.shieldImg) this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false); }
@@ -1898,7 +1937,7 @@ class Play extends Phaser.Scene {
   reachHome() {
     if (this.home) return;
     this.home = true; send({ t: 'home' });
-    if (this.friend && !this.friendHome) this.waitText = this.add.text(this.goal.x, this.goal.y - 140, 'Waiting for your friend…', { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
+    if (this.friend && !this.friendHome) this.waitText = this.add.text(this.goal.x, this.goal.y - 140, waitFor(), { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
     this.tryWin();
   }
 
@@ -2572,9 +2611,7 @@ class Play extends Phaser.Scene {
     this.add.text(this.cameras.main.width / 2, 150, this.stageInfo.win[this.friend ? 1 : 0] + '\n' + this.stageInfo.prompt, { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.time.delayedCall(400, () => {
       const again = () => { if (!this.done || !this.scene.isActive()) return; if (this.lvl === 'w1-boss') { this.startRide(true); return; } send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); };
-      this.input.once('pointerdown', again);
-      this.keys.SPACE.once('down', again);
-      document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', again, { once: true }));
+      this.tapToGo(again);
     });
   }
 
@@ -3455,7 +3492,7 @@ class Flight extends Play {
   nextIfBoth() { // in co-op, wait for the partner to fly off too
     if (this.going) return;
     if (this.friend && this.friend.seen && !this.friendHome) {
-      if (!this.waitTxt) this.waitTxt = this.add.text(VW / 2, 150, 'Waiting for your friend…', { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      if (!this.waitTxt) this.waitTxt = this.add.text(VW / 2, 150, waitFor(), { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
       return;
     }
     this.going = true; this.time.delayedCall(400, () => goStage(this.stageInfo.next));
@@ -3495,15 +3532,13 @@ class Flight extends Play {
     this.winText = this.add.text(VW / 2, 150, '', { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: INK, align: 'center', stroke: '#ffffff', strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.updateWin = () => {
       const waiting = this.friend && !this.friendHome;
-      this.winText.setText((waiting ? 'Home! Waiting for your friend…' : this.stageInfo.win[this.friend ? 1 : 0]) + '\nFlies: ' + this.flies + ' / ' + total + '\n' + this.stageInfo.prompt);
+      this.winText.setText((waiting ? 'Home! ' + waitFor() : this.stageInfo.win[this.friend ? 1 : 0]) + '\nFlies: ' + this.flies + ' / ' + total + '\n' + this.stageInfo.prompt);
       if (!waiting && !this.fired) { this.fired = true; if (!reduce) this.fireworks(); }
     };
     this.updateWin();
     this.time.delayedCall(600, () => {
       const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); };
-      this.input.once('pointerdown', again);
-      this.keys.SPACE.once('down', again);
-      document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', again, { once: true }));
+      this.tapToGo(again);
     });
   }
 
@@ -4233,7 +4268,7 @@ class Fall extends Climb {
 
 const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
-  new Phaser.Game({
+  window.GAME = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: VW, height: VH,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { y: 0 } } },
