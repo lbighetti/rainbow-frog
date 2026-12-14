@@ -914,8 +914,8 @@ class Play extends Phaser.Scene {
         for (let j = 0; j < (o.spikes || 0); j++) this.addSpiky(x0 + n * (j + 0.62) / o.spikes);
       };
       const tree = (w, top) => { const sg = island(w, top, 'land'); this.addTreeIsle(sg, SEA + 110); this.addSpiky(sg.x + sg.w * 0.3); this.addSpiky(sg.x + sg.w * 0.7); return sg; }; // swim under it
-      c = land(460, 780, 'start');
-      water(420, { flies: 1 });
+      water(880, { flies: 1 }); // no starting island: you drop in from the sky, splash into the lake
+      this.startPt = { x: 320, y: SEA - 300 };
       c = land(340, 770); this.addCrab(c, 0.5, 110); hint(c.x + 170, c.top - 170, '🌈 button: rainbow shot!');
       water(1240, { pads: 1, fish: 1, flies: 2 }); hint(x - 620, SEA - 250, 'Hide from pufferfish\non a lily pad!');
       land(240, 720); land(220, 620); land(220, 520);
