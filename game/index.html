@@ -260,6 +260,7 @@ const RUN = 300, ACC = 2600, DEC = 3400, TURN = 5600, AIR_ACC = 1800, AIR_DEC = 
 // jump built from height and time to apex, then shaped: lighter at the apex, heavier falling, cut when released
 const JUMP_H = 150, APEX_T = 0.36, G = 2 * JUMP_H / APEX_T ** 2, V0 = 2 * JUMP_H / APEX_T;
 const FALL_MULT = 1.8, CUT_MULT = 2.6, APEX_BAND = 90, APEX_MULT = 0.5, MAX_FALL = 950;
+const FALL_V = { x: 380, y: -150 }; // how a waterfall flings you
 const COYOTE = 110, BUFFER = 130;
 const ICON = 0.62; // HUD rainbow icon size
 const HEARTS = 3, START = { x: 120, y: 300 };
@@ -624,10 +625,11 @@ class Play extends Phaser.Scene {
       this.houseStop = x; // the end of the clouds: the house can't follow you over the last gap
       over(250, 280); island(720, 380, 'home');
     } else if (this.lvl === 'w2-4') { // the lily pad sea: lots of water, bits of land, lakes up high, waterfalls
-      this.LH = 1000; const SEA = 860; this.seaTextures(); this.lakes = [];
+      // a running jump off a lily pad carries about 470px, so lily pads are 620 apart, and 620 from land: you have to swim
+      this.LH = 1500; const SEA = 860, D = 200; this.seaTextures(); this.lakes = [];
       this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true };
       const land = (w, top, kind = 'land') => { const sg = island(w, top, kind); this.addColumn(sg, top + 50); return sg; };
-      const high = (w, top, off, lw, o = {}) => { this.nextLake = { off, lw, d: 90, ...o }; const sg = plat(w, top, 'lake'); this.nextLake = null; this.addColumn(sg, top + 8 + 90 + 24); return sg; }; // a lake up on the land
+      const high = (w, top, off, lw, o = {}) => { this.nextLake = { off, lw, d: D, ...o }; const sg = plat(w, top, 'lake'); this.nextLake = null; this.addColumn(sg, top + 8 + D + 24); return sg; }; // a lake up on the land
       const water = (n, o = {}) => {
         const x0 = x; x += n;
         for (let j = 1; j <= (o.pads || 0); j++) this.addPad(x0 + n * j / (o.pads + 1), SEA, j % 2 === 0);
@@ -636,27 +638,27 @@ class Play extends Phaser.Scene {
         for (let j = 0; j < (o.flies || 0); j++) this.fly(x0 + n * (j + 0.5) / o.flies, SEA - 120);
       };
       c = land(460, 780, 'start');
-      water(380, { flies: 1 });
+      water(420, { flies: 1 });
       c = land(340, 770); this.addCrab(c, 0.5, 110); hint(c.x + 170, c.top - 170, '🌈 button: rainbow shot!');
-      water(640, { pads: 1, fish: 1, flies: 2 }); hint(x - 320, SEA - 250, 'Hide from pufferfish\non a lily pad!');
+      water(1240, { pads: 1, fish: 1, flies: 2 }); hint(x - 620, SEA - 250, 'Hide from pufferfish\non a lily pad!');
       land(240, 720); land(220, 620); land(220, 520);
-      high(600, 430, 60, 450, { fall: true }); this.fly(x - 300, 380);
-      gap(20); high(560, 640, 20, 450, { fall: true });
-      water(780, { pads: 2, fish: 2, bees: 1, flies: 2 });
+      high(550, 430, 60, 450, { fall: true }); this.fly(x - 280, 380);
+      gap(20); high(520, 640, 20, 460, { fall: true });
+      water(1860, { pads: 2, fish: 2, bees: 1, flies: 3 });
       land(440, 770, 'cp');
-      water(620, { pads: 1, fish: 1, flies: 1, bees: 1 });
+      water(1240, { pads: 1, fish: 1, flies: 1, bees: 1 });
       c = land(320, 750); this.addCrab(c, 0.5, 100);
       land(220, 650); land(220, 550);
-      high(560, 470, 50, 420, { fall: true }); // straight down into the sea
-      water(940, { pads: 3, fish: 3, bees: 2, flies: 3 });
+      high(500, 470, 50, 410, { fall: true }); // straight down into the sea
+      water(2480, { pads: 3, fish: 3, bees: 2, flies: 4 });
       land(440, 760, 'cp');
-      water(440, { pads: 1, fish: 1, flies: 1 });
+      water(1240, { pads: 1, fish: 1, flies: 1 });
       land(240, 700); land(240, 600);
-      high(520, 520, 60, 360, { fish: true, pad: true }); // a quiet lake halfway up, with its own pufferfish
+      high(1360, 520, 60, 1240, { fish: true, pad: true }); // a wide quiet lake halfway up, with its own pufferfish
       c = land(320, 480); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.72, 50);
-      high(620, 380, 50, 480, { fall: true });
-      gap(20); high(580, 620, 20, 460, { fall: true });
-      water(660, { pads: 2, fish: 2, flies: 2 });
+      high(580, 380, 50, 490, { fall: true });
+      gap(20); high(540, 620, 20, 480, { fall: true });
+      water(1860, { pads: 2, fish: 2, flies: 2 });
       land(640, 760, 'home');
       this.lakes.push(this.seaL); this.addSea(x + 40, SEA); this.finishFalls();
     } else { // World 1-1: no powers until the unicorn halfway; ends with a cloud going up and down
@@ -1688,7 +1690,7 @@ class Play extends Phaser.Scene {
     const L = { x1: sg.x + spec.off, x2: sg.x + spec.off + spec.lw, y1: sg.top + 8, y2: sg.top + 8 + (spec.d || 100) };
     const zone = (x1, x2, y1, y2) => { const zz = this.add.zone((x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1); this.ground.add(zz); };
     zone(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore, and the side of the pool
-    zone(L.x2, sg.x + sg.w, sg.top + 5, L.y2 + 10); // right shore
+    zone(L.x2, sg.x + sg.w, spec.fall ? L.y1 + 70 : sg.top + 5, L.y2 + 10); // right shore (for a waterfall: a lip under the water)
     zone(L.x1, L.x2, L.y2, L.y2 + 24); // the bottom
     const w = L.x2 - L.x1, h = L.y2 - L.y1, i = this.lakes.length;
     const back = this.bake('lakeB' + i, w + 12, h + 16, g => {
@@ -1727,10 +1729,10 @@ class Play extends Phaser.Scene {
     if (held) vy = toward(vy, -480, 1800 * s);
     else vy = toward(vy, 130, 650 * s);
     this.lastLake = L;
-    if (L.fall) { // the current pulls you to the edge, then over it
+    if (L.fall) { // the current pulls you to the edge and up to the surface, then flings you over
       const d = L.x2 - this.box.x;
-      if (d < 190) b.setVelocityX(b.velocity.x + (1 - d / 190) * 1500 * s);
-      if (d < 42) { this.throwOver(L); return; }
+      if (d < 220) { const k = 1 - d / 220; b.setVelocityX(b.velocity.x + k * 1600 * s); vy = toward(vy, -240, k * 2600 * s); }
+      if (d < 70 && depth < 40) { this.flingOver(L); return; }
     }
     if (depth < 12 && (jumpHit || (held && vy < 0))) { this.leap(L, vy); return; }
     b.setVelocityY(vy);
@@ -1816,7 +1818,7 @@ class Play extends Phaser.Scene {
   }
 
   addFish(L, home, range) {
-    const y0 = (L.y1 + L.y2) / 2;
+    const y0 = L.y1 + Math.min(150, (L.y2 - L.y1) / 2);
     const img = this.add.image(home, y0, 'fish').setDepth(5.2);
     this.fishes.push({ L, img, home, range: Math.max(40, range), x: home, y: y0, y0, px: home, dir: 1, state: 'patrol', t: 0, cool: 0, sc: 1, ph: Math.random() * 6 });
   }
@@ -1831,6 +1833,13 @@ class Play extends Phaser.Scene {
     const LH = this.LH;
     this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x2b6fb8).setOrigin(0).setDepth(0.5);
     this.add.rectangle(-300, SEA + 70, W + 600, LH - SEA + 300, 0x123f73, 0.35).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, SEA + 320, W + 600, LH - SEA + 300, 0x0b2a52, 0.45).setOrigin(0).setDepth(0.5);
+    const kelp = this.add.graphics().setDepth(0.55);
+    for (let x = 80; x < W; x += 140 + Math.random() * 260) {
+      const h = 140 + Math.random() * 300, pts = [];
+      for (let y = 0; y <= h; y += 20) pts.push({ x: x + Math.sin(y / 40 + x) * 12, y: LH - 40 - y });
+      kelp.lineStyle(14, 0x1f3a24, 0.8).strokePoints(pts); kelp.lineStyle(9, 0x2e7d32).strokePoints(pts);
+    }
     this.add.tileSprite(-300, LH - 64, W + 600, 64, 'seabed').setOrigin(0).setDepth(0.6);
     this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x8fd3ff, 0.28).setOrigin(0).setDepth(5.6); // in front of the frog: it's under water
     const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7);
@@ -1838,26 +1847,50 @@ class Play extends Phaser.Scene {
     this.sea = { wave, SEA };
   }
 
-  // each spilling lake gets its waterfall, down to the first water below it
+  // each spilling lake gets its waterfall: an arc of water, the same path a flung frog takes, down to the first water below
   finishFalls() {
     this.lakes.filter(L => L.fall).forEach(L => {
-      const fx = L.spillX + 62;
-      const to = this.lakes.filter(q => q !== L && q.x1 < fx && q.x2 > fx && q.y1 > L.y1).sort((a, b) => a.y1 - b.y1)[0];
-      const ty = to ? to.y1 : this.sea.SEA;
-      this.add.rectangle(L.x2 - 6, L.y1 - 4, L.spillX + 40 - L.x2, 14, 0x6fc0f5).setOrigin(0).setDepth(5.62).setStrokeStyle(3, 0xffffff, 0.9);
-      const ts = this.add.tileSprite(fx, L.y1 - 6, 58, ty - L.y1 + 14, 'fallTex').setOrigin(0.5, 0).setDepth(5.65).setAlpha(0.92);
-      const foam = this.add.particles(fx, ty, 'dust', { x: { min: -30, max: 30 }, speed: { min: 60, max: 170 }, angle: { min: 215, max: 325 }, gravityY: 600, scale: { start: 0.5, end: 0 }, tint: [0xffffff, 0x8fd3ff], lifespan: 520, frequency: reduce ? 400 : 70 }).setDepth(5.8);
-      this.falls.push({ L, ts, foam, fx, ty });
+      let x = L.x2 - 30, y = L.y1 + 6, vx = FALL_V.x, vy = FALL_V.y;
+      const pts = [{ x, y }], dt = 1 / 120;
+      for (let k = 0; k < 600; k++) {
+        vy += (vy < 0 ? G : G * FALL_MULT) * dt; vy = Math.min(vy, MAX_FALL); x += vx * dt; y += vy * dt;
+        if (k % 3 === 0) pts.push({ x, y });
+        const hit = this.lakes.find(q => q !== L && x > q.x1 && x < q.x2 && y >= q.y1 + 6);
+        if (hit || y > this.LH) { pts.push({ x, y }); break; }
+      }
+      const g = this.add.graphics().setDepth(5.65).setAlpha(0.85);
+      g.lineStyle(46, 0x2b6fb8).strokePoints(pts); g.lineStyle(38, 0x6fc0f5).strokePoints(pts); g.lineStyle(10, 0xb5e2ff).strokePoints(pts.map(q => ({ x: q.x - 8, y: q.y })));
+      const lens = [0]; for (let k = 1; k < pts.length; k++) lens.push(lens[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
+      const end = pts[pts.length - 1];
+      const foam = this.add.particles(end.x, end.y, 'dust', { x: { min: -26, max: 26 }, speed: { min: 60, max: 170 }, angle: { min: 215, max: 325 }, gravityY: 600, scale: { start: 0.5, end: 0 }, tint: [0xffffff, 0x8fd3ff], lifespan: 520, frequency: reduce ? 400 : 70 }).setDepth(5.8);
+      const streaks = this.add.graphics().setDepth(5.66);
+      const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+      this.falls.push({ L, pts, lens, streaks, foam, box: { x1: Math.min(...xs) - 40, x2: Math.max(...xs) + 40, y1: Math.min(...ys) - 40, y2: Math.max(...ys) + 40 } });
     });
   }
 
-  // swept over the edge of a waterfall: thrown out, then you fall with the water
-  throwOver(L) {
+  // white streaks running down a waterfall's arc
+  drawFall(f) {
+    const g = f.streaks.clear(), total = f.lens[f.lens.length - 1], at = u => {
+      let k = 1; while (k < f.lens.length - 1 && f.lens[k] < u) k++;
+      const a = f.pts[k - 1], b = f.pts[k], t = (u - f.lens[k - 1]) / ((f.lens[k] - f.lens[k - 1]) || 1);
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: -(b.y - a.y), ny: b.x - a.x };
+    };
+    g.lineStyle(4, 0xffffff, 0.85);
+    for (let k = 0; k < total / 34; k++) {
+      const u = (this.t * 0.45 + k * 34) % total, p = at(u), q = at(Math.min(total, u + 16)), n = Math.hypot(p.nx, p.ny) || 1;
+      const off = ((k * 7) % 5 - 2) * 6;
+      g.lineBetween(p.x + p.nx / n * off, p.y + p.ny / n * off, q.x + p.nx / n * off, q.y + p.ny / n * off);
+    }
+  }
+
+  // swept over the edge of a waterfall: flung out along the water's arc
+  flingOver(L) {
     const b = this.box.body;
-    this.wet = false; this.thrownT = 450;
-    b.reset(L.spillX + 30, L.y1 - 26); b.setVelocity(240, -200);
-    this.splash(L.x2 - 10, L.y1, 500);
-    this.frog.setTexture(this.me + 'Open'); this.sq = { x: 0.75, y: 1.3 };
+    this.wet = false; this.thrownT = 800; this.launchT = 200;
+    b.setVelocity(FALL_V.x, FALL_V.y);
+    this.splash(this.box.x, L.y1, 500);
+    this.frog.setTexture(this.me + 'Open'); this.sq = { x: 1.25, y: 0.8 };
     this.time.delayedCall(700, () => { if (this.frog.texture.key === this.me + 'Open') this.frog.setTexture(this.me); });
   }
 
@@ -1868,7 +1901,8 @@ class Play extends Phaser.Scene {
     if (pad && !this.wasGround && !reduce) this.tweens.add({ targets: pad.img, y: pad.y0 + 5, duration: 120, yoyo: true, ease: 'Sine.out' });
     this.pads.forEach(p => { if (!reduce) p.img.setRotation(Math.sin(this.t / 900 + p.ph) * 0.02); });
     if (this.sea) this.sea.wave.tilePositionX += 40 * s;
-    this.falls.forEach(f => { f.ts.tilePositionY -= 480 * s; });
+    const v = this.cameras.main.worldView;
+    this.falls.forEach(f => { if (f.box.x2 > v.x && f.box.x1 < v.right && f.box.y2 > v.y && f.box.y1 < v.bottom) this.drawFall(f); });
     this.fishStep(dt);
     this.crabStep(dt);
     this.shotStep(dt);
@@ -2174,7 +2208,7 @@ class Play extends Phaser.Scene {
     } else this.coyote -= dt;
     this.buffer = jumpHit ? BUFFER : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
-      b.setVelocityY(-V0 * (this.onPad ? 0.42 : 1)); this.buffer = 0; this.coyote = 0; // only a little hop from a lily pad
+      b.setVelocityY(-V0); this.buffer = 0; this.coyote = 0;
       this.sq = { x: 0.75, y: 1.3 };
       this.dust.explode(5, this.box.x, b.bottom);
     }
