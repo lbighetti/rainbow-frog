@@ -40,7 +40,7 @@ header p{margin:0;font-size:14px;opacity:.85}
 #lobby .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #title{position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;background:linear-gradient(#8fd3ff,#d4f0ff 70%,#f4fbff);text-align:center}
 #title.show{display:flex}
-#hero{width:min(100%,470px,calc((100vh - 90px) * 400 / 440));aspect-ratio:400/440}
+#hero{width:min(100%,470px,calc((100vh - 90px) * 400 / 470));aspect-ratio:400/470}
 #hero svg{width:100%;height:100%;overflow:visible}
 #titlePlay{font-size:30px;padding:6px 52px;border-width:4px;box-shadow:0 5px 0 #1f3a24}
 #titlePlay:active{transform:translateY(4px);box-shadow:0 1px 0 #1f3a24}
@@ -434,31 +434,19 @@ const joinParam = new URLSearchParams(location.search).get('join');
 function showTitle() {
   const img = (svg, x, y, w, h, extra = '') => `<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
   const O = '#1f3a24', R = ['#e8434a', '#f6913a', '#fcd440', '#6cc04a', '#3f8fe0', '#8e5fd0'];
-  const pour = (x0, y0, cx, cy, x1, y1, wd) => R.map((c, i) => { const o = (i - 2.5) * wd; return `<path d="M${x0 + o} ${y0} Q${cx + o} ${cy} ${x1 + o * 0.8} ${y1}" fill="none" stroke="${c}" stroke-width="${wd + 0.6}" stroke-linecap="round"/>`; }).join('');
-  const puffs = [[334, 318, 10], [336, 336, 11], [334, 354, 12], [330, 370, 13], [326, 384, 14], [322, 396, 15]]
+  const arc = (x0, y0, cx, cy, x1, y1, wd) => R.map((c, i) => { const o = (i - 2.5) * wd; return `<path d="M${x0} ${y0 + o * 0.5} Q${cx} ${cy + o} ${x1 + o} ${y1}" fill="none" stroke="${c}" stroke-width="${wd + 0.6}" stroke-linecap="round"/>`; }).join('');
+  const puffs = [[318, 318, 9], [310, 334, 10], [304, 350, 11], [300, 366, 12], [298, 382, 13], [298, 398, 14]]
     .map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${R[i]}" opacity="${0.95 - i * 0.09}" stroke="${O}" stroke-width="2.5"/>`).join('');
-  $('hero').innerHTML = `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;overflow:visible">
+  const frog = img(frogSvg(true), 116, 268, 168, 147); /* between the title and Play, a little high */
+  const uni = img(unicornSvg, 280, 204, 146, 125, 'transform="rotate(-52 353 266) translate(706 0) scale(-1 1)"'); // flying up and to the right
+  $('hero').innerHTML = `<svg viewBox="0 0 400 470" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;overflow:visible">
     <defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#e8434a"/><stop offset=".2" stop-color="#f6913a"/><stop offset=".4" stop-color="#fcd440"/><stop offset=".6" stop-color="#6cc04a"/><stop offset=".8" stop-color="#3f8fe0"/><stop offset="1" stop-color="#8e5fd0"/></linearGradient></defs>
-    <!-- far away, below: the cloud on the right -->
-    <g fill="#ffffff" stroke="#bcdcef" stroke-width="3"><ellipse cx="318" cy="400" rx="62" ry="18"/><circle cx="292" cy="388" r="20"/><circle cx="322" cy="376" r="26"/><circle cx="352" cy="390" r="18"/></g>
-    <!-- far away, below: the floating island with its pond, on the left -->
-    <path d="M44 352 L224 352 L208 372 Q168 420 128 432 Q86 418 62 372 Z" fill="#a86f3c" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
-    <path d="M98 392 l-4 14 M150 400 l3 14 M186 384 l5 12" stroke="${O}" stroke-width="3"/>
-    <rect x="38" y="342" width="192" height="15" rx="7.5" fill="#6cc04a" stroke="${O}" stroke-width="3.5"/>
-    <ellipse cx="138" cy="348" rx="44" ry="9" fill="#3f8fe0" stroke="${O}" stroke-width="3"/>
-    <ellipse cx="124" cy="348" rx="10" ry="3.5" fill="#5cc35b"/><circle cx="154" cy="347" r="3.5" fill="#f49ab0"/>
-    <path d="M58 342 v-24 M65 342 v-17 M214 342 v-22" stroke="${O}" stroke-width="3"/><path d="M58 318 v-9 M65 325 v-9 M214 320 v-9" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/>
-    <!-- the unicorn's rainbow fart, falling to the cloud -->
-    ${puffs}
-    <!-- the frog and the unicorn, coming out from behind the title -->
-    ${img(unicornSvg, 256, 186, 150, 128, 'transform="rotate(76 331 250)"')}
-    ${img(frogSvg(true), 14, 84, 180, 158)}
-    <!-- the frog's rainbow, out of its mouth and down into the pond -->
-    ${pour(104, 200, 110, 280, 138, 346, 5)}
-    <!-- the title, in front -->
+    <!-- the title, in front of their bodies -->
     <g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" text-anchor="middle" stroke="${O}" stroke-width="10" stroke-linejoin="round" paint-order="stroke" fill="url(#rbw)">
-      <text x="196" y="112" font-size="92">Rainbow</text><text x="250" y="196" font-size="92">Frog</text>
+      <text x="214" y="150" font-size="88">Rainbow</text><text x="268" y="226" font-size="88">Frog</text>
     </g>
+    <!-- the frog and the unicorn, in front of the letters: their heads pop over the title -->
+    ${frog}
   </svg>`;
   $('title').classList.add('show'); dialogs();
   $('titlePlay').onclick = () => { $('title').classList.remove('show'); pick(null); };
