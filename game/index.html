@@ -38,6 +38,14 @@ header p{margin:0;font-size:14px;opacity:.85}
 #lobby #joinCode{width:4.6ch;font-size:32px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.15em;padding:2px 6px}
 @media(max-width:480px){.code .lbl,#netStatus{display:none}h1{font-size:19px}}
 #lobby .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#title{position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;background:linear-gradient(#8fd3ff,#d4f0ff 70%,#f4fbff);text-align:center}
+#title.show{display:flex}
+#title h1{margin:0;width:min(86vw,420px)}#title h1 svg{width:100%;display:block;overflow:visible}
+#hero{width:min(100%,460px,62vh);aspect-ratio:400/330}
+#hero svg{width:100%;height:100%;overflow:visible}
+#titlePlay{font-size:30px;padding:6px 52px;border-width:4px;box-shadow:0 5px 0 #1f3a24}
+#titlePlay:active{transform:translateY(4px);box-shadow:0 1px 0 #1f3a24}
+@media (orientation:landscape) and (max-height:500px){#title{flex-direction:row;gap:18px}#title h1{width:min(40vw,340px)}#hero{width:auto;height:min(78vh,330px)}}
 #pick{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:rgba(31,58,36,.6);padding:16px}
 #pick.show{display:grid}
 #pick .card{background:#fff;border:4px solid #1f3a24;border-radius:18px;padding:16px 20px;width:min(100%,620px);text-align:center}
@@ -90,6 +98,7 @@ body.flight .pad.l,body.flight #bj{display:none}
 </style>
 </head>
 <body>
+<div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div><h1><svg viewBox="0 0 400 190" role="img" aria-label="Rainbow Frog"><defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#e8434a"/><stop offset=".2" stop-color="#f6913a"/><stop offset=".4" stop-color="#fcd440"/><stop offset=".6" stop-color="#6cc04a"/><stop offset=".8" stop-color="#3f8fe0"/><stop offset="1" stop-color="#8e5fd0"/></linearGradient></defs><g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" text-anchor="middle" stroke="#1f3a24" stroke-width="10" stroke-linejoin="round" paint-order="stroke" fill="url(#rbw)"><text x="200" y="86" font-size="96">Rainbow</text><text x="200" y="176" font-size="96">Frog</text></g></svg></h1><button class="btn" id="titlePlay">Play</button></div><div id="hero"></div></div>
 <div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump 1</button> World 2 <button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div><div class="frogs" id="frogs"></div></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
@@ -309,7 +318,7 @@ addEventListener('orientationchange', () => setTimeout(orient, 50));
 // while typing (keyboard up) never show the turn-upright screen
 addEventListener('focusin', e => { if (e.target.matches('input')) document.body.classList.add('typing'); });
 addEventListener('focusout', e => { if (e.target.matches('input')) document.body.classList.remove('typing'); });
-const dialogs = () => document.body.classList.toggle('dialog', $('pick').classList.contains('show') || $('lobby').classList.contains('show'));
+const dialogs = () => document.body.classList.toggle('dialog', $('title').classList.contains('show') || $('pick').classList.contains('show') || $('lobby').classList.contains('show'));
 const keysOn = on => { dialogs(); if (net.scene) net.scene.input.keyboard.enabled = on && !$('pick').classList.contains('show'); };
 const lobby = (title, text, form) => {
   $('lobbyTitle').textContent = title; $('lobbyText').textContent = text; $('joinForm').hidden = !form;
@@ -423,7 +432,36 @@ $('joinBtn').onclick = () => {
 };
 $('joinForm').onsubmit = e => { e.preventDefault(); join($('joinCode').value); };
 const joinParam = new URLSearchParams(location.search).get('join');
-if (!joinParam && !/debug=end|nopick/.test(location.search)) pick(null);
+// the title screen: the frog barfing a rainbow up close, the home island far below, and the unicorn rocketing off on a rainbow fart
+function showTitle() {
+  const img = (svg, x, y, w, h, extra = '') => `<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
+  const O = '#1f3a24', R = ['#e8434a', '#f6913a', '#fcd440', '#6cc04a', '#3f8fe0', '#8e5fd0'];
+  const arc = (x0, y0, cx, cy, x1, y1, wd) => R.map((c, i) => { const o = (i - 2.5) * wd; return `<path d="M${x0} ${y0 + o * 0.6} Q${cx} ${cy + o} ${x1 + o * 0.5} ${y1}" fill="none" stroke="${c}" stroke-width="${wd + 0.6}" stroke-linecap="round"/>`; }).join('');
+  const puffs = [[368, 150, 11, 0], [380, 176, 13, 1], [380, 204, 15, 2], [372, 232, 17, 3], [358, 258, 19, 4], [342, 282, 21, 5]]
+    .map(([x, y, r, i]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${R[i]}" opacity="${0.95 - i * 0.1}" stroke="${O}" stroke-width="2.5"/>`).join('');
+  $('hero').innerHTML = `<svg viewBox="0 0 400 330" xmlns="http://www.w3.org/2000/svg">
+    <g opacity=".9"><!-- far away and below: a cloud on the right -->
+      <g fill="#ffffff" stroke="#bcdcef" stroke-width="3"><ellipse cx="320" cy="300" rx="56" ry="16"/><circle cx="296" cy="290" r="16"/><circle cx="322" cy="282" r="20"/><circle cx="348" cy="292" r="14"/></g>
+    </g>
+    <g><!-- far away and below: the floating island with its pond -->
+      <path d="M58 262 L222 262 L206 280 Q160 318 128 322 Q92 312 70 280 Z" fill="#a86f3c" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M100 300 l-4 14 M150 306 l3 14 M182 292 l5 12" stroke="${O}" stroke-width="3"/>
+      <rect x="52" y="252" width="176" height="14" rx="7" fill="#6cc04a" stroke="${O}" stroke-width="3.5"/>
+      <ellipse cx="150" cy="258" rx="40" ry="8" fill="#3f8fe0" stroke="${O}" stroke-width="3"/>
+      <ellipse cx="138" cy="258" rx="9" ry="3" fill="#5cc35b"/><circle cx="162" cy="257" r="3" fill="#f49ab0"/>
+      <path d="M100 252 v-22 M106 252 v-16 M206 252 v-20" stroke="${O}" stroke-width="3"/><path d="M100 230 v-8 M106 236 v-8 M206 232 v-8" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <!-- the frog's rainbow, arcing down into the pond -->
+    ${arc(118, 120, 250, 70, 150, 252, 5.5)}
+    <!-- the unicorn's rainbow fart puffs, trailing down to the cloud -->
+    ${puffs}
+    ${img(unicornSvg, 214, 30, 168, 144, 'transform="rotate(20 298 102)"')}
+    ${img(frogSvg(true), 0, 70, 160, 140)}
+  </svg>`;
+  $('title').classList.add('show'); dialogs();
+  $('titlePlay').onclick = () => { $('title').classList.remove('show'); pick(null); };
+}
+if (!joinParam && !/debug=end|nopick/.test(location.search)) showTitle();
 startPeer();
 if (joinParam) join(joinParam);
 
@@ -646,7 +684,7 @@ class Play extends Phaser.Scene {
         for (let j = 0; j < (o.flies || 0); j++) this.fly(x0 + n * (j + 0.5) / o.flies, SEA - 120);
         for (let j = 0; j < (o.spikes || 0); j++) this.addSpiky(x0 + n * (j + 0.62) / o.spikes);
       };
-      const tree = (w, top) => { const sg = island(w, top, 'land'); this.addTreeIsle(sg, SEA + 260); this.addSpiky(sg.x + sg.w * 0.3); this.addSpiky(sg.x + sg.w * 0.7); return sg; }; // swim under it
+      const tree = (w, top) => { const sg = island(w, top, 'land'); this.addTreeIsle(sg, SEA + 110); this.addSpiky(sg.x + sg.w * 0.3); this.addSpiky(sg.x + sg.w * 0.7); return sg; }; // swim under it
       c = land(460, 780, 'start');
       water(420, { flies: 1 });
       c = land(340, 770); this.addCrab(c, 0.5, 110); hint(c.x + 170, c.top - 170, '🌈 button: rainbow shot!');
@@ -656,7 +694,7 @@ class Play extends Phaser.Scene {
       gap(20); high(520, 640, 20, 460, { fall: true });
       water(1860, { pads: 2, fish: 2, bees: 1, flies: 3, spikes: 2 });
       land(440, 770, 'cp');
-      water(560, { fish: 1, flies: 1 }); c = tree(560, 770); hint(c.x - 160, SEA - 230, 'A tree! Swim\nunder it!'); water(560, { flies: 1, bees: 1, spikes: 1 });
+      water(560, { fish: 1, flies: 1 }); tree(560, 770); water(560, { flies: 1, bees: 1, spikes: 1 });
       c = land(320, 750); this.addCrab(c, 0.5, 100);
       land(220, 650); land(220, 550);
       high(500, 470, 50, 410, { fall: true }); // straight down into the sea
@@ -1705,18 +1743,27 @@ class Play extends Phaser.Scene {
     this.lakes = this.lakes || []; this.fishes = this.fishes || [];
     const L = { x1: sg.x + spec.off, x2: sg.x + spec.off + spec.lw, y1: sg.top + 8, y2: sg.top + 8 + (spec.d || 100) };
     const zone = (x1, x2, y1, y2) => { const zz = this.add.zone((x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1); this.ground.add(zz); };
-    zone(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore, and the side of the pool
-    zone(L.x2, sg.x + sg.w, spec.fall ? L.y1 + 70 : sg.top + 5, L.y2 + 10); // right shore (for a waterfall: a lip under the water)
-    zone(L.x1, L.x2, L.y2, L.y2 + 24); // the bottom
-    const w = L.x2 - L.x1, h = L.y2 - L.y1, i = this.lakes.length;
-    const back = this.bake('lakeB' + i, w + 12, h + 16, g => {
-      g.fillStyle(0x1f3a24).fillRoundedRect(0, 0, w + 12, h + 16, 16);
-      g.fillStyle(0x2565a8).fillRoundedRect(6, 0, w, h + 10, 12);
-      g.fillStyle(0x3f8fe0).fillRect(6, 0, w, Math.min(40, h));
-      for (let k = 0; k < w / 50; k++) g.fillStyle(k % 2 ? 0x1d4f86 : 0x6cc04a).fillEllipse(20 + Math.random() * (w - 20), h + 2 - Math.random() * 6, 18 + Math.random() * 14, 8); // pebbles and weed
+    const w = L.x2 - L.x1, h = L.y2 - L.y1, i = this.lakes.length, cx = L.x1 + w / 2;
+    // a round bowl, not a pool: deep in the middle, shallow at the edges
+    const bowl = x => Math.max(22, h * Math.pow(Math.max(0, 1 - Math.pow(Math.abs((x - cx) / (w / 2)), 2.2)), 0.5));
+    L.bowl = bowl;
+    zone(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore
+    zone(L.x2, sg.x + sg.w, spec.fall ? L.y1 + 24 : sg.top + 5, L.y2 + 10); // right shore (for a waterfall: a low lip the water spills over)
+    for (let x = L.x1; x < L.x2; x += 20) { const x2 = Math.min(L.x2, x + 20), d = Math.min(bowl(x), bowl(x2)); zone(x, x2, L.y1 + d, L.y2 + 24); } // the bowl, in slices
+    const pts = [{ x: 0, y: 0 }]; for (let x = 0; x <= w; x += 8) pts.push({ x, y: bowl(L.x1 + x) }); pts.push({ x: w, y: 0 });
+    const back = this.bake('lakeB' + i, w + 16, h + 16, g => {
+      g.translateCanvas(8, 0);
+      g.fillStyle(0x1f3a24).fillPoints(pts.map(q => ({ x: q.x + (q.x < w / 2 ? -5 : q.x > w / 2 ? 5 : 0), y: q.y + (q.y ? 6 : 0) })), true);
+      g.fillStyle(0x2565a8).fillPoints(pts, true);
+      g.fillStyle(0x3f8fe0).fillPoints(pts.map(q => ({ x: q.x, y: Math.min(q.y, Math.min(40, h * 0.3)) })), true); // the lighter water near the top
+      for (let k = 0; k < w / 45; k++) { const x = 20 + Math.random() * (w - 40); g.fillStyle(k % 2 ? 0x1d4f86 : 0x6cc04a).fillEllipse(x, bowl(L.x1 + x) - 4, 16 + Math.random() * 12, 7); } // pebbles and weed on the bottom
     });
-    this.add.image(L.x1 - 6, L.y1 - 4, back).setOrigin(0).setDepth(1.5);
-    this.add.rectangle(L.x1, L.y1 + 3, w, h + 5, 0x8fd3ff, 0.3).setOrigin(0).setDepth(5.6); // in front of the frog: it's under water
+    const soil = this.add.graphics().setDepth(1.4); // earth around the bowl, down to the rock below
+    soil.fillStyle(0x1f3a24).fillRoundedRect(sg.x + 9, sg.top + 4, sg.w - 18, L.y2 - sg.top + 40, 12);
+    soil.fillStyle(0x8a5a32).fillRoundedRect(sg.x + 12, sg.top + 4, sg.w - 24, L.y2 - sg.top + 34, 10);
+    soil.fillStyle(0x7a4f2c); for (let y = sg.top + 40; y < L.y2 + 20; y += 60) soil.fillRect(sg.x + 18, y, sg.w - 36, 12);
+    this.add.image(L.x1 - 8, L.y1 - 4, back).setOrigin(0).setDepth(1.5);
+    this.add.graphics().setDepth(5.6).fillStyle(0x8fd3ff, 0.3).fillPoints(pts.map(q => ({ x: L.x1 + q.x, y: L.y1 + 3 + q.y })), true); // in front of the frog: it's under water
     const surf = this.add.graphics().setDepth(5.7);
     surf.lineStyle(4, 0xffffff, 0.85).beginPath();
     for (let x = 0; x <= w; x += 8) surf[x ? 'lineTo' : 'moveTo'](L.x1 + x, L.y1 + 3 + Math.sin(x / 18) * 2.5);
@@ -1760,7 +1807,7 @@ class Play extends Phaser.Scene {
     this.lastLake = L;
     if (L.fall) { // the current pulls you to the edge and up to the surface, then flings you over
       const d = L.x2 - this.box.x;
-      if (d < 220) { const k = 1 - d / 220; b.setVelocityX(b.velocity.x + k * 1600 * s); vy = toward(vy, -240, k * 2600 * s); }
+      if (d < 320) { const k = 1 - d / 320; b.setVelocityX(b.velocity.x + k * 1600 * s); vy = toward(vy, -260, (0.5 + k) * 2600 * s); } // lifts you up the round side to the spill
       if (d < 70 && depth < 40) { this.flingOver(L); return; }
     }
     if (surface && (jumpHit || (held && vy < 0 && this.kickT <= 0 && !sy))) { this.leap(L, sy < 0 ? -480 : vy); return; } // stick up + jump: the big leap
