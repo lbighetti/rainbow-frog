@@ -45,8 +45,9 @@ header p{margin:0;font-size:14px;opacity:.85}
 #titlePlay{font-size:30px;padding:6px 52px;border-width:4px;box-shadow:0 5px 0 #1f3a24}
 #titlePlay:active{transform:translateY(4px);box-shadow:0 1px 0 #1f3a24}
 @media (orientation:landscape) and (max-height:500px){#title{flex-direction:row;gap:18px}#hero{width:auto;height:calc(100vh - 24px)}}
+#pick{position:fixed;inset:0;z-index:17;display:none;place-items:center;overflow-y:auto;background:#fff;padding:16px} /* a full-screen menu */
 #pick.show{display:grid}
-#pick .card{background:#fff;border:4px solid #1f3a24;border-radius:18px;padding:16px 20px;width:min(100%,620px);text-align:center}
+#pick .card{background:none;border:0;padding:8px 4px;width:min(100%,620px);text-align:center}
 #pick h2{margin:0;font-size:28px;line-height:1.1}
 #pick p{margin:4px 0 0;line-height:1.3}
 .name{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-weight:800}
@@ -59,8 +60,11 @@ header p{margin:0;font-size:14px;opacity:.85}
 .frogBtn:hover:not(:disabled){background:#fcd440}
 .frogBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
 .frogBtn:disabled{opacity:.35;cursor:not-allowed}
+.frogBtn[aria-pressed=true]{background:#fcd440;box-shadow:0 0 0 4px #fcd440}
+#pickGo{display:block;margin:14px auto 0;min-width:140px}#pickGo:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:480px){.frogs{grid-template-columns:repeat(2,1fr)}}
-.stages{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+.stages{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+.world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
 body.nopower #bb{visibility:hidden}
 .stages[hidden]{display:none}
 .stageBtn{font:inherit;font-weight:800;font-size:15px;color:#1f3a24;border:3px solid #1f3a24;border-radius:12px;background:#f3faff;padding:5px 12px;cursor:pointer}
@@ -97,7 +101,7 @@ body.flight .pad.l,body.flight #bj{display:none}
 </head>
 <body>
 <div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div id="hero" role="img" aria-label="Rainbow Frog: the frog barfs a rainbow into a pond, the unicorn rockets up on a rainbow fart"></div><button class="btn" id="titlePlay">Play</button></div>
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump 1</button> World 2 <button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div><div class="frogs" id="frogs"></div></div></div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage"><div class="world" role="group" aria-label="World 1"><span>World 1</span><button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump</button></div><div class="world" role="group" aria-label="World 2"><span>World 2</span><button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
@@ -348,22 +352,32 @@ const pick = (taken, then) => {
   sb.forEach(x => x.onclick = () => { net.stage = x.dataset.s; mark(); });
   mark();
   $('pickText').textContent = taken ? 'Your friend is the ' + COLORS[taken][2].toLowerCase() + ' frog, so pick another one.' : '';
-  const box = $('frogs'); box.textContent = '';
+  const box = $('frogs'); box.textContent = ''; let chosen = null;
   Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
     const b = document.createElement('button'); b.className = 'frogBtn'; b.disabled = c === taken;
     const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly).replace('</svg>', '<!--picker--></svg>')); img.alt = '';
     const label = document.createElement('span'); label.textContent = c === taken ? name + ' (taken)' : name;
     b.append(img, label);
-    b.onclick = () => {
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => { // tapping a frog only selects it; Go starts the game
+      chosen = c; box.querySelectorAll('.frogBtn').forEach(x => x.setAttribute('aria-pressed', x === b)); $('pickGo').disabled = false;
+    };
+    if (c === net.color && c !== taken) { chosen = c; b.setAttribute('aria-pressed', 'true'); }
+    box.append(b);
+  });
+  $('pickGo').disabled = !chosen;
+  $('pickGo').onclick = () => {
+    if (!chosen) return;
+    const c = chosen;
+    {
       net.color = c; net.name = $('pickName').value.trim().slice(0, 12);
       try { localStorage.setItem('frogName', net.name); } catch (e) {}
-      $('pick').classList.remove('show'); b.blur(); dialogs();
+      $('pick').classList.remove('show'); $('pickGo').blur(); dialogs();
       if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
       if (!then && net.scene && net.scene.stageId !== net.stage) goStage(net.stage); // the stage chosen in the menu
       then && then();
-    };
-    box.append(b);
-  });
+    }
+  };
   try { $('pickName').value = localStorage.getItem('frogName') || ''; } catch (e) {}
   $('pick').classList.add('show'); dialogs();
   if (net.scene) net.scene.input.keyboard.enabled = false; // let the name field get every key
@@ -443,7 +457,7 @@ function showTitle() {
     <defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#e8434a"/><stop offset=".2" stop-color="#f6913a"/><stop offset=".4" stop-color="#fcd440"/><stop offset=".6" stop-color="#6cc04a"/><stop offset=".8" stop-color="#3f8fe0"/><stop offset="1" stop-color="#8e5fd0"/></linearGradient></defs>
     <!-- the title, in front of their bodies -->
     <g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" text-anchor="middle" stroke="${O}" stroke-width="10" stroke-linejoin="round" paint-order="stroke" fill="url(#rbw)">
-      <text x="214" y="150" font-size="88">Rainbow</text><text x="268" y="226" font-size="88">Frog</text>
+      <text x="200" y="150" font-size="88">Rainbow</text><text x="254" y="226" font-size="88">Frog</text>
     </g>
     <!-- the frog and the unicorn, in front of the letters: their heads pop over the title -->
     ${frog}
@@ -474,7 +488,7 @@ class Play extends Phaser.Scene {
     const st = STAGES[this.lvl] || STAGES['w1-1'];
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
-    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump 1') };
+    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump') };
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
