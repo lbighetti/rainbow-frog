@@ -88,7 +88,7 @@ body.flight .pad.l,body.flight #bj{display:none}
 </style>
 </head>
 <body>
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump 1</button> World 2 <button class="stageBtn" data-s="w2-1">2-1</button></div><div class="frogs" id="frogs"></div></div></div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage">World 1 <button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump 1</button> World 2 <button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div><div class="frogs" id="frogs"></div></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
@@ -270,7 +270,7 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /^(w?2-1|flight|night)$/.test(stageParam) ? 'w2-1' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
   'w1-1': { name: 'World 1-1', title: 'Rainbow Power', next: 'w1-2', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
@@ -278,8 +278,11 @@ const STAGES = {
   'w1-3': { name: 'World 1-3', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Watch the storm clouds! Space spits a rainbow bridge' },
   'w1-boss': { name: 'World 1 Boss', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
   'w2-1': { name: 'World 2-1', title: 'Night Flight' },
+  'w2-2': { name: 'World 2-2', title: 'Free Fall' },
+  'w2-3': { name: 'World 2-3', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
+  'w2-4': { name: 'World 2-4', title: 'Floating Lakes', next: 'w1-1', power: true, help: 'In the water: hold jump to swim up, let go to sink. Come up fast to leap far!' },
 };
-const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : sc.scene.start('play', { lvl: id }); };
+const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const send = m => { if (net.conn && net.conn.open) net.conn.send(m); };
 const PREFIX = 'rainbowfrog-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L mix-ups
@@ -433,7 +436,7 @@ class Play extends Phaser.Scene {
     const st = STAGES[this.lvl] || STAGES['w1-1'];
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
-    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump 1') };
+    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump 1') };
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -479,6 +482,7 @@ class Play extends Phaser.Scene {
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
     this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: [0xe8434a, 0xfcd440, 0x5cc35b, 0x3f8fe0], lifespan: 380, emitting: false }).setDepth(6);
+    this.drops = this.add.particles(0, 0, 'dust', { speed: { min: 80, max: 240 }, angle: { min: 220, max: 320 }, gravityY: 900, scale: { start: 0.45, end: 0 }, tint: [0x8fd3ff, 0xffffff, 0x3f8fe0], lifespan: 600, emitting: false }).setDepth(5.8);
 
     // state
     this.hopY = 0; // the scene object survives a restart: reset the win hop
@@ -506,6 +510,7 @@ class Play extends Phaser.Scene {
     if (!this.power) { this.hud.setVisible(false); this.icons.forEach(ic => ic.setVisible(false)); }
     this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false);
     this.say(st.name + ': ' + st.title);
+    if (this.house) this.houseIntro();
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
   }
@@ -517,6 +522,7 @@ class Play extends Phaser.Scene {
     this.flyList = []; this.flySpots = [];
     this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
     this.unicorn = null; this.safe = null; this.boss = null; this.drifters = [];
+    this.house = null; this.lakes = null; this.fishes = []; this.wet = false; this.meadow = null; this.nextLake = null;
     const coop = !!net.conn;
     let x = 0;
     const gap = n => { x += n; };
@@ -538,6 +544,7 @@ class Play extends Phaser.Scene {
     };
     const bubble = (bx, by) => { this.addBubble(bx, by); if (coop) this.addBubble(bx + 60, by); }; // one per frog
     const storm = (sg, f, phase = 0) => this.addStorm(sg.x + sg.w * f, sg.top, phase);
+    const lake = (w, top, off, lw, fish) => { this.nextLake = { off, lw, d: 100, fish }; const sg = plat(w, top, 'lake'); this.nextLake = null; return sg; }; // an island with a lake in it
 
     let c;
     if (this.lvl === 'w1-boss') { // one screen: an island floor and a higher cloud at each end
@@ -594,6 +601,40 @@ class Play extends Phaser.Scene {
       gap(110); c = cloud(320, 380); bee(c, 0.5, 80);
       over(280, 260); c = cloud(360, 390); storm(c, 0.5, 0.3);
       gap(140); island(680, 370, 'home');
+    } else if (this.lvl === 'w2-3') { // the house chase: run right, it eats everything behind it
+      c = island(960, 420, 'meadow'); this.addHouse(c);
+      gap(130); cloud(300, 410);
+      over(230, 300); c = cloud(360, 400); bee(c, 0.6, 80);
+      gap(140); cloud(260, 380);
+      gap(120); hmover(300, 160, 400, 4);
+      gap(120); c = cloud(340, 400); fly(c.x + 170, c.top - 90);
+      over(260, 270); cloud(300, 390);
+      gap(140); island(560, 400, 'cp');
+      gap(120); c = cloud(360, 410); bee(c, 0.3, 60); bee(c, 0.75, 60);
+      gap(130); vmover(170, 460, 300, 3.5);
+      gap(110); cloud(320, 360);
+      over(260, 260); c = cloud(380, 400); storm(c, 0.5);
+      gap(140); island(560, 390, 'cp');
+      gap(120); c = cloud(340, 400); bee(c, 0.5, 100);
+      over(250, 270); cloud(320, 380);
+      gap(120); hmover(300, 160, 390, 3.6, 0.3);
+      gap(120); c = cloud(380, 400); fly(c.x + 190, c.top - 90);
+      this.houseStop = x; // the end of the clouds: the house can't follow you over the last gap
+      over(250, 280); island(720, 380, 'home');
+    } else if (this.lvl === 'w2-4') { // floating lakes: swim (hold jump to rise, let go to sink) and leap out to the next island
+      island(520, 420, 'start');
+      gap(120); c = lake(700, 420, 150, 470); hint(c.x + 380, c.top - 150, 'Swim up fast, leap far! ⬆');
+      gap(170); lake(640, 400, 100, 470);
+      fly(x + 95, 260); gap(180); lake(620, 390, 110, 440, true);
+      gap(140); island(520, 400, 'cp');
+      gap(170); lake(660, 410, 120, 470, true);
+      fly(x + 95, 250); gap(190); lake(600, 380, 100, 430);
+      gap(120); cloud(240, 360);
+      over(240, 270); lake(680, 400, 140, 470, true);
+      gap(140); island(520, 390, 'cp');
+      gap(180); lake(620, 400, 110, 440, true);
+      fly(x + 100, 240); gap(200); lake(640, 380, 130, 440);
+      gap(190); island(680, 370, 'home');
     } else { // World 1-1: no powers until the unicorn halfway; ends with a cloud going up and down
       island(620, 420, 'start');
       gap(110); cloud(300, 410);
@@ -658,7 +699,13 @@ class Play extends Phaser.Scene {
       const cx = sg.x + w - 140;
       this.pond(cx, sg.top + 14, 'Checkpoint', 0.55);
       this.cps.push({ z: this.add.zone(cx, sg.top - 30, 150, 90), spawn: { x: cx - 130, y: sg.top - 60 }, got: false });
-    } else if (sg.kind === 'home') {
+    } else if (sg.kind === 'meadow') { // World 2-3: the house's meadow, with a pond
+      this.meadowPond = { x: sg.x + 570, y: sg.top + 14 };
+      this.pond(this.meadowPond.x, this.meadowPond.y, 'Pond');
+      this.startPt = { x: sg.x + 365, y: sg.top - 60 };
+      this.meadow = sg;
+    } else if (sg.kind === 'lake') this.addLake(sg, z, this.nextLake);
+    else if (sg.kind === 'home') {
       const px = sg.x + w - 190, py = sg.top + 14;
       this.pondAt = { x: px, y: py };
       this.pond(px, py);
@@ -1489,6 +1536,203 @@ class Play extends Phaser.Scene {
 
   tryWin() { if (this.home && (!this.friend || this.friendHome)) this.win(); }
 
+  // ---------- World 2-3: the house wakes up and chases you ----------
+  houseTextures() {
+    if (this.textures.exists('houseAwake')) return;
+    const O = 0x1f3a24;
+    const draw = awake => g => {
+      g.fillStyle(O).fillRect(196, 36, 42, 74); g.fillStyle(0xa86f3c).fillRect(201, 41, 32, 66); // chimney
+      g.fillStyle(O).fillRoundedRect(26, 112, 248, 214, 14); g.fillStyle(0xf6e0b0).fillRoundedRect(32, 118, 236, 202, 10); // walls
+      g.fillStyle(O).fillTriangle(2, 142, 150, 12, 298, 142); g.fillStyle(0xd9534f).fillTriangle(18, 134, 150, 24, 282, 134); // roof
+      g.lineStyle(3, 0xb23c39); for (let k = 1; k < 4; k++) { const y = 134 - k * 26, half = (y - 24) / 110 * 132; g.lineBetween(150 - half, y, 150 + half, y); }
+      [[96, 182], [204, 182]].forEach(([cx, cy], i) => { // windows: sleepy closed eyes, or big angry ones
+        g.fillStyle(O).fillRoundedRect(cx - 35, cy - 31, 70, 62, 10);
+        if (awake) {
+          g.fillStyle(0xfff6d6).fillRoundedRect(cx - 29, cy - 25, 58, 50, 8);
+          g.fillStyle(O).fillCircle(cx + 7, cy + 5, 14); g.fillStyle(0xffffff).fillCircle(cx + 3, cy, 4.5);
+          g.lineStyle(10, O); if (i) g.lineBetween(cx - 30, cy - 34, cx + 36, cy - 50); else g.lineBetween(cx - 36, cy - 50, cx + 30, cy - 34);
+        } else {
+          g.fillStyle(0x8fd3ff).fillRoundedRect(cx - 29, cy - 25, 58, 50, 8);
+          g.fillStyle(0xd9534f).fillRect(cx - 29, cy - 25, 58, 22); // blinds half down, like heavy eyelids
+          g.lineStyle(4, O).beginPath(); g.arc(cx, cy, 15, 0.3, Math.PI - 0.3); g.strokePath();
+        }
+      });
+      if (awake) { // the door is a mouth now
+        g.fillStyle(O).fillRoundedRect(100, 234, 100, 90, 18); g.fillStyle(0x4a1420).fillRoundedRect(106, 240, 88, 80, 14);
+        g.fillStyle(0xf27a8f).fillEllipse(150, 306, 60, 22);
+        g.fillStyle(0xffffff); for (let k = 0; k < 4; k++) { g.fillTriangle(108 + k * 21, 240, 128 + k * 21, 240, 118 + k * 21, 262); g.fillTriangle(108 + k * 21, 320, 128 + k * 21, 320, 118 + k * 21, 300); }
+      } else {
+        g.fillStyle(O).fillRoundedRect(116, 240, 68, 84, 10); g.fillStyle(0xa86f3c).fillRoundedRect(121, 245, 58, 76, 8);
+        g.fillStyle(0xfcd440).fillCircle(168, 286, 5);
+      }
+      g.fillStyle(0x6cc04a).fillRoundedRect(56, 222, 26, 12, 5).fillRoundedRect(218, 222, 26, 12, 5); // little bushes
+    };
+    this.bake('houseSleep', 300, 330, draw(false));
+    this.bake('houseAwake', 300, 330, draw(true));
+    this.bake('houseLeg', 50, 74, g => { g.fillStyle(O).fillRoundedRect(10, 0, 30, 60, 10).fillEllipse(25, 62, 50, 22); g.fillStyle(0xa86f3c).fillRoundedRect(15, 0, 20, 54, 7); g.fillStyle(0x8a5a32).fillEllipse(25, 60, 40, 13); });
+    this.bake('voidEdge', 70, 1500, g => { g.fillStyle(0x241a4f); for (let y = 0; y < 1500; y += 38) g.fillCircle(24 + (y % 76 ? 6 : 0), y, 26); g.fillRect(0, 0, 24, 1500); });
+  }
+
+  addHouse(sg) {
+    this.houseTextures();
+    const x = sg.x + 170, y = sg.top + 8;
+    const legs = [this.add.image(x - 62, y - 14, 'houseLeg').setOrigin(0.5, 0).setDepth(6.3).setVisible(false), this.add.image(x + 62, y - 14, 'houseLeg').setOrigin(0.5, 0).setDepth(6.3).setVisible(false)];
+    const img = this.add.image(x, y, 'houseSleep').setOrigin(0.5, 1).setDepth(6.5);
+    // behind it, everything it has eaten is gone: a dark void with a bitten edge
+    const voidR = this.add.rectangle(x - 150, -400, 8000, 1600, 0x241a4f).setOrigin(1, 0).setDepth(6.4).setVisible(false);
+    const edge = this.add.image(x - 152, -400, 'voidEdge').setOrigin(0, 0).setDepth(6.4).setVisible(false);
+    this.crumbs = this.add.particles(0, 0, 'dust', { speed: { min: 40, max: 160 }, angle: { min: 180, max: 260 }, scale: { start: 0.6, end: 0 }, gravityY: 500, lifespan: 700, tint: [0x6cc04a, 0xa86f3c, 0xe6f3fc, 0x8a5a32], emitting: false }).setDepth(6.6);
+    this.house = { img, legs, voidR, edge, x, y, y0: y, on: false, falling: false, t: 0, shake: 0 };
+  }
+
+  houseIntro() {
+    const sg = this.meadow, H0 = this.house, b = this.box.body;
+    this.cut = true;
+    // unicorns grazing by the pond, breathing slowly
+    this.uniPals = [this.rideUni(sg.x + 810, sg.top + 6), this.rideUni(sg.x + 890, sg.top + 6)];
+    this.uniPals[1].ctn.setScale(-1, 1);
+    this.uniPals.forEach((u, k) => { u.ctn.setDepth(4); if (!reduce) this.tweens.add({ targets: u.body, scaleY: 0.47, duration: 900 + k * 170, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); });
+    this.time.delayedCall(500, () => { // happy to be on the ground
+      this.frog.setTexture(this.me + 'Happy');
+      if (!reduce) this.tweens.add({ targets: this, hopY: 20, duration: 180, ease: 'Quad.out', yoyo: true, repeat: 1 });
+    });
+    this.time.delayedCall(1300, () => { this.frog.setTexture(this.me); this.facing = 1; this.tongue({ x: this.meadowPond.x - 130, y: this.meadowPond.y + 8 }, 3); });
+    this.time.delayedCall(3200, () => { // the house wakes up
+      H0.img.setTexture('houseAwake'); H0.legs.forEach(l => l.setVisible(true));
+      H0.img.y = H0.y - 60; // stands up on its legs
+      this.tweens.add({ targets: H0, shake: 1, duration: 70, yoyo: true, repeat: 7, onComplete: () => { H0.shake = 0; } });
+      this.cameras.main.shake(600, 0.012); this.dust.explode(20, H0.x, H0.y);
+      this.time.delayedCall(250, () => { this.frog.setTexture(this.me + 'Open'); this.sq = { x: 0.7, y: 1.35 }; b.setVelocityY(-520); this.facing = -1; });
+      this.time.delayedCall(550, () => this.uniPals.forEach((u, k) => this.time.delayedCall(k * 200, () => this.uniLeave(u))));
+    });
+    this.time.delayedCall(4700, () => { this.facing = 1; this.frog.setTexture(this.me); this.say('Run!'); this.cut = false; H0.on = true; H0.voidR.setVisible(true); H0.edge.setVisible(true); });
+  }
+
+  // a frog drinks: the tongue flicks out to the water and back, n times
+  tongue(tip, n) {
+    const g = this.add.graphics().setDepth(5.5);
+    const flick = () => {
+      const f = this.frog, k = { v: 0 };
+      this.tweens.add({ targets: k, v: 1, duration: reduce ? 0 : 70, yoyo: true, ease: 'Quad.out',
+        onUpdate: () => {
+          const mx = f.x + this.facing * f.displayWidth * 0.2, my = f.y - f.displayHeight * 0.36;
+          const x = mx + (tip.x - mx) * k.v, y = my + (tip.y - my) * k.v;
+          g.clear().lineStyle(7, 0x3b1f0e).lineBetween(mx, my, x, y).lineStyle(4, 0xf2708a).lineBetween(mx, my, x, y);
+          g.fillStyle(0x3b1f0e).fillCircle(x, y, 5.5).fillStyle(0xf2708a).fillCircle(x, y, 4);
+        },
+        onYoyo: () => { const r = this.add.ellipse(tip.x, tip.y, 10, 4).setStrokeStyle(2, 0xffffff, 0.9).setDepth(4.9);
+          this.tweens.add({ targets: r, scaleX: 4, scaleY: 3, alpha: 0, duration: 600, onComplete: () => r.destroy() }); },
+        onComplete: () => g.clear() });
+    };
+    this.time.addEvent({ delay: 420, repeat: n - 1, callback: flick });
+    this.time.delayedCall(420 * n + 400, () => g.destroy());
+  }
+
+  houseStep(dt) {
+    const H0 = this.house, s = dt / 1000;
+    H0.t += dt;
+    if (H0.on && !H0.falling) {
+      H0.x += Math.min(160, 40 + H0.t / 1000 * 40) * s; // starts slow, speeds up
+      if (H0.x > this.houseStop - 40) { // out of ground: it topples into the gap
+        H0.falling = true; this.cameras.main.shake(400, 0.01);
+        this.tweens.add({ targets: H0, y: H0.y + 900, duration: reduce ? 0 : 1500, ease: 'Quad.in' });
+        this.tweens.add({ targets: [H0.img, ...H0.legs], angle: 40, duration: reduce ? 0 : 1500 });
+      }
+      if (Math.random() < 0.4) this.crumbs.emitParticleAt(H0.x - 140, H0.y - Math.random() * 300, 1);
+    }
+    const walking = H0.on && !H0.falling, ph = H0.t / 170;
+    const bob = walking && !reduce ? -Math.abs(Math.sin(ph)) * 10 : 0, wob = H0.shake * 8;
+    const stand = H0.img.texture.key === 'houseAwake' ? 60 : 0;
+    H0.img.setPosition(H0.x + wob, H0.y - stand + bob).setRotation(walking && !reduce ? Math.sin(ph) * 0.03 : H0.img.rotation);
+    H0.legs.forEach((l, i) => l.setPosition(H0.x + (i ? 62 : -62) + wob, H0.y - stand + bob - 14).setRotation(walking && !reduce && !H0.falling ? Math.sin(ph + i * Math.PI) * 0.35 : l.rotation));
+    H0.voidR.x = H0.x - 140; H0.edge.x = H0.x - 142;
+    // caught by the mouth: lose a heart and get bumped forward; it backs off a little
+    if (walking && !this.done && this.box.x < H0.x + 125) {
+      if (this.inv <= 0) this.hurt(H0.x);
+      if (this.box.x < H0.x + 125) H0.x = this.box.x - 420;
+    }
+  }
+
+  // ---------- World 2-4: floating islands with lakes in them; swim, then leap out ----------
+  addLake(sg, z, spec) {
+    if (!this.textures.exists('fish')) this.bake('fish', 80, 60, g => { // a grumpy puffer fish, facing right
+      const O = 0x1f3a24;
+      g.fillStyle(O).fillTriangle(2, 12, 2, 48, 28, 30); g.fillStyle(0xf6913a).fillTriangle(7, 19, 7, 41, 23, 30);
+      for (let a = 0; a < 12; a++) { const an = a / 12 * Math.PI * 2; g.fillStyle(O).fillCircle(50 + Math.cos(an) * 24, 30 + Math.sin(an) * 22, 4); }
+      g.fillStyle(O).fillCircle(50, 30, 23); g.fillStyle(0xfcd440).fillCircle(50, 30, 19); g.fillStyle(0xfff1b0).fillEllipse(50, 39, 26, 11);
+      g.fillStyle(O).fillCircle(60, 25, 5); g.fillStyle(0xffffff).fillCircle(61, 23, 1.8);
+      g.lineStyle(3, O).lineBetween(52, 15, 65, 20);
+    });
+    this.ground.remove(z, true, true);
+    this.lakes = this.lakes || []; this.fishes = this.fishes || [];
+    const L = { x1: sg.x + spec.off, x2: sg.x + spec.off + spec.lw, y1: sg.top + 8, y2: sg.top + 8 + (spec.d || 100) };
+    const zone = (x1, x2, y1, y2) => { const zz = this.add.zone((x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1); this.ground.add(zz); };
+    zone(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore, and the side of the pool
+    zone(L.x2, sg.x + sg.w, sg.top + 5, L.y2 + 10); // right shore
+    zone(L.x1, L.x2, L.y2, L.y2 + 24); // the bottom
+    const w = L.x2 - L.x1, h = L.y2 - L.y1, i = this.lakes.length;
+    const back = this.bake('lakeB' + i, w + 12, h + 16, g => {
+      g.fillStyle(0x1f3a24).fillRoundedRect(0, 0, w + 12, h + 16, 16);
+      g.fillStyle(0x2565a8).fillRoundedRect(6, 0, w, h + 10, 12);
+      g.fillStyle(0x3f8fe0).fillRect(6, 0, w, Math.min(40, h));
+      for (let k = 0; k < w / 50; k++) g.fillStyle(k % 2 ? 0x1d4f86 : 0x6cc04a).fillEllipse(20 + Math.random() * (w - 20), h + 2 - Math.random() * 6, 18 + Math.random() * 14, 8); // pebbles and weed
+    });
+    this.add.image(L.x1 - 6, L.y1 - 4, back).setOrigin(0).setDepth(1.5);
+    this.add.rectangle(L.x1, L.y1 + 3, w, h + 5, 0x8fd3ff, 0.3).setOrigin(0).setDepth(5.6); // in front of the frog: it's under water
+    const surf = this.add.graphics().setDepth(5.7);
+    surf.lineStyle(4, 0xffffff, 0.85).beginPath();
+    for (let x = 0; x <= w; x += 8) surf[x ? 'lineTo' : 'moveTo'](L.x1 + x, L.y1 + 3 + Math.sin(x / 18) * 2.5);
+    surf.strokePath();
+    if (!reduce) this.tweens.add({ targets: surf, y: 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (spec.fish) {
+      const img = this.add.image(L.x1 + w / 2, L.y1 + h / 2, 'fish').setDepth(5.2);
+      this.fishes.push({ L, img, x: L.x1 + w / 2, dir: 1, ph: Math.random() * 6 });
+    }
+    this.lakes.push(L);
+  }
+
+  splash(x, y, power) {
+    const n = Math.round(Phaser.Math.Clamp(power / 60, 4, 14));
+    this.drops.explode(n, x, y);
+    const r = this.add.ellipse(x, y + 3, 24, 6).setStrokeStyle(3, 0xffffff, 0.9).setDepth(5.8);
+    this.tweens.add({ targets: r, scaleX: 3.5, scaleY: 2, alpha: 0, duration: 500, onComplete: () => r.destroy() });
+  }
+
+  // in the water: hold jump to swim up, let go to sink; come up through the surface to leap out (faster = higher)
+  swim(L, dir, held, jumpHit, s) {
+    const b = this.box.body, depth = this.box.y - L.y1;
+    if (!this.wet) { this.wet = true; this.splash(this.box.x, L.y1, Math.abs(b.velocity.y)); b.setVelocityY(Math.min(b.velocity.y * 0.45, 240)); }
+    b.setGravityY(0);
+    b.setVelocityX(toward(b.velocity.x, dir * 240, (dir ? 1300 : 800) * s));
+    let vy = b.velocity.y;
+    if (held) vy = toward(vy, -480, 1800 * s);
+    else vy = toward(vy, 130, 650 * s);
+    this.lastLake = L;
+    if (depth < 12 && (jumpHit || (held && vy < 0))) { this.leap(L, vy); return; }
+    b.setVelocityY(vy);
+    this.coyote = 0; this.wasGround = false; this.airVy = 0;
+  }
+
+  // out of the water and up: the faster you came up, the higher and further you go
+  leap(L, vy) {
+    const b = this.box.body, k = Phaser.Math.Clamp(-vy / 480, 0, 1);
+    b.setVelocityY(-V0 * (1.15 + 0.45 * k)); this.launchT = 300; this.wet = false;
+    if (this.facing && Math.abs(b.velocity.x) > 60) b.setVelocityX(Math.sign(b.velocity.x) * RUN);
+    this.splash(this.box.x, L.y1, 300 + 500 * k); this.sq = { x: 0.7, y: 1.35 };
+    if (k > 0.8) this.sparks.explode(8, this.box.x, L.y1);
+  }
+
+  fishStep(dt) {
+    const s = dt / 1000;
+    this.fishes.forEach(f => {
+      const L = f.L;
+      f.x += f.dir * 70 * s;
+      if (f.x > L.x2 - 34) f.dir = -1; else if (f.x < L.x1 + 34) f.dir = 1;
+      f.img.setPosition(f.x, L.y1 + (L.y2 - L.y1) * 0.55 + Math.sin(this.t / 400 + f.ph) * 14).setFlipX(f.dir < 0);
+      if (this.inv <= 0 && Math.abs(this.box.x - f.x) < 36 && Math.abs(this.box.y - f.img.y) < 28) this.hurt(f.x);
+    });
+  }
+
   // HUD: big label with little rainbow icons (rainbows left, or rocket charge), hearts top right
   makeHud(label, n) {
     this.hud = this.add.text(16, 10, label, { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8 }).setScrollFactor(0).setDepth(10);
@@ -1667,8 +1911,16 @@ class Play extends Phaser.Scene {
     const onGround = b.blocked.down || b.touching.down;
     this.inv = Math.max(0, this.inv - dt);
     if (this.movers) this.world(dt, onGround);
+    if (this.house) this.houseStep(dt);
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
+    if (this.lakes) { // swimming
+      this.fishStep(dt);
+      const L = this.lakes.find(q => this.box.x > q.x1 && this.box.x < q.x2 && b.bottom > q.y1 + 6 && this.box.y < q.y2 + 10);
+      if (L) { this.swim(L, dir, held, jumpHit, s); if (barfHit) this.spit(); return; }
+      if (this.wet && held && b.velocity.y < 0 && this.lastLake && this.box.y < this.lastLake.y1 + 12) this.leap(this.lastLake, b.velocity.y);
+      this.wet = false;
+    }
 
     // horizontal: accelerate, brake and turn at different rates, less grip in the air
     const vx = b.velocity.x;
@@ -1730,7 +1982,7 @@ class Play extends Phaser.Scene {
     else if (!reduce) { const br = Math.sin(this.t / 110) * 0.025; sx *= 1 - br * 0.5; sy *= 1 + br; }
     this.lean += ((b.velocity.x / RUN) * 0.12 - this.lean) * ease;
     const dp = this.drawAt ? this.drawAt() : { x: this.box.x, y: b.bottom };
-    f.setPosition(dp.x, dp.y + 2 - bob - (this.hopY || 0) + (this.sipY || 0)).setScale(SCALE * sx, SCALE * sy).setRotation(this.downed ? -1.55 * this.facing : this.lean + (this.drinkR || 0) * 0.45 * this.facing).setFlipX(this.facing < 0);
+    f.setPosition(dp.x, dp.y + 2 - bob - (this.hopY || 0) + (this.sipY || 0)).setScale(SCALE * sx, SCALE * sy).setRotation(this.downed ? -1.55 * this.facing : this.lean + (this.drinkR || 0) * 0.45 * this.facing + (this.spin || 0)).setFlipX(this.facing < 0);
     f.setAlpha(this.inv > 0 && !this.done ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1); // hurt: blink for a moment
     if (this.shieldImg) this.shieldImg.setVisible(!!this.shield).setPosition(f.x, f.y - 28).setRotation(this.t / 900).setScale(0.76 + (reduce ? 0 : Math.sin(this.t / 200) * 0.02));
     const cam = this.cameras.main;
@@ -1776,7 +2028,7 @@ class Play extends Phaser.Scene {
 const CW = 540, CH = 960; // stage 2 is played upright
 const TOP = 9000, G2 = 1700, BOUNCE = 820, RUN2 = 360, ACC2 = 2600, DEC2 = 1500, ROCKET_MS = 1400, ROCKET_V = 850;
 class Climb extends Play {
-  constructor() { super('climb'); }
+  constructor(key = 'climb') { super(key); }
   init() { seed = 11; }
   create() {
     const P = this.physics;
@@ -2176,7 +2428,7 @@ class Flight extends Play {
     stick.rest();
     document.querySelector('header p').textContent = 'Night Flight: stick or WASD to fly, 🌈 or Space to shoot rainbows';
     this.stageId = 'w2-1'; this.lvl = 'w2-1'; this.power = true; document.body.classList.remove('nopower');
-    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'w2-1', prompt: 'Tap or press Space to fly again' };
+    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'w2-2', prompt: 'Tap for World 2-2: Free Fall' };
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
     this.runId = (this.runId || 0) + 1;
@@ -2541,7 +2793,7 @@ class Flight extends Play {
     };
     this.updateWin();
     this.time.delayedCall(600, () => {
-      const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'restart' }); this.scene.restart(); };
+      const again = () => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); };
       this.input.once('pointerdown', again);
       this.keys.SPACE.once('down', again);
       document.querySelectorAll('.pad button').forEach(b => b.addEventListener('pointerdown', again, { once: true }));
@@ -2737,6 +2989,264 @@ class Flight extends Play {
   }
 }
 
+// ---------- World 2-2: Free Fall. From the sky island down to the ground: clouds catch you, the 🌈 fart-dive goes straight through them ----------
+const DEPTH = 7000, FALL_MAX = 470, DIVE_V = 980, DIVE_MS = 750, HOP = 380;
+class Fall extends Climb {
+  constructor() { super('fall'); }
+  init() { seed = 31; }
+  create() {
+    const P = this.physics;
+    net.scene = this;
+    if (location.search.includes('debug')) window.scene = this;
+    $('game').classList.add('climb'); document.body.classList.add('upright'); dialogs();
+    if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
+    this.cameras.main.setSize(CW, CH);
+    document.querySelector('header p').textContent = 'Free Fall: A/D or arrows to steer, Space for a rainbow dive through the clouds';
+    this.stageInfo = { win: ['Down on the ground!', 'Both frogs down!'], next: 'w2-3', prompt: 'Tap for World 2-3: Run!' };
+    this.stageId = 'w2-2'; this.lvl = 'w2-2'; this.power = true; document.body.classList.remove('nopower');
+    this.setColor(true);
+    this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
+    this.runId = (this.runId || 0) + 1;
+    this.makeTextures(); this.climbTextures(); this.houseTextures();
+
+    // from the night down into the morning: the dark sky and the stars fade as you fall
+    this.night = this.add.rectangle(CW / 2, CH / 2, CW, CH, 0x241a4f).setScrollFactor(0).setDepth(-2).setAlpha(0.75);
+    if (!this.textures.exists('fallStars')) this.bake('fallStars', CW, CH, g => { for (let i = 0; i < 50; i++) g.fillStyle(0xffffff, i % 3 ? 0.9 : 0.6).fillCircle(Math.random() * CW, Math.random() * CH, 1 + Math.random() * 1.6); });
+    this.stars = this.add.image(0, 0, 'fallStars').setOrigin(0).setScrollFactor(0).setDepth(-1);
+
+    // clouds going down: rows of one or two clouds with a way through; later ones slide; flies, bees and storm clouds in between
+    this.ground = P.add.staticGroup(); this.plats = []; this.storms = []; this.fbees = [];
+    this.flies = P.add.group({ allowGravity: false, immovable: true }); this.flyList = []; this.flySpots = [];
+    const plat = (x, top, w, opts = {}) => {
+      w = Math.round(w / 10) * 10;
+      const img = this.add.image(x, top - 14, this.miniCloud(w)).setOrigin(0.5, 0).setDepth(1);
+      const z = this.add.zone(x, top + 8, w - 12, 16); this.ground.add(z);
+      Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); // one-way: only from above
+      const p = { x, top, w, img, z, goal: false, amp: opts.amp || 0, speed: opts.speed || 0, phase: opts.phase || 0 };
+      z.plat = p; this.plats.push(p); return p;
+    };
+    plat(CW / 2, 300, 380);
+    this.pond(CW / 2 + 80, 308, 'Start', 0.55);
+    this.cps = []; let nextCp = 1, y = 300, i = 0;
+    while (y < DEPTH - 420) {
+      const k = y / DEPTH;
+      y += Math.round(rnd(165, 215));
+      if (nextCp <= 2 && k >= nextCp / 3) { // checkpoints: a wide cloud with a small pond, at 1/3 and 2/3 of the way down
+        nextCp++;
+        const p = plat(CW / 2, y, 280);
+        this.cps.push({ p, got: false, parts: this.pond(CW / 2 + 40, y + 8, 'Checkpoint', 0.55) });
+        i++; continue;
+      }
+      if (k > 0.25 && rnd(0, 1) < 0.55) { // two clouds with a gap between them
+        const gx = rnd(160, CW - 160), gw = rnd(130, 170);
+        const wl = Math.min(gx - gw / 2 - 10, 230), wr = Math.min(CW - gx - gw / 2 - 10, 230);
+        if (wl > 80) plat(gx - gw / 2 - wl / 2, y, wl);
+        if (wr > 80) plat(gx + gw / 2 + wr / 2, y, wr);
+      } else {
+        const w = rnd(170, 250 + k * 60), x = rnd(w / 2, CW - w / 2);
+        const moving = k > 0.4 && rnd(0, 1) < 0.35;
+        plat(x, y, w, moving ? { amp: Math.min(x - w / 2, CW - x - w / 2, rnd(50, 110)), speed: rnd(0.7, 1.4), phase: rnd(0, 6.28) } : {});
+      }
+      if (i % 3 === 1) {
+        const fx = Math.round(rnd(50, CW - 50)), fy = y + 85;
+        this.fly(fx, fy);
+        if (this.coop) this.fly(fx < CW / 2 ? fx + 70 : fx - 70, fy + 10, undefined, false, true);
+      }
+      if (k > 0.15 && i % 5 === 2) this.storm(Math.round(rnd(80, CW - 80)), y + 70);
+      else if (k > 0.2 && i % 4 === 3) this.fallBee(y + 95, rnd(120, 200), rnd(0.8, 1.4), rnd(0, 6.28));
+      i++;
+    }
+
+    // the ground: a meadow with the house (asleep, for now) and its pond
+    const meadow = this.bake('meadow', CW + 40, 380, g => {
+      g.fillStyle(0xa86f3c).fillRect(0, 30, CW + 40, 350);
+      for (let k = 0; k < 40; k++) g.fillStyle(k % 3 ? 0x8a5a32 : 0xc58a4f).fillEllipse(Math.random() * (CW + 40), 70 + Math.random() * 300, 18 + Math.random() * 20, 7 + Math.random() * 5);
+      g.fillStyle(0x1f3a24).fillRect(0, 0, CW + 40, 34); for (let xx = 4; xx < CW + 40; xx += 22) g.fillCircle(xx, 32, 10);
+      g.fillStyle(0x6cc04a).fillRect(0, 4, CW + 40, 24); for (let xx = 4; xx < CW + 40; xx += 22) g.fillCircle(xx, 28, 7);
+      g.fillStyle(0x8fd968).fillRect(0, 6, CW + 40, 6);
+    });
+    this.add.image(-20, DEPTH - 1, meadow).setOrigin(0).setDepth(1);
+    this.add.image(120, DEPTH + 12, 'houseSleep').setOrigin(0.5, 1).setScale(0.62).setDepth(1.5);
+    this.pondAt = { x: CW - 150, y: DEPTH + 14 };
+    this.pond(this.pondAt.x, this.pondAt.y, 'Pond');
+    const gz = this.add.zone(CW / 2, DEPTH + 30, CW + 600, 50); this.ground.add(gz);
+    const goal = { x: CW / 2, top: DEPTH, w: CW, img: { visible: true, setVisible() {} }, z: gz, goal: true, amp: 0 };
+    gz.plat = goal; this.plats.push(goal);
+    this.goal = { x: CW / 2, y: DEPTH }; this.goalTop = DEPTH;
+
+    // player
+    const sp = { x: CW / 2 - 90, y: 250 };
+    this.box = this.add.rectangle(sp.x, sp.y, 44, 34).setVisible(false);
+    P.add.existing(this.box);
+    const b = this.box.body;
+    b.setMaxVelocity(RUN2 + 60, DIVE_V + 60);
+    this.frog = this.add.image(sp.x, sp.y, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
+    P.add.collider(this.box, this.ground, (box, z) => this.land(z.plat), (box, z) => z.plat.goal || (this.diveT <= 0 && this.box.body.velocity.y >= 0));
+    P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
+    P.world.setBounds(-200, -600, CW + 400, DEPTH + 1600);
+    P.world.setBoundsCollision(false, false, false, false);
+    const cam = this.cameras.main;
+    cam.setBounds(0, -400, CW, DEPTH + 800); cam.scrollY = sp.y - CH * 0.32;
+
+    this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
+    this.sparks = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 160 }, scale: { start: 0.4, end: 0 }, tint: RAINBOW, lifespan: 380, emitting: false }).setDepth(6);
+    // the rainbow dive: gas puffs blasting up out of the frog's bottom while it shoots down head first
+    this.fart = this.add.particles(0, 0, 'gas', { speed: { min: 70, max: 190 }, angle: { min: 235, max: 305 }, scale: { start: 0.4, end: 2.1 }, alpha: { start: 0.8, end: 0 }, rotate: { min: 0, max: 360 }, lifespan: { min: 550, max: 850 }, tint: RAINBOW, emitting: false }).setDepth(4);
+
+    this.hopY = 0; this.barfs = 3; this.facing = 1; this.done = false; this.t = 0; this.inv = 0; this.rocketT = 0; this.diveT = 0; this.spin = 0;
+    this.sq = { x: 1, y: 1 }; this.lean = 0; this.checkpoint = { ...sp }; this.safe = null;
+    this.makeHud('Rainbows', 3);
+    // depth bar: start at the top, the ground at the bottom
+    this.barX = CW - 28; this.barTop = 96; this.barH = 330;
+    const bx = this.barX, bt = this.barTop, bh = this.barH;
+    this.barAt = yy => bt + bh * Phaser.Math.Clamp((yy - 300) / (DEPTH - 300), 0, 1);
+    const barKey = this.bake('dbar', 40, bh + 24, g => {
+      const ox = 12, oy = 12;
+      g.fillStyle(0xffffff, 0.6).fillRoundedRect(ox, oy, 16, bh, 8).lineStyle(3, 0x1f3a24).strokeRoundedRect(ox, oy, 16, bh, 8);
+      g.fillStyle(0x6cc04a).fillCircle(ox + 8, oy + bh, 7).strokeCircle(ox + 8, oy + bh, 7);
+      this.cps.forEach(c => { const yy = this.barAt(c.p.top) - bt + oy; g.fillStyle(0x5cc35b).fillCircle(ox + 8, yy, 6).strokeCircle(ox + 8, yy, 6); });
+    });
+    this.add.image(bx - 12, bt - 12, barKey).setOrigin(0).setScrollFactor(0).setDepth(10);
+    const dot = (c, r) => { const kk = 'hdot_' + c + r; if (!this.textures.exists(kk)) this.bake(kk, r * 2 + 4, r * 2 + 4, g => g.fillStyle(colorNum(c)).fillCircle(r + 2, r + 2, r).lineStyle(3, 0x1f3a24).strokeCircle(r + 2, r + 2, r)); return kk; };
+    this.barDot = dot;
+    this.friendDot = this.add.image(bx + 8, bt, dot(this.them.slice(5), 8)).setScrollFactor(0).setDepth(10).setVisible(false);
+    this.myDot = this.add.image(bx + 8, bt, dot(this.me.slice(5), 10)).setScrollFactor(0).setDepth(10.5);
+    this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X', false);
+    this.input.keyboard.enabled = !$('pick').classList.contains('show');
+    this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
+    if (net.conn) this.addFriend();
+    this.events.on('postupdate', this.place, this);
+    this.events.on('postupdate', this.camStep, this);
+    this.ip = { px: b.center.x, py: b.bottom, cx: b.center.x, cy: b.bottom };
+    const onStep = () => { const ip = this.ip, nb = this.box.body; ip.t = this.game.loop.now; ip.px = ip.cx; ip.py = ip.cy; ip.cx = nb.center.x; ip.cy = nb.bottom;
+      if (Math.abs(ip.cx - ip.px) > 150 || Math.abs(ip.cy - ip.py) > 150) { ip.px = ip.cx; ip.py = ip.cy; } };
+    const world = this.physics.world; world.on('worldstep', onStep);
+    this.events.once('shutdown', () => { this.events.off('postupdate', this.place, this); this.events.off('postupdate', this.camStep, this); if (world) world.off('worldstep', onStep); });
+    this.say('World 2-2: Free Fall');
+  }
+
+  // a bee flying side to side between two rows of clouds
+  fallBee(y, amp, speed, phase) {
+    const body = this.add.image(0, 0, 'bee').setScale(0.42);
+    const w1 = this.add.image(-10, -20, 'beeWing').setScale(0.5).setOrigin(0.8, 0.8).setRotation(-0.4);
+    const w2 = this.add.image(10, -20, 'beeWing').setScale(0.5).setOrigin(0.2, 0.8).setRotation(0.4);
+    const ctn = this.add.container(CW / 2, y, [w1, w2, body]).setDepth(4.5);
+    if (!reduce) this.tweens.add({ targets: [w1, w2], scaleY: 0.15, duration: 60, yoyo: true, repeat: -1 });
+    this.fbees.push({ ctn, y, amp, speed, phase, x: CW / 2, alive: true });
+  }
+
+  land(p) {
+    if (this.done) return;
+    if (p.goal) { this.reachHome(); return; }
+    this.box.body.setVelocityY(-HOP); // the cloud catches you with a little bounce
+    this.sq = { x: 1.3, y: 0.75 };
+    this.dust.explode(4, this.box.x, this.box.body.bottom);
+  }
+
+  dive() { // costs one rainbow
+    if (this.barfs <= 0 || this.diveT > 0 || this.home) return;
+    this.diveT = DIVE_MS; this.barfs--; this.updateHud();
+    for (let i = 0; i < 14; i++) this.fart.emitParticleAt(this.box.x + Phaser.Math.Between(-16, 16), this.box.body.bottom - Phaser.Math.Between(0, 14), 1);
+    this.cameras.main.shake(140, 0.004); // pfft!
+    this.frog.setTexture(this.me + 'Happy');
+    this.tweens.add({ targets: this, spin: Math.PI, duration: reduce ? 0 : 160 }); // head first
+  }
+
+  loseHeart() {
+    this.hearts--;
+    const lost = this.heartIcons[this.hearts];
+    if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+    const cam = this.cameras.main;
+    if (this.hearts <= 0) {
+      this.hearts = HEARTS; this.barfs = 3; this.diveT = 0; this.spin = 0; this.inv = 1200;
+      this.respawnFlies(); send({ t: 'flies' });
+      const sf = this.safe || { x: CW / 2 - 90, top: 300 };
+      this.box.body.reset(sf.x, sf.top - 50); this.box.body.setVelocity(0, 0);
+      cam.scrollY = sf.top - 50 - CH * 0.32; cam.flash(300, 255, 255, 255);
+      this.frog.setTexture(this.me);
+      this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
+      this.updateHud(); this.updateHearts();
+      return true;
+    }
+    cam.shake(160, 0.006);
+    this.updateHearts();
+    return false;
+  }
+
+  // the camera keeps the frog high on the screen, so you can see what's coming below
+  camStep(time, dt) {
+    if (!this.box || !this.box.body) return;
+    const cam = this.cameras.main, s = (dt || 16) / 1000, fy = this.drawAt().y;
+    const lowest = DEPTH + 340 - CH;
+    if (this.done) { cam.scrollY += (Math.min(this.box.y - CH / 2, lowest) - cam.scrollY) * Math.min(1, s * 4); return; }
+    const target = Phaser.Math.Clamp(fy - CH * 0.32, -200, lowest);
+    cam.scrollY += (target - cam.scrollY) * Math.min(1, s * (this.diveT > 0 ? 12 : 5));
+    cam.scrollY = Phaser.Math.Clamp(cam.scrollY, Math.min(fy - CH + 140, lowest), Math.max(fy - 120, -200)); // never lose the frog
+  }
+
+  update(time, dt) {
+    this.t += dt;
+    const cam = this.cameras.main, b = this.box.body, s = dt / 1000;
+    const prog = Phaser.Math.Clamp(cam.scrollY / (DEPTH - CH), 0, 1);
+    this.night.setAlpha((1 - prog) * 0.75);
+    this.stars.setAlpha(Phaser.Math.Clamp(1 - prog * 1.6, 0, 1) * (0.85 + 0.15 * Math.sin(this.t / 600)));
+    this.cps.forEach(c => { if (!c.got && b.bottom > c.p.top + 30) this.reachCheckpoint(c); });
+    const v = cam.worldView, lo = v.y - 180, hi = v.bottom + 180, near = yy => yy > lo && yy < hi;
+    this.plats.forEach(p => {
+      if (p.goal) return;
+      const on = near(p.top); if (p.img.visible !== on) p.img.setVisible(on);
+      if (!p.amp || !on) return;
+      const x = p.x + Math.sin(this.t / 1000 * p.speed + p.phase) * p.amp; p.img.x = x; p.z.x = x; p.z.body.updateFromGameObject();
+    });
+    this.flyList.forEach(f => { if (f && f.active) { const on = near(f.y); if (f.visible !== on) f.setVisible(on); } });
+    this.storms.forEach(st => { const on = near(st.y); if (st.img.visible !== on) st.img.setVisible(on); if (!on && st.bolt.visible) st.bolt.setVisible(false); });
+    this.cps.forEach(c => { const on = near(c.p.top); if (c.parts[0].visible !== on) c.parts.forEach(o => o.setVisible(on)); });
+    this.fbees.forEach(e => {
+      if (!e.alive) return;
+      const on = near(e.y); if (e.ctn.visible !== on) e.ctn.setVisible(on);
+      e.x = CW / 2 + Math.sin(this.t / 1000 * e.speed + e.phase) * e.amp;
+      e.ctn.setPosition(e.x, e.y + Math.sin(this.t / 300 + e.phase) * 6).setScale(Math.cos(this.t / 1000 * e.speed + e.phase) > 0 ? -1 : 1, 1);
+    });
+    this.drawProgress();
+    const k = this.keys, skill = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
+    input.jumpHit = input.barfHit = false;
+    if (this.done) return;
+
+    // steering: always in the air
+    const left = input.left || k.LEFT.isDown || k.A.isDown, right = input.right || k.RIGHT.isDown || k.D.isDown;
+    const dir = left === right ? 0 : (left ? -1 : 1);
+    if (dir) this.facing = dir;
+    const vx = b.velocity.x, turning = dir && vx && Math.sign(vx) !== dir;
+    b.setVelocityX(toward(vx, dir * RUN2, (turning ? ACC2 * 1.5 : dir ? ACC2 : DEC2) * s));
+    if (this.box.x < -26 || this.box.x > CW + 26) { const vv = b.velocity.clone(); b.reset(this.box.x < 0 ? CW + 24 : -24, this.box.y); b.velocity.copy(vv); }
+
+    // the rainbow dive: straight down, through clouds, knocking bees out of the way
+    if (skill) this.dive();
+    if (this.diveT > 0) {
+      this.diveT -= dt; b.setGravityY(0); b.setVelocityY(DIVE_V);
+      if (Math.random() < 0.8) this.fart.emitParticleAt(this.box.x + Phaser.Math.Between(-6, 6), b.bottom - 4, 1);
+      if (this.diveT <= 0) { this.frog.setTexture(this.me); this.inv = Math.max(this.inv, 500); b.setVelocityY(FALL_MAX); this.tweens.add({ targets: this, spin: 0, duration: reduce ? 0 : 180 }); }
+    } else { b.setGravityY(G2 * 0.6); if (b.velocity.y > FALL_MAX) b.setVelocityY(FALL_MAX); }
+    if (this.inv > 0) this.inv -= dt;
+
+    // bees: land on them to squash them (or dive through them); touching them from the side hurts
+    for (const e of this.fbees) {
+      if (!e.alive || Math.abs(this.box.x - e.x) > 40 || Math.abs(this.box.y - e.y) > 40) continue;
+      if (this.diveT > 0 || (b.velocity.y > 0 && b.bottom < e.y + 6)) {
+        e.alive = false; this.sparks.explode(12, e.x, e.y);
+        this.tweens.add({ targets: e.ctn, y: e.y + 300, angle: 200, alpha: 0, duration: reduce ? 0 : 650, ease: 'Quad.in', onComplete: () => e.ctn.setVisible(false) });
+        if (this.diveT <= 0) { b.setVelocityY(-HOP); this.sq = { x: 1.3, y: 0.75 }; }
+      } else if (this.inv <= 0) this.zap();
+      break;
+    }
+    // storm clouds and their lightning (which strikes down, into your path)
+    if (this.diveT <= 0 && this.inv <= 0) for (const st of this.storms) {
+      const dx = Math.abs(this.box.x - st.x), dy = this.box.y - st.y;
+      if ((dx < 78 && Math.abs(dy) < 40) || (st.on && dx < 26 && dy > 10 && dy < 210)) { this.zap(); break; }
+    }
+  }
+}
+
 const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['tungBat', tungBatSvg, 40, 160]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
@@ -2746,8 +3256,8 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : 'play', { lvl: net.stage }); }
-    }, Play, Climb, Flight]
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
+    }, Play, Climb, Flight, Fall]
   });
 });
 }
