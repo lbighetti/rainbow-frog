@@ -13,7 +13,8 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;backgro
 header{height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:#1f3a24;color:#e9f9d9}
 h1{margin:0;font-size:22px;line-height:1;font-weight:800}
 header p{margin:0;font-size:14px;opacity:.85}
-#game{position:relative;display:flow-root;height:calc(100dvh - 44px);background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
+header{display:none} /* no top bar: the menu is the lobby, the game shows only the code */
+#game{position:relative;display:flow-root;height:100dvh;background:linear-gradient(#8fd3ff,#d6efff 70%,#eaf7ff)}
 #game canvas{display:block;margin:0 auto;touch-action:none}
 .pad{position:absolute;bottom:14px;display:flex;gap:14px;touch-action:none}
 .pad.l{left:14px}.pad.r{right:14px}
@@ -61,9 +62,18 @@ header p{margin:0;font-size:14px;opacity:.85}
 .frogBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:3px}
 .frogBtn:disabled{opacity:.35;cursor:not-allowed}
 .frogBtn[aria-pressed=true]{background:#fcd440;box-shadow:0 0 0 4px #fcd440}
-#pickGo{display:block;margin:14px auto 0;min-width:140px}#pickGo:disabled{opacity:.4;cursor:not-allowed}
-@media(max-width:480px){.frogs{grid-template-columns:repeat(2,1fr)}}
-.stages{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+#pickGo{display:block;margin:14px auto 0;min-width:140px}
+.lobbyRow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;margin-top:10px;font-weight:800}
+.lobbyRow b{font-size:22px;letter-spacing:.15em;background:#fcd440;border:3px solid #1f3a24;border-radius:10px;padding:0 6px 0 9px}
+#menuJoin{display:flex;gap:6px;align-items:center}#menuJoin[hidden]{display:none}
+#menuJoinCode{width:4.4ch;font:inherit;font-size:20px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.12em;padding:2px 4px;border:3px solid #1f3a24;border-radius:10px}
+#menuNet{min-height:1.3em;margin-top:8px;font-weight:800;color:#2f7d32}
+#hud{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;font-weight:800}
+#hudCode{font-size:13px;letter-spacing:.12em;color:#1f3a24;background:rgba(255,255,255,.6);border-radius:999px;padding:1px 10px}
+#hudMsg{font-size:15px;color:#fff;background:rgba(31,58,36,.8);border-radius:999px;padding:2px 12px;transition:opacity .4s}#hudMsg:empty{display:none}#pickGo:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:480px){.frogs{gap:6px}.frogBtn{font-size:12px;padding:4px 2px}.frogBtn img{max-width:52px}} /* phones: the four frogs stay in one row */
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.stages .stageBtn{display:flex;align-items:center;gap:6px;text-align:left;font-size:14px;padding:4px 8px;line-height:1.15}.stages .stageBtn b{flex:none;width:1.7em;height:1.7em;display:grid;place-items:center;border-radius:50%;background:#1f3a24;color:#fff;font-size:13px}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
 body.nopower #bb{visibility:hidden}
 .stages[hidden]{display:none}
@@ -101,12 +111,13 @@ body.flight .pad.l,body.flight #bj{display:none}
 </head>
 <body>
 <div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div id="hero" role="img" aria-label="Rainbow Frog: the frog barfs a rainbow into a pond, the unicorn rockets up on a rainbow fart"></div><button class="btn" id="titlePlay">Play</button></div>
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Stage"><div class="world" role="group" aria-label="World 1"><span>World 1</span><button class="stageBtn" data-s="w1-1">1-1</button><button class="stageBtn" data-s="w1-2">1-2</button><button class="stageBtn" data-s="w1-3">1-3</button><button class="stageBtn" data-s="w1-boss">Boss</button><button class="stageBtn" data-s="climb">Jump</button></div><div class="world" role="group" aria-label="World 2"><span>World 2</span><button class="stageBtn" data-s="w2-1">2-1</button><button class="stageBtn" data-s="w2-2">2-2</button><button class="stageBtn" data-s="w2-3">2-3</button><button class="stageBtn" data-s="w2-4">2-4</button></div></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><div class="lobbyRow"><span>Your code <b id="menuCode">…</b></span><form id="menuJoin"><label for="menuJoinCode">Join a friend</label><input id="menuJoinCode" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Join</button></form></div><p id="menuNet" role="status"></p><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Level"></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
 <header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
 <div id="game">
+<div id="hud" hidden><span id="hudCode"></span><span id="hudMsg" role="status"></span></div>
 <div id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle"><div class="card">
 <h2 id="lobbyTitle"></h2><p id="lobbyText"></p>
 <form id="joinForm" hidden><input id="joinCode" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your friend's code"><button class="btn" type="submit">Join</button></form>
@@ -195,6 +206,151 @@ const uniWingSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" 
 <path d="M4 34 C8 14 28 3 57 4 C51 10 53 12 47 15 C51 19 47 23 41 23 C43 29 37 31 31 31 C27 35 14 37 4 34 Z" fill="#ffffff" stroke="#1f3a24" stroke-width="3" stroke-linejoin="round"/>
 <path d="M14 28 C22 18 34 11 50 8" fill="none" stroke="#f7a8c8" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 // World 1 boss: a tall wooden log with big eyes, angry brows and a grin (his bat is separate so it can swing)
+// Bombardiro Crocodilo (art/bosses/bombardiro-crocodilo-v2.svg), and beaten: tongue out, dizzy eye
+const crocSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="500" height="400">
+  <!-- Bombardiro Crocodilo: a little tan plane whose nose is a grinning crocodile head -->
+  <g stroke="#1f3a24" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- far wing: from the middle of the body, back and up to the left -->
+    <path d="M232 196 L300 186 L170 92 Q140 84 118 104 Z" fill="#cfa266"/>
+    <rect x="168" y="118" width="44" height="18" rx="3" fill="#a9b2b8" transform="rotate(36 190 127)"/>
+    <!-- far tail plane -->
+    <path d="M404 168 L446 160 L408 122 Q392 120 386 132 Z" fill="#cfa266"/>
+    <!-- tail fin -->
+    <path d="M410 168 L440 84 Q470 78 476 96 L470 170 Z" fill="#d9ad6b"/>
+    <path d="M446 100 L466 98 L464 150 L448 150 Z" fill="#a9b2b8" stroke-width="3"/>
+    <!-- the body: fat behind the head, thin at the tail -->
+    <path d="M176 178 Q300 150 470 150 L474 190 Q360 214 224 282 Q176 290 166 252 Z" fill="#d9ad6b"/>
+    <path d="M300 168 Q296 214 304 238 M380 160 Q378 190 382 206" fill="none" stroke-width="3.5"/>
+    <rect x="352" y="182" width="34" height="24" rx="3" fill="#a9b2b8" stroke-width="3" transform="rotate(-12 369 194)"/>
+    <!-- bubble cockpit -->
+    <path d="M262 170 Q270 128 312 126 Q350 130 352 160 Z" fill="#a8dcf5"/>
+    <path d="M300 128 L300 166 M276 146 Q296 134 316 138" fill="none" stroke-width="3"/>
+    <!-- landing gear -->
+    <path d="M252 270 L262 312 M312 242 L322 286 M420 192 L430 214" fill="none" stroke-width="6"/>
+    <circle cx="264" cy="322" r="17" fill="#3a2e2a"/><circle cx="264" cy="322" r="7" fill="#a9b2b8"/>
+    <circle cx="324" cy="296" r="15" fill="#3a2e2a"/><circle cx="324" cy="296" r="6" fill="#a9b2b8"/>
+    <circle cx="432" cy="220" r="8" fill="#3a2e2a"/>
+    <g transform="rotate(-11 206 228)">
+    <!-- the crocodile head: the nose of the plane, a long grinning snout -->
+    <!-- neck, going into the body -->
+    <path d="M150 176 Q186 168 214 186 Q224 230 206 280 Q180 296 150 290 Z" fill="#6fa83a"/>
+    <path d="M190 190 q8 10 6 22 M198 226 q6 10 2 22 M188 258 q4 8 -2 16" fill="none" stroke-width="3"/>
+    <g transform="rotate(-14 186 238)">
+    <!-- the tongue, lying on the lower jaw -->
+    <path d="M78 248 Q124 222 180 230 Q188 240 178 246 Q128 252 84 254 Z" fill="#e05a6a" stroke-width="3.5"/>
+    <!-- lower jaw, lighter underneath -->
+    <defs><clipPath id="jaw"><path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z"/></clipPath></defs>
+    <path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z" fill="#7cb342" stroke="none"/>
+    <path d="M30 262 Q110 284 200 256 L200 300 L30 300 Z" fill="#d7ecb0" stroke="none" clip-path="url(#jaw)"/>
+    <path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z" fill="none"/>
+    <!-- lower teeth, pointing up -->
+    <path d="M56 246 l6 -14 l6 14 M80 245 l6 -14 l6 14 M106 244 l6 -14 l6 14 M132 243 l6 -14 l6 14 M156 241 l6 -12 l6 12" fill="#ffffff" stroke-width="2.5"/>
+    </g>
+    <!-- upper head and snout -->
+    <path d="M212 190 Q196 164 160 164 Q132 166 116 192 L56 200 Q44 196 36 202 Q22 212 28 228 Q32 238 44 240 Q110 238 176 232 Q192 230 200 220 Q214 210 212 190 Z" fill="#7cb342"/>
+    <!-- nostril bumps at the tip -->
+    <path d="M30 208 Q36 196 46 202 Q52 196 60 204" fill="#7cb342"/>
+    <ellipse cx="38" cy="206" rx="3.5" ry="2.5" fill="#1f3a24" stroke="none"/><ellipse cx="52" cy="205" rx="3.5" ry="2.5" fill="#1f3a24" stroke="none"/>
+    <!-- scales along the top of the snout -->
+    <path d="M70 206 q6 -6 12 0 M90 204 q6 -6 12 0 M110 200 q6 -6 12 0" fill="none" stroke="#4f7f26" stroke-width="3"/>
+    <path d="M64 218 q5 4 10 0 M84 216 q5 4 10 0 M104 214 q5 4 10 0 M124 212 q5 4 10 0" fill="none" stroke="#4f7f26" stroke-width="2.5"/>
+    <!-- upper teeth, pointing down over the grin -->
+    <path d="M48 240 l6 14 l6 -14 M68 239 l6 16 l6 -16 M92 238 l6 16 l6 -16 M118 236 l6 16 l6 -16 M144 234 l6 14 l6 -14 M166 232 l5 12 l5 -12" fill="#ffffff" stroke-width="2.5"/>
+    <!-- the grin line, curling up at the back towards the eye -->
+    <path d="M44 240 Q110 240 176 232 Q192 228 196 212" fill="none" stroke-width="5"/>
+    <path d="M190 206 q8 4 10 12" fill="none" stroke-width="4"/>
+    <!-- back ridge scutes behind the eye -->
+    <path d="M176 168 l6 -9 l6 9 l7 -8 l6 9" fill="#6fa83a" stroke-width="3.5"/>
+    <!-- raised crocodile eye with a slit pupil -->
+    <path d="M124 196 Q124 158 154 156 Q182 158 180 190 Z" fill="#7cb342"/>
+    <ellipse cx="153" cy="182" rx="15" ry="14" fill="#ffffff"/>
+    <ellipse cx="150" cy="184" rx="10" ry="10" fill="#fcd440" stroke-width="3"/>
+    <ellipse cx="149" cy="184" rx="3" ry="8" fill="#1f3a24" stroke="none"/><circle cx="146" cy="179" r="2" fill="#ffffff" stroke="none"/>
+    <path d="M132 166 Q154 156 176 170" fill="none" stroke-width="5"/>
+    <!-- the propeller, spinning on the snout tip -->
+    <ellipse cx="18" cy="222" rx="11" ry="68" fill="#c9cfd6" opacity=".85"/>
+    <circle cx="22" cy="220" r="10" fill="#6b5a4c"/>
+    </g>
+    <!-- near wing: out of the middle of the body, forward and down to the right -->
+    <path d="M250 246 L330 222 L474 330 Q470 352 444 352 Z" fill="#d9ad6b"/>
+    <rect x="356" y="286" width="54" height="20" rx="3" fill="#a9b2b8" stroke-width="3" transform="rotate(36 383 296)"/>
+    <!-- near tail plane -->
+    <path d="M424 188 L466 182 L498 220 Q494 234 478 232 Z" fill="#d9ad6b"/>
+  </g>
+</svg>`;
+const crocOutSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="500" height="400">
+  <!-- Bombardiro Crocodilo: a little tan plane whose nose is a grinning crocodile head -->
+  <g stroke="#1f3a24" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- far wing: from the middle of the body, back and up to the left -->
+    <path d="M232 196 L300 186 L170 92 Q140 84 118 104 Z" fill="#cfa266"/>
+    <rect x="168" y="118" width="44" height="18" rx="3" fill="#a9b2b8" transform="rotate(36 190 127)"/>
+    <!-- far tail plane -->
+    <path d="M404 168 L446 160 L408 122 Q392 120 386 132 Z" fill="#cfa266"/>
+    <!-- tail fin -->
+    <path d="M410 168 L440 84 Q470 78 476 96 L470 170 Z" fill="#d9ad6b"/>
+    <path d="M446 100 L466 98 L464 150 L448 150 Z" fill="#a9b2b8" stroke-width="3"/>
+    <!-- the body: fat behind the head, thin at the tail -->
+    <path d="M176 178 Q300 150 470 150 L474 190 Q360 214 224 282 Q176 290 166 252 Z" fill="#d9ad6b"/>
+    <path d="M300 168 Q296 214 304 238 M380 160 Q378 190 382 206" fill="none" stroke-width="3.5"/>
+    <rect x="352" y="182" width="34" height="24" rx="3" fill="#a9b2b8" stroke-width="3" transform="rotate(-12 369 194)"/>
+    <!-- bubble cockpit -->
+    <path d="M262 170 Q270 128 312 126 Q350 130 352 160 Z" fill="#a8dcf5"/>
+    <path d="M300 128 L300 166 M276 146 Q296 134 316 138" fill="none" stroke-width="3"/>
+    <!-- landing gear -->
+    <path d="M252 270 L262 312 M312 242 L322 286 M420 192 L430 214" fill="none" stroke-width="6"/>
+    <circle cx="264" cy="322" r="17" fill="#3a2e2a"/><circle cx="264" cy="322" r="7" fill="#a9b2b8"/>
+    <circle cx="324" cy="296" r="15" fill="#3a2e2a"/><circle cx="324" cy="296" r="6" fill="#a9b2b8"/>
+    <circle cx="432" cy="220" r="8" fill="#3a2e2a"/>
+    <g transform="rotate(-11 206 228)">
+    <!-- the crocodile head: the nose of the plane, a long grinning snout -->
+    <!-- neck, going into the body -->
+    <path d="M150 176 Q186 168 214 186 Q224 230 206 280 Q180 296 150 290 Z" fill="#6fa83a"/>
+    <path d="M190 190 q8 10 6 22 M198 226 q6 10 2 22 M188 258 q4 8 -2 16" fill="none" stroke-width="3"/>
+    <g transform="rotate(-14 186 238)">
+    <!-- the tongue, lying on the lower jaw -->
+    <path d="M78 248 Q124 222 180 230 Q188 240 178 246 Q128 252 84 254 Z" fill="#e05a6a" stroke-width="3.5"/>
+    <!-- lower jaw, lighter underneath -->
+    <defs><clipPath id="jaw"><path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z"/></clipPath></defs>
+    <path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z" fill="#7cb342" stroke="none"/>
+    <path d="M30 262 Q110 284 200 256 L200 300 L30 300 Z" fill="#d7ecb0" stroke="none" clip-path="url(#jaw)"/>
+    <path d="M38 244 Q110 246 182 238 Q196 252 184 270 Q130 292 66 278 Q34 268 38 244 Z" fill="none"/>
+    <!-- lower teeth, pointing up -->
+    <path d="M56 246 l6 -14 l6 14 M80 245 l6 -14 l6 14 M106 244 l6 -14 l6 14 M132 243 l6 -14 l6 14 M156 241 l6 -12 l6 12" fill="#ffffff" stroke-width="2.5"/>
+    </g>
+    <!-- upper head and snout -->
+    <path d="M212 190 Q196 164 160 164 Q132 166 116 192 L56 200 Q44 196 36 202 Q22 212 28 228 Q32 238 44 240 Q110 238 176 232 Q192 230 200 220 Q214 210 212 190 Z" fill="#7cb342"/>
+    <!-- nostril bumps at the tip -->
+    <path d="M30 208 Q36 196 46 202 Q52 196 60 204" fill="#7cb342"/>
+    <ellipse cx="38" cy="206" rx="3.5" ry="2.5" fill="#1f3a24" stroke="none"/><ellipse cx="52" cy="205" rx="3.5" ry="2.5" fill="#1f3a24" stroke="none"/>
+    <!-- scales along the top of the snout -->
+    <path d="M70 206 q6 -6 12 0 M90 204 q6 -6 12 0 M110 200 q6 -6 12 0" fill="none" stroke="#4f7f26" stroke-width="3"/>
+    <path d="M64 218 q5 4 10 0 M84 216 q5 4 10 0 M104 214 q5 4 10 0 M124 212 q5 4 10 0" fill="none" stroke="#4f7f26" stroke-width="2.5"/>
+    <!-- upper teeth, pointing down over the grin -->
+    <path d="M48 240 l6 14 l6 -14 M68 239 l6 16 l6 -16 M92 238 l6 16 l6 -16 M118 236 l6 16 l6 -16 M144 234 l6 14 l6 -14 M166 232 l5 12 l5 -12" fill="#ffffff" stroke-width="2.5"/>
+    <!-- the grin line, curling up at the back towards the eye -->
+    <path d="M44 240 Q110 240 176 232 Q192 228 196 212" fill="none" stroke-width="5"/>
+    <path d="M190 206 q8 4 10 12" fill="none" stroke-width="4"/>
+    <!-- back ridge scutes behind the eye -->
+    <path d="M176 168 l6 -9 l6 9 l7 -8 l6 9" fill="#6fa83a" stroke-width="3.5"/>
+    <!-- raised crocodile eye with a slit pupil -->
+    <path d="M124 196 Q124 158 154 156 Q182 158 180 190 Z" fill="#7cb342"/>
+    <ellipse cx="153" cy="182" rx="15" ry="14" fill="#ffffff"/>
+    <path d="M144 174 l17 17 M161 174 l-17 17" fill="none" stroke-width="4.5"/>
+    <path d="M132 166 Q154 156 176 170" fill="none" stroke-width="5"/>
+    <!-- the propeller, spinning on the snout tip -->
+    <ellipse cx="18" cy="222" rx="11" ry="68" fill="#c9cfd6" opacity=".85"/>
+    <circle cx="22" cy="220" r="10" fill="#6b5a4c"/>
+    <!-- tongue lolling out of his mouth -->
+    <path d="M86 250 Q52 258 40 290 Q30 322 50 330 Q70 334 70 306 Q72 280 100 262 Z" fill="#e05a6a" stroke-width="4"/>
+    <path d="M62 284 Q56 300 58 316" fill="none" stroke="#b8384a" stroke-width="3"/>
+    </g>
+    <!-- near wing: out of the middle of the body, forward and down to the right -->
+    <path d="M250 246 L330 222 L474 330 Q470 352 444 352 Z" fill="#d9ad6b"/>
+    <rect x="356" y="286" width="54" height="20" rx="3" fill="#a9b2b8" stroke-width="3" transform="rotate(36 383 296)"/>
+    <!-- near tail plane -->
+    <path d="M424 188 L466 182 L498 220 Q494 234 478 232 Z" fill="#d9ad6b"/>
+  </g>
+</svg>`;
 const tungSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 124" width="128" height="248">
 <g stroke="#3b1f0e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
 <path d="M19 52 Q15 60 16 67 Q16.5 71 18 73.5 L20.3 73 Q19.5 68 19.5 64 Q20 58 21.5 54 Z" fill="#a85d25"/>
@@ -290,21 +446,28 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^7$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?2$/.test(stageParam) && stageParam !== '2' ? 'w1-2' : /^(w?1-)?3$/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
-  'w1-1': { name: 'World 1-1', title: 'Rainbow Power', next: 'w1-2', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
-  'w1-2': { name: 'World 1-2', title: 'Bee Meadow', next: 'w1-3', power: true, help: 'Jump on the bees! Space spits a rainbow bridge' },
-  'w1-3': { name: 'World 1-3', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Watch the storm clouds! Space spits a rainbow bridge' },
-  'w1-boss': { name: 'World 1 Boss', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
-  'w2-1': { name: 'World 2-1', title: 'Night Flight' },
-  'w2-2': { name: 'World 2-2', title: 'Free Fall' },
-  'w2-3': { name: 'World 2-3', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
-  'w2-4': { name: 'World 2-4', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
+  'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-2', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
+  'w1-2': { name: 'Level 2', title: 'Bee Meadow', next: 'w1-3', power: true, help: 'Jump on the bees! Space spits a rainbow bridge' },
+  'w1-3': { name: 'Level 3', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Watch the storm clouds! Space spits a rainbow bridge' },
+  'w1-boss': { name: 'Level 4', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
+  'climb': { name: 'Level 5', title: 'Jump' },
+  'w2-1': { name: 'Level 6', title: 'Night Flight', next: 'croc' },
+  'croc': { name: 'Level 7', title: 'Bombardiro Crocodilo', next: 'w2-2' },
+  'w2-2': { name: 'Level 8', title: 'Free Fall' },
+  'w2-3': { name: 'Level 9', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
+  'w2-4': { name: 'Level 10', title: 'Lily Pad Sea', next: 'w1-1', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
+const LEVELS = ['w1-1', 'w1-2', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
+const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
+const goStage = id => { const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
-const send = m => { if (net.conn && net.conn.open) net.conn.send(m); };
+const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping']);
+const menuOpen = () => $('pick').classList.contains('show');
+// while you're in the menu your game behind it says nothing (the menu talks instead)
+const send = m => { if (net.conn && net.conn.open && (LOBBY_MSG.has(m.t) || !menuOpen())) net.conn.send(m); };
 const PREFIX = 'rainbowfrog-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L mix-ups
 const newCode = () => Array.from({ length: 3 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 // the game ignores the keyboard while a dialog is open, so typing a code or name doesn't move the frog
@@ -323,6 +486,7 @@ addEventListener('focusout', e => { if (e.target.matches('input')) document.body
 const dialogs = () => document.body.classList.toggle('dialog', $('title').classList.contains('show') || $('pick').classList.contains('show') || $('lobby').classList.contains('show'));
 const keysOn = on => { dialogs(); if (net.scene) net.scene.input.keyboard.enabled = on && !$('pick').classList.contains('show'); };
 const lobby = (title, text, form) => {
+  if (menuOpen()) { $('menuNet').textContent = title + (text ? ': ' + text : ''); return; }
   $('lobbyTitle').textContent = title; $('lobbyText').textContent = text; $('joinForm').hidden = !form;
   $('lobby').classList.add('show'); keysOn(false);
   // touch screens: don't focus the code box by itself (that pops the keyboard up before the phone is upright)
@@ -335,73 +499,129 @@ const status = () => {
   $('myCode').hidden = !net.code; $('codeVal').textContent = net.code;
   $('joinBtn').hidden = !!net.conn;
   $('netStatus').textContent = net.conn ? 'Playing with ' + (net.friendName || 'a friend') : '';
+  $('hud').hidden = !net.code; $('hudCode').textContent = 'Code ' + net.code;
+  $('menuCode').textContent = net.code || '…';
+  if (menuOpen()) renderMenu();
 };
+let toastT = 0;
+const toast = msg => { $('hudMsg').textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => { $('hudMsg').textContent = ''; }, 4000); };
 const friendLeft = () => {
   if (!net.conn) return;
-  net.conn = null; net.role = 'solo'; status();
-  $('netStatus').textContent = (net.friendName || 'Your friend') + ' left';
-  if (net.scene) net.scene.dropFriend();
+  const who = net.friendName || 'Your friend', wasGuest = net.role === 'guest', playing = !menuOpen();
+  net.conn = null; net.role = 'solo'; net.friendIn = false; net.friendReady = false; net.ready = false; net.hostPlaying = false; net.dropIn = false;
+  if (net.scene && net.scene.friend) net.scene.dropFriend();
+  status();
+  if (wasGuest && playing) { openMenu(); $('menuNet').textContent = 'Lost ' + who + '. Type their code to join again.'; } // to drop back in
+  else if (menuOpen()) $('menuNet').textContent = who + ' left';
+  else toast(who + ' left');
 };
 // frog colours: body and belly
 const COLORS = { green: ['#6cc04a', '#cdeea0', 'Green'], orange: ['#f6913a', '#ffe0b0', 'Orange'], blue: ['#7cc8f0', '#dcf2ff', 'Light blue'], pink: ['#f7a8c8', '#ffe6f0', 'Pink'] };
 const colorNum = c => parseInt(COLORS[c][0].slice(1), 16);
-// the colour picker; `taken` is the host's colour when joining
-const pick = (taken, then) => {
-  const sb = [...document.querySelectorAll('.stageBtn')], mark = () => sb.forEach(x => x.setAttribute('aria-pressed', x.dataset.s === net.stage));
-  $('stages').hidden = !!taken || !!net.conn;
-  sb.forEach(x => x.onclick = () => { net.stage = x.dataset.s; mark(); });
-  mark();
-  $('pickText').textContent = taken ? 'Your friend is the ' + COLORS[taken][2].toLowerCase() + ' frog, so pick another one.' : '';
-  const box = $('frogs'); box.textContent = ''; let chosen = null;
-  Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
-    const b = document.createElement('button'); b.className = 'frogBtn'; b.disabled = c === taken;
-    const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly).replace('</svg>', '<!--picker--></svg>')); img.alt = '';
-    const label = document.createElement('span'); label.textContent = c === taken ? name + ' (taken)' : name;
-    b.append(img, label);
-    b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => { // tapping a frog only selects it; Go starts the game
-      chosen = c; box.querySelectorAll('.frogBtn').forEach(x => x.setAttribute('aria-pressed', x === b)); $('pickGo').disabled = false;
-    };
-    if (c === net.color && c !== taken) { chosen = c; b.setAttribute('aria-pressed', 'true'); }
-    box.append(b);
+// the menu: your code, joining a friend, your frog and the stage. With a friend it is a lobby kept in sync:
+// both pick frogs (never the same one), the host picks the stage and presses Go for both.
+// A friend who joins while the host is already playing drops in next to the host's frog.
+const myName = () => $('pickName').value.trim().slice(0, 12);
+const tell = (t, extra) => send(Object.assign({ t, c: net.pickColor || null, n: myName() }, extra || {}));
+const renderMenu = () => {
+  const guest = net.role === 'guest' && !!net.conn, friend = net.friendName || 'Your friend';
+  $('menuCode').textContent = net.code || '…';
+  $('menuJoin').hidden = !!net.conn;
+  $('stages').hidden = guest;
+  document.querySelectorAll('.stageBtn').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === net.stage));
+  const taken = net.conn ? net.friendColor : null;
+  if (guest && taken && net.pickColor === taken) net.pickColor = null; // same frog: the one who joined picks again
+  document.querySelectorAll('.frogBtn').forEach(b => {
+    const c = b.dataset.c; b.disabled = c === taken; b.setAttribute('aria-pressed', c === net.pickColor);
+    b.querySelector('span').textContent = COLORS[c][2] + (c === taken ? ' (' + friend + ')' : '');
   });
-  $('pickGo').disabled = !chosen;
-  $('pickGo').onclick = () => {
-    if (!chosen) return;
-    const c = chosen;
-    {
-      net.color = c; net.name = $('pickName').value.trim().slice(0, 12);
-      try { localStorage.setItem('frogName', net.name); } catch (e) {}
-      $('pick').classList.remove('show'); $('pickGo').blur(); dialogs();
-      if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
-      if (!then && net.scene && net.scene.stageId !== net.stage) goStage(net.stage); // the stage chosen in the menu
-      then && then();
-    }
-  };
-  try { $('pickName').value = localStorage.getItem('frogName') || ''; } catch (e) {}
+  const go = $('pickGo');
+  go.textContent = guest && !net.hostPlaying ? (net.ready ? 'Waiting…' : 'Ready!') : 'Go!';
+  go.disabled = !net.pickColor || (guest && net.ready && !net.hostPlaying);
+  if (!net.conn) return;
+  const st = STAGES[net.stage] ? lvlName(net.stage) : '';
+  $('menuNet').textContent = guest
+    ? 'Joined ' + friend + "'s game (" + st + ')' + (net.hostPlaying ? ": they're playing, press Go to jump in!" : net.ready ? ': waiting for them to press Go' : '')
+    : friend + ' has joined! ' + (net.friendReady ? 'Ready to go.' : 'Choosing a frog…');
+};
+const openMenu = () => {
   $('pick').classList.add('show'); dialogs();
   if (net.scene) net.scene.input.keyboard.enabled = false; // let the name field get every key
-  const first = box.querySelector('button:not(:disabled)'); if (first) first.focus();
+  try { if (!myName()) $('pickName').value = localStorage.getItem('frogName') || ''; } catch (e) {}
+  $('menuNet').textContent = ''; $('pickText').textContent = '';
+  renderMenu();
 };
-// both sides say hello with their colour and name; the guest re-picks only if it has the host's colour
-const hello = (c, n, st) => {
-  if (st) net.stage = st;
-  net.friendColor = c; net.friendName = n || ''; status();
-  if (net.role === 'guest') {
-    const go = () => { send({ t: 'hello', c: net.color, n: net.name }); goStage(net.stage); };
-    if (!net.color || net.color === c) pick(c, go); else go();
-  } else goStage(net.stage);
+const closeMenu = () => {
+  net.name = myName(); net.color = net.pickColor;
+  try { localStorage.setItem('frogName', net.name); } catch (e) {}
+  $('pick').classList.remove('show'); $('pickGo').blur(); dialogs();
+  if (net.scene) { net.scene.setColor(); net.scene.input.keyboard.enabled = true; }
+};
+const pick = () => openMenu();
+// build the frog buttons once
+Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
+  const b = document.createElement('button'); b.className = 'frogBtn'; b.dataset.c = c;
+  const img = document.createElement('img'); img.src = uri(frogSvg(false, body, belly).replace('</svg>', '<!--picker--></svg>')); img.alt = '';
+  const label = document.createElement('span'); label.textContent = name;
+  b.append(img, label); b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => { net.pickColor = c; renderMenu(); tell('menu'); }; // tapping a frog only selects it
+  $('frogs').append(b);
+});
+LEVELS.forEach((id, i) => { const b = document.createElement('button'); b.className = 'stageBtn'; b.dataset.s = id; b.innerHTML = '<b>' + (i + 1) + '</b>'; b.append(STAGES[id].title); $('stages').append(b); });
+document.querySelectorAll('.stageBtn').forEach(x => x.onclick = () => { net.stage = x.dataset.s; renderMenu(); tell('menu', { s: net.stage }); });
+$('pickName').addEventListener('change', () => tell('menu'));
+$('menuJoin').onsubmit = e => { e.preventDefault(); const v = $('menuJoinCode').value; $('menuJoinCode').blur(); join(v); };
+$('pickGo').onclick = () => {
+  if (!net.pickColor) return;
+  const guest = net.role === 'guest' && !!net.conn;
+  if (guest && !net.hostPlaying) { net.ready = true; tell('ready'); renderMenu(); return; } // the host starts us both
+  if (guest) { net.friendIn = true; net.dropIn = true; closeMenu(); tell('in'); goStage(net.stage); return; } // drop in where the host is
+  net.friendIn = !!net.conn && !!net.friendReady; net.friendReady = false;
+  closeMenu(); goStage(net.stage);
+  if (net.conn) tell('start', { s: net.stage });
+};
+// lobby messages
+const onLobby = m => {
+  if (m.c !== undefined) net.friendColor = m.c;
+  if (m.n !== undefined) net.friendName = m.n || '';
+  const guest = net.role === 'guest';
+  if (m.t === 'hello') {
+    if (guest) { if (m.s) net.stage = m.s; net.hostPlaying = !!m.p; }
+    else { net.friendReady = false; if (!menuOpen()) toast((m.n || 'Your friend') + ' has joined!'); }
+  } else if (m.t === 'menu') { if (guest && m.s) net.stage = m.s; }
+  else if (m.t === 'ready') net.friendReady = true;
+  else if (m.t === 'start' && guest) {
+    net.stage = m.s; net.hostPlaying = true;
+    if (net.ready && menuOpen()) { net.ready = false; net.friendIn = true; closeMenu(); goStage(m.s); }
+  } else if (m.t === 'in' && !guest) { // dropped in while we play
+    net.friendIn = true;
+    if (net.scene) { net.scene.setColor(true); if (!net.scene.friend) net.scene.addFriend(); }
+    toast((m.n || 'Your friend') + ' jumped in!');
+  }
+  status();
 };
 const attach = conn => {
   conn.on('open', () => {
-    net.conn = conn; closeLobby(); status();
-    if (net.role === 'host') send({ t: 'hello', c: net.color, n: net.name, s: net.stage });
+    net.conn = conn; net.lastMsg = Date.now(); closeLobby(); status();
+    tell('hello', net.role === 'host' ? { s: net.stage, p: !menuOpen() } : {});
   });
-  conn.on('data', m => { if (m.t === 'hello') hello(m.c, m.n, m.s); else if (net.scene) net.scene.onNet(m); });
+  conn.on('data', m => {
+    net.lastMsg = Date.now();
+    if (m.t === 'ping') return;
+    if (LOBBY_MSG.has(m.t)) onLobby(m);
+    else if (menuOpen()) { if (m.t === 'stage') net.stage = m.s; } // in the menu: just follow which stage they're on
+    else if (net.scene) net.scene.onNet(m);
+  });
   conn.on('close', friendLeft);
   conn.on('error', friendLeft);
 };
 let pendingJoin = null, attempt = 0;
+// a heartbeat: a browser that closes or loses its connection often never says goodbye
+setInterval(() => {
+  if (!net.conn) return;
+  send({ t: 'ping' });
+  if (Date.now() - (net.lastMsg || 0) > 6000) { const c = net.conn; friendLeft(); try { c.close(); } catch (e) {} }
+}, 1000);
 // connect to the PeerJS server under our own code, so friends can join us
 const startPeer = () => {
   if (typeof Peer === 'undefined') return;
@@ -411,6 +631,7 @@ const startPeer = () => {
     if (pendingJoin) { const c = pendingJoin; pendingJoin = null; join(c); }
   });
   peer.on('connection', c => {
+    if (net.conn && Date.now() - (net.lastMsg || 0) > 3000) { const old = net.conn; friendLeft(); try { old.close(); } catch (e) {} } // a dropped friend coming back
     if (net.conn || net.role === 'guest') { c.on('open', () => c.close()); return; } // already playing
     net.role = 'host'; attach(c);
   });
@@ -427,9 +648,10 @@ const startPeer = () => {
 const join = raw => {
   const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 3) { lobby('Join a friend', 'Codes have 3 letters or numbers. Try again.', true); return; }
+  if (net.conn) return;
   if (code === net.code) { $('joinCode').value = ''; lobby('Join a friend', "That's your own code! Type your friend's code.", true); return; }
   if (!net.peer || !net.peer.open) { pendingJoin = code; lobby('Joining ' + code + '…', 'Reaching the connection server.'); return; }
-  net.role = 'guest';
+  net.role = 'guest'; net.ready = false;
   lobby('Joining ' + code + '…', "Connecting to your friend's game.");
   const c = net.peer.connect(PREFIX + code, { reliable: true }), mine = ++attempt;
   attach(c);
@@ -463,10 +685,11 @@ function showTitle() {
     ${frog}
   </svg>`;
   $('title').classList.add('show'); dialogs();
-  $('titlePlay').onclick = () => { $('title').classList.remove('show'); pick(null); };
+  $('titlePlay').onclick = () => { $('title').classList.remove('show'); openMenu(); };
 }
 
 if (!joinParam && !/debug=end|nopick/.test(location.search)) showTitle();
+if (joinParam) openMenu();
 startPeer();
 if (joinParam) join(joinParam);
 
@@ -488,7 +711,7 @@ class Play extends Phaser.Scene {
     const st = STAGES[this.lvl] || STAGES['w1-1'];
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
-    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : 'the bonus stage: Jump') };
+    this.stageInfo = { win: this.lvl === 'w1-boss' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -558,7 +781,7 @@ class Play extends Phaser.Scene {
     this.miniFriend = this.add.image(mx0, my - 2, this.them).setScale(0.15).setScrollFactor(0).setDepth(10).setVisible(false);
     this.miniMe = this.add.image(mx0, my - 2, this.me).setScale(0.17).setScrollFactor(0).setDepth(10.5);
     } else this.miniMe = null;
-    if (net.conn) this.addFriend();
+    if (net.conn && net.friendIn) this.addFriend();
     // no rainbow power yet (World 1-1 until the unicorn): hide the rainbow counter
     if (!this.power) { this.hud.setVisible(false); this.icons.forEach(ic => ic.setVisible(false)); }
     this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false);
@@ -1296,7 +1519,7 @@ class Play extends Phaser.Scene {
 
   // lose a heart: falls put you back on your last cloud; bees and lightning knock you back
   hurt(fromX, fell) {
-    if (this.done || this.downed || (!fell && this.inv > 0)) return;
+    if (this.done || this.downed || this.out || (!fell && this.inv > 0)) return;
     const cam = this.cameras.main, b = this.box.body;
     if (!fell && this.shield) { // the bubble pops instead
       this.shield = false; this.inv = 1000;
@@ -1308,15 +1531,9 @@ class Play extends Phaser.Scene {
     const lost = this.heartIcons[this.hearts];
     if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
     if (this.hearts <= 0 && this.boss && this.boss.on && !this.boss.dead) { this.bossDown(); return; } // boss fight: knocked out
-    if (this.hearts <= 0) { // out of hearts: back to the last checkpoint (or the start), fresh hearts
-      this.hearts = HEARTS; this.barfs = this.power ? 3 : 0; this.shield = false;
-      if (this.fishes) this.fishes.forEach(f => { f.state = 'home'; f.cool = 2500; });
-      this.checkpoint = { ...(this.safe || this.startPt) };
-      this.respawnFlies(); send({ t: 'flies' });
-      this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
-      cam.flash(300, 255, 255, 255);
-      b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 1200;
-    } else if (fell) {
+    if (this.hearts <= 0 && this.friend && this.friend.seen && !this.friend.out) { this.goOut(); return; } // co-op: out for 3 seconds
+    if (this.hearts <= 0) { this.backToCheckpoint(this.friend && this.friend.out); return; } // alone, or both out: back to the checkpoint
+    if (fell) {
       if (this.power) this.barfs = Math.max(this.barfs, 2);
       cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
       b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 800;
@@ -1325,6 +1542,52 @@ class Play extends Phaser.Scene {
       b.setVelocity(Math.sign(this.box.x - fromX || 1) * 280, -420);
     }
     this.updateHud(); this.updateHearts();
+  }
+
+  // out of hearts: back to the last checkpoint (or the start), fresh hearts. In co-op both frogs go back together
+  backToCheckpoint(both) {
+    const cam = this.cameras.main, b = this.box.body;
+    if (both) { send({ t: 'wipe' }); this.wipedAt = Date.now(); if (this.friend) { this.friend.out = false; this.friend.img.setVisible(true); this.friend.label.setVisible(true); } }
+    this.endOut();
+    this.hearts = HEARTS; this.barfs = this.power ? 3 : 0; this.shield = false;
+    if (this.fishes) this.fishes.forEach(f => { f.state = 'home'; f.cool = 2500; });
+    this.checkpoint = { ...(this.safe || this.startPt) };
+    this.respawnFlies(); send({ t: 'flies' });
+    this.say(both ? 'Both out! ' + (this.safe ? 'Back to the checkpoint!' : 'Back to the start!') : this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
+    cam.flash(300, 255, 255, 255);
+    b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 1200;
+    this.updateHud(); this.updateHearts();
+  }
+
+  // co-op: your frog is out. The camera rides along with your partner, and in 3 seconds you pop back in next to them.
+  // If your partner runs out too in those 3 seconds, you both go back to the checkpoint.
+  goOut() {
+    this.out = true; this.outT = 3000; this.shield = false; this.hearts = 0; this.updateHearts();
+    this.box.body.enable = false; this.frog.setVisible(false);
+    send({ t: 'out' });
+    const style = { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8, align: 'center' };
+    this.outText = this.add.text(this.cameras.main.width / 2, 150, '', style).setOrigin(0.5).setScrollFactor(0).setDepth(12);
+  }
+
+  outStep(dt) {
+    const fr = this.friend;
+    if (!fr) { this.backToCheckpoint(false); return; } // your partner left: back on your own
+    this.box.setPosition(fr.x, fr.b - 17); // the camera follows your partner
+    this.outT -= dt;
+    this.outText.setText('Back in ' + Math.max(1, Math.ceil(this.outT / 1000)) + '…');
+    if (this.outT > 0) return;
+    this.endOut();
+    this.hearts = HEARTS; this.barfs = Math.max(this.barfs, this.power ? 2 : 0);
+    this.box.body.reset(fr.x, fr.b - 40); this.inv = 1500;
+    this.sparks.explode(20, fr.x, fr.b - 20);
+    send({ t: 'back' });
+    this.updateHud(); this.updateHearts();
+  }
+
+  endOut() {
+    if (!this.out) return;
+    this.out = false; this.box.body.enable = true; this.frog.setVisible(true);
+    if (this.outText) { this.outText.destroy(); this.outText = null; }
   }
 
   // every frame: moving clouds (carrying the frog), bees, storms, bubbles, the unicorn
@@ -1586,6 +1849,7 @@ class Play extends Phaser.Scene {
 
   onNet(m) {
     const fr = this.friend;
+    if (m.t === 's' && net.dropIn && this.box && this.box.body) { net.dropIn = false; this.box.body.reset(m.x, m.b - 17); } // dropped in: next to the host's frog
     if (m.t === 's' && fr) {
       if (m.h && fr.img.texture.key !== this.them + 'Happy') fr.img.setTexture(this.them + 'Happy');
       Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh });
@@ -1607,6 +1871,9 @@ class Play extends Phaser.Scene {
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
     else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
+    else if (m.t === 'out' && fr) { fr.out = true; fr.img.setVisible(false); fr.label.setVisible(false); if (this.out) this.backToCheckpoint(true); } // both out: back together
+    else if (m.t === 'back' && fr) { fr.out = false; fr.img.setVisible(true); fr.label.setVisible(true); }
+    else if (m.t === 'wipe') { if (fr) { fr.out = false; fr.img.setVisible(true); fr.label.setVisible(true); } if (Date.now() - (this.wipedAt || 0) > 1500) { this.wipedAt = Date.now(); this.backToCheckpoint(false); } }
   }
 
   reachHome() {
@@ -2297,13 +2564,14 @@ class Play extends Phaser.Scene {
     const cam = this.cameras.main;
     this.sky.forEach(c => { c.x -= c.speed * dt / 1000; if (c.x - cam.scrollX * c.sf < -320) c.x += VW + 1100; });
     if (this.done) return;
+    if (this.out) this.outStep(dt);
     const k = this.keys, b = this.box.body, s = dt / 1000;
     let left = input.left || stick.x < -0.3 || k.LEFT.isDown || k.A.isDown, right = input.right || stick.x > 0.3 || k.RIGHT.isDown || k.D.isDown;
     let held = input.jump || k.UP.isDown || k.W.isDown;
     let jumpHit = input.jumpHit || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W);
     let barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
     input.jumpHit = input.barfHit = false;
-    if (this.cut || this.downed) left = right = held = jumpHit = barfHit = false; // a cutscene, or knocked out
+    if (this.cut || this.downed || this.out) left = right = held = jumpHit = barfHit = false; // a cutscene, knocked out, or out for a moment
 
     const onGround = b.blocked.down || b.touching.down;
     this.inv = Math.max(0, this.inv - dt);
@@ -2405,8 +2673,8 @@ class Play extends Phaser.Scene {
     if (fr.k && this.fart) this.fart.emitParticleAt(fr.x, fr.b - 4, 2); // their rainbow rocket
     const v = cam.worldView, a = this.arrow.clear();
     const off = fr.x < v.x - 10 || fr.x > v.right + 10 || fr.b < v.y - 10 || fr.b - 60 > v.bottom + 10;
-    fr.arrowLabel.setVisible(off && !!fr.arrowLabel.text);
-    if (off) {
+    fr.arrowLabel.setVisible(off && !fr.out && !!fr.arrowLabel.text);
+    if (off && !fr.out) {
       // sit at the screen edge nearest the friend, pointing at them
       const sx = fr.x - v.x, sy = fr.b - 30 - v.y;
       const ax = Phaser.Math.Clamp(sx, 30, cam.width - 30), ay = Phaser.Math.Clamp(sy, 120, cam.height - 130);
@@ -2436,7 +2704,7 @@ class Climb extends Play {
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
     this.cameras.main.setSize(CW, CH);
     document.querySelector('header p').textContent = 'Sky Climb: A/D or arrows to steer, Space for a rainbow rocket. Avoid storm clouds!';
-    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'w2-1', prompt: 'Tap or press Space for World 2-1: Night Flight' };
+    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'w2-1', prompt: 'Tap or press Space for ' + lvlName('w2-1') };
     this.stageId = 'climb'; this.power = true; document.body.classList.remove('nopower');
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -2531,7 +2799,7 @@ class Climb extends Play {
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X', false);
     this.input.keyboard.enabled = !$('pick').classList.contains('show');
     this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
-    if (net.conn) this.addFriend();
+    if (net.conn && net.friendIn) this.addFriend();
     this.events.on('postupdate', this.place, this);
     this.events.on('postupdate', this.camStep, this);
     // smooth drawing: physics moves the frog 60 times a second, phones draw up to 120; draw in between the last two steps
@@ -2815,7 +3083,7 @@ if (/[?&]fps/.test(location.search)) {
 // ---------- World 2-1: Night Flight. Ride the unicorn left to right through the starry night, shooting rainbows ----------
 const FL = { HX: 13100, SCROLL: 140, MAXV: 400, S: 0.8, SHOT: 230 }; // home island x, auto-scroll and top flying speed (px/s), rider size, ms between shots
 class Flight extends Play {
-  constructor() { super('flight'); }
+  constructor(key = 'flight') { super(key); }
   init() { seed = 21; }
   create() {
     net.scene = this;
@@ -2826,7 +3094,7 @@ class Flight extends Play {
     stick.rest();
     document.querySelector('header p').textContent = 'Night Flight: stick or WASD to fly, 🌈 or Space to shoot rainbows';
     this.stageId = 'w2-1'; this.lvl = 'w2-1'; this.power = true; document.body.classList.remove('nopower');
-    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'w2-2', prompt: 'Tap for World 2-2: Free Fall' };
+    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'croc', prompt: 'Tap for ' + lvlName('croc') };
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
     this.runId = (this.runId || 0) + 1;
@@ -2864,7 +3132,7 @@ class Flight extends Play {
     const guest = net.role === 'guest';
     this.scrollX = 0; this.flying = false; this.landing = false; this.done = false; this.t = 0; this.inv = 0; this.shotCD = 0;
     this.hearts = HEARTS; this.flies = 0; this.vx = 0; this.vy = 0; this.bolts = []; this.ghostBolts = [];
-    this.checkpoint = 0; this.introDone = false; this.introStarted = false; this.mounted = false; this.leaving = false; this.fired = false; this.updateWin = null;
+    this.checkpoint = 0; this.introDone = false; this.introStarted = false; this.mounted = false; this.leaving = false; this.fired = false; this.updateWin = null; this.going = false;
     this.startY = guest ? 360 : 240; this.px = 200; this.py = this.startY;
     this.rider = this.makeRider(this.me, 5); this.rider.ctn.setVisible(false);
     this.standFrog = this.add.image(guest ? 150 : 230, 400, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
@@ -2873,7 +3141,7 @@ class Flight extends Play {
     // minimap under the hearts: start to home, checkpoint dots, a little head per frog
     const mx0 = VW - 196, mx1 = VW - 24, my = 82, x0 = 600, span = FL.HX - x0;
     this.miniAt = x => mx0 + (mx1 - mx0) * Phaser.Math.Clamp((x - x0) / span, 0, 1);
-    const mg = this.add.graphics().setScrollFactor(0).setDepth(10);
+    const mg = this.miniG = this.add.graphics().setScrollFactor(0).setDepth(10);
     mg.lineStyle(8, 0x1f3a24).lineBetween(mx0, my, mx1, my).lineStyle(4, 0xffffff).lineBetween(mx0, my, mx1, my);
     this.cps.forEach(c => mg.fillStyle(0x1f3a24).fillCircle(this.miniAt(c.x), my, 6).fillStyle(0x5cc35b).fillCircle(this.miniAt(c.x), my, 4));
     mg.fillStyle(0x1f3a24).fillCircle(mx1, my, 8).fillStyle(0x2f78c4).fillCircle(mx1, my, 6);
@@ -2882,7 +3150,7 @@ class Flight extends Play {
     this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,X', false);
     this.input.keyboard.enabled = !$('pick').classList.contains('show') && !$('lobby').classList.contains('show');
-    if (net.conn) this.addFriend();
+    if (net.conn && net.friendIn) this.addFriend();
     // test hook: ?at=6000 skips the take-off and starts flying from there
     const at = parseInt(new URLSearchParams(location.search).get('at'), 10);
     if (at > 0) { this.standFrog.setVisible(false); this.mount(); this.scrollX = at; this.px = at + 200; this.introDone = true; this.flying = true; }
@@ -3018,9 +3286,7 @@ class Flight extends Play {
 
     // build it
     this.isle('isleStart', 200, 400, 420);
-    this.isle('isleHome', FL.HX, 400, 560);
-    this.pondAt = { x: FL.HX + 40, y: 409 };
-    this.pond(this.pondAt.x, this.pondAt.y);
+    this.pondAt = { x: FL.HX + 40, y: 409 }; // (no home island any more: she flies on, into the boss)
     this.walls = this.walls.map((w, i) => this.darkWall(i, w.x, w.w, w.h, w.top));
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'fly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
@@ -3052,7 +3318,7 @@ class Flight extends Play {
   startIntro() {
     this.introStarted = true;
     const f = this.standFrog, r = this.rider, c = r.ctn, sx = f.x + 95;
-    this.say('World 2-1: Night Flight');
+    this.say(lvlName('w2-1'));
     c.setVisible(true).setScale(FL.S, FL.S).setPosition(sx + 520, -200); r.frog.setVisible(false); // she faces left, towards you
     this.tweens.add({ targets: c, x: sx, y: 400, duration: reduce ? 0 : 1000, ease: 'Sine.out', onComplete: () => {
       this.dust.explode(8, sx, 400);
@@ -3152,6 +3418,24 @@ class Flight extends Play {
     });
   }
 
+  // ---------- the end of Night Flight: she speeds off to the right, off the screen, and on to the boss ----------
+  flyOff() {
+    this.landing = true; this.vx = this.vy = 0; this.leaving = true;
+    this.tweens.add({ targets: this, px: this.scrollX + VW + 300, py: 260, duration: reduce ? 0 : 1500, ease: 'Sine.in', onComplete: () => {
+      this.leaving = false; this.mounted = false; this.rider.ctn.setVisible(false);
+      this.home = true; send({ t: 'home' }); this.nextIfBoth();
+    } });
+  }
+
+  nextIfBoth() { // in co-op, wait for the partner to fly off too
+    if (this.going) return;
+    if (this.friend && this.friend.seen && !this.friendHome) {
+      if (!this.waitTxt) this.waitTxt = this.add.text(VW / 2, 150, 'Waiting for your friend…', { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      return;
+    }
+    this.going = true; this.time.delayedCall(400, () => goStage(this.stageInfo.next));
+  }
+
   // ---------- the end: she lands you by the home pond, and off she goes ----------
   land() {
     this.landing = true; this.vx = this.vy = 0;
@@ -3216,13 +3500,14 @@ class Flight extends Play {
 
   onNet(m) {
     const fr = this.friend;
+    if (m.t === 's') net.dropIn = false; // flying: everyone flies along together anyway
     if (m.t === 's' && fr) {
       Object.assign(fr, { tx: m.x, tb: m.b, rot: m.r, m: m.m, hurt: m.i });
       if (!fr.seen || Math.abs(m.x - fr.x) > 400) { fr.x = m.x; fr.b = m.b; }
       fr.seen = true;
     } else if (m.t === 'shot') this.ghostBolts.push({ img: this.add.image(m.x, m.y, 'rbBolt').setDepth(4.65).setAlpha(0.85) });
     else if (m.t === 'fk') { const e = this.enemies[m.i]; if (e) this.killEnemy(e, false); }
-    else if (m.t === 'home') { this.friendHome = true; if (this.done && this.updateWin) this.updateWin(); }
+    else if (m.t === 'home') { this.friendHome = true; if (this.done && this.updateWin) this.updateWin(); if (this.home && !this.done) this.nextIfBoth(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
     else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
   }
@@ -3237,7 +3522,7 @@ class Flight extends Play {
 
     // the camera glides right by itself; it stops at the home island
     const STOP = FL.HX - 560;
-    if (this.flying && !this.landing) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
+    if (this.flying && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
     cam.scrollX = this.scrollX;
     this.starsBg.tilePositionX = this.scrollX * 0.03;
     this.sky.forEach(c => { c.x -= c.speed * s; if (c.x - this.scrollX * c.sf < -320) c.x += VW + 1100; });
@@ -3251,7 +3536,7 @@ class Flight extends Play {
       if (len < 0.12) ax = ay = 0;
       const ease = Math.min(1, s * 7);
       this.vx += (ax * FL.MAXV - this.vx) * ease; this.vy += (ay * FL.MAXV - this.vy) * ease;
-      this.px += (this.vx + FL.SCROLL * (this.scrollX < STOP ? 1 : 0)) * s; this.py += this.vy * s;
+      this.px += (this.vx + FL.SCROLL * (this.scrollX < STOP && !this.arena ? 1 : 0)) * s; this.py += this.vy * s;
       const minX = this.scrollX + 70, maxX = this.scrollX + VW - 90;
       if (this.px < minX) { this.px = minX; this.vx = Math.max(0, this.vx); }
       if (this.px > maxX) { this.px = maxX; this.vx = Math.min(0, this.vx); }
@@ -3260,7 +3545,7 @@ class Flight extends Play {
       // shooting: hold the 🌈 button (or Space) for a stream of rainbows
       this.shotCD -= dt;
       if ((input.barf || k.SPACE.isDown || k.X.isDown) && this.shotCD <= 0) { this.shotCD = FL.SHOT; this.shoot(); }
-      if (this.scrollX >= STOP) this.land(); // she takes you down to the pond by herself
+      if (this.scrollX >= STOP && !this.arena) this.flyOff(); // the end: she flies off to the right, into the boss
     }
     if (this.inv > 0) this.inv -= dt;
 
@@ -3281,6 +3566,7 @@ class Flight extends Play {
       b.img.x += b.vx * s;
       if (Math.random() < 0.6) this.trail.emitParticleAt(b.img.x - 30, b.img.y + (Math.random() - 0.5) * 10, 1);
       if (b.img.x > this.scrollX + VW + 60) { b.img.destroy(); return false; }
+      if (this.boltHit && this.boltHit(b)) { b.img.destroy(); return false; }
       for (const e of this.enemies) {
         if (!e.alive || !e.on) continue;
         const hit = e.type === 'bee' ? Math.hypot(b.img.x + 26 - e.x, b.img.y - e.y) < 34 : Math.abs(b.img.x + 26 - e.x) < 92 && Math.abs(b.img.y - e.y) < 42;
@@ -3387,6 +3673,248 @@ class Flight extends Play {
   }
 }
 
+// ---------- Level 7: Bombardiro Crocodilo. Still on the unicorn, one screen, no scrolling: shoot the crocodile plane 10 times.
+// He warns before each attack: flashing yellow and shaking, then a volley of bombs lobbed at you;
+// flashing red with an aim line, then a dive straight across the screen at your height.
+// In co-op the host runs him and tells the partner where he is; the partner's hits are sent to the host.
+const CR = { HX: VW - 250, HP: 10 };
+class Croc extends Flight {
+  constructor() { super('croc'); }
+  init() { seed = 33; this.arena = true; }
+  create() {
+    super.create();
+    document.querySelector('header p').textContent = 'Bombardiro Crocodilo: stick or WASD to fly, 🌈 or Space to shoot. Watch for his warnings!';
+    this.stageId = 'croc'; this.lvl = 'croc';
+    this.stageInfo = { win: ['You beat Bombardiro Crocodilo!', 'You both beat him!'], next: 'w2-2', prompt: 'Tap for ' + lvlName('w2-2') };
+    [this.hud, this.flyCount, this.miniG, this.miniMe].forEach(o => o && o.setVisible(false));
+    this.miniFriend.setAlpha(0);
+    this.crocTextures();
+    const B = this.boss = { x: VW + 340, y: 250, hp: CR.HP, st: 'enter', t: 0, inv: 0, ty: 250, n: 0, cd: 0, left: 0 };
+    B.img = this.add.image(B.x, B.y, 'croc').setDepth(4.4);
+    B.aim = this.add.graphics().setDepth(4.3);
+    this.bombs = []; this.bombId = 0; this.out = false; this.wiping = false; this.bzT = 0;
+    this.bossName = this.add.text(VW / 2, 44, 'Bombardiro Crocodilo', { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(10);
+    this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(10);
+    this.drawBar();
+  }
+
+  buildFlight() { this.enemies = []; this.walls = []; this.flyList = []; this.pickups = []; this.cps = []; } // just him and the night sky
+
+  celebrate(f, pad) { // no flies to count here
+    super.celebrate(f, pad);
+    const base = this.updateWin;
+    this.updateWin = () => { base(); this.winText.setText(this.winText.text.replace(/\nFlies: [^\n]*/, '')); };
+    this.updateWin();
+  }
+
+  crocTextures() {
+    if (!this.textures.exists('crocBomb')) this.bake('crocBomb', 60, 34, g => { // pointing right
+      g.fillStyle(0x1f3a24).fillTriangle(4, 4, 18, 17, 4, 30); g.fillStyle(0x4e7a2e).fillTriangle(7, 9, 15, 17, 7, 25);
+      g.fillStyle(0x1f3a24).fillEllipse(32, 17, 50, 28); g.fillStyle(0x6b9a3c).fillEllipse(32, 17, 42, 20);
+      g.fillStyle(0xb7d77a).fillEllipse(38, 12, 16, 6);
+    });
+    if (!this.textures.exists('boom')) this.bake('boom', 128, 128, g => {
+      g.fillStyle(0x1f3a24).fillCircle(64, 64, 62); g.fillStyle(0xe8434a).fillCircle(64, 64, 57);
+      g.fillStyle(0xf6913a).fillCircle(64, 64, 44); g.fillStyle(0xfcd440).fillCircle(64, 64, 28); g.fillStyle(0xffffff).fillCircle(64, 64, 13);
+    });
+  }
+
+  startIntro() { // already riding: fly in from the left
+    this.standFrog.setVisible(false); this.mount(); this.introStarted = true; this.introDone = true;
+    this.px = -140; this.py = net.role === 'guest' && net.conn ? 340 : 220;
+    this.tweens.add({ targets: this, px: 210, duration: reduce ? 0 : 1100, ease: 'Sine.out', onComplete: () => { this.flying = true; } });
+    this.say(lvlName('croc'));
+  }
+
+  auth() { return !(net.role === 'guest' && net.conn && this.friend); } // who runs the boss
+
+  drawBar() {
+    const B = this.boss, g = this.bossBar.clear(), w = 300, x = VW / 2 - w / 2, y = 64;
+    if (!B || B.st === 'dead' || B.st === 'gone') return;
+    g.fillStyle(0x1f3a24).fillRoundedRect(x - 4, y - 4, w + 8, 22, 9);
+    g.fillStyle(0xffffff, 0.25).fillRoundedRect(x, y, w, 14, 6);
+    if (B.hp > 0) g.fillStyle(B.hp <= CR.HP / 2 ? 0xe8434a : 0xf6913a).fillRoundedRect(x, y, w * B.hp / CR.HP, 14, 6);
+  }
+
+  inEllipse(x, y, B, pad) { const dx = (x - B.x) / (180 + pad), dy = (y - (B.y + 10)) / (78 + pad); return dx * dx + dy * dy < 1; }
+
+  update(time, dt) {
+    super.update(time, dt);
+    if (menuOpen() || $('lobby').classList.contains('show')) return;
+    this.bossStep(dt);
+    this.bombStep(dt);
+    if (this.out) this.outStep(dt);
+  }
+
+  bossStep(dt) {
+    const B = this.boss;
+    if (!B || B.st === 'gone') return;
+    B.t += dt; if (B.inv > 0) B.inv -= dt;
+    const angry = B.hp <= CR.HP / 2, sp = angry ? 1.35 : 1;
+    if (B.st === 'dead') return;
+    if (this.auth()) this.bossAI(dt, sp, angry);
+    else if (B.net) { const k = Math.min(1, dt / 1000 * 14); B.x += (B.net.x - B.x) * k; B.y += (B.net.y - B.y) * k; if (B.st !== B.net.st) { B.st = B.net.st; B.t = 0; } B.ty = B.net.ty; }
+    const img = B.img;
+    img.setPosition(B.x, B.y + (reduce ? 0 : Math.sin(this.t / 300) * 6));
+    if (B.inv > 0 && Math.floor(B.inv / 70) % 2) img.setTintFill(0xffffff);
+    else if (B.st === 'warnB') Math.floor(B.t / 100) % 2 ? img.setTint(0xffe066) : img.clearTint();
+    else if (B.st === 'warnD') Math.floor(B.t / 100) % 2 ? img.setTint(0xff6b6b) : img.clearTint();
+    else if (angry) img.setTint(0xffc9bd); else img.clearTint();
+    if ((B.st === 'warnB' || B.st === 'warnD') && !reduce) img.x += (Math.random() - 0.5) * 8; // revving up
+    img.setRotation(B.st === 'dive' ? -0.1 : B.st === 'warnD' ? 0.1 : reduce ? 0 : Math.sin(this.t / 500) * 0.03);
+    const a = B.aim.clear();
+    if (B.st === 'warnD') { a.lineStyle(7, 0xff6b6b, 0.55 + 0.3 * Math.sin(this.t / 60)); for (let x = B.x - 210; x > -30; x -= 64) a.lineBetween(x, B.ty, x - 34, B.ty); }
+    if (B.st !== 'enter' && !this.out && this.mounted && !this.landing) { const hb = this.hitbox(); if (this.inEllipse(hb.cx, hb.cy, B, 30)) this.hurtFly(B.y); }
+  }
+
+  bossAI(dt, sp, angry) {
+    const B = this.boss, k = v => Math.min(1, dt / 1000 * v), go = st => { B.st = st; B.t = 0; };
+    const target = () => { // aim at a frog: yours, or every other time your partner's
+      const fr = this.friend;
+      const ty = fr && fr.seen && fr.m && B.n % 2 ? fr.b - 60 : this.py - 60;
+      return Phaser.Math.Clamp(ty, 120, VH - 70);
+    };
+    if (B.st === 'enter') { B.x += (CR.HX - B.x) * k(1.8); if (Math.abs(B.x - CR.HX) < 8) go('idle'); }
+    else if (B.st === 'idle') {
+      B.ty = target(); B.y += (B.ty - B.y) * k(1.3 * sp); B.x += (CR.HX - B.x) * k(2);
+      if (B.t > (angry ? 1000 : 1600)) { B.n++; go(B.n % 2 ? 'warnB' : 'warnD'); }
+    } else if (B.st === 'warnB') { if (B.t > 750 / sp) { go('bombs'); B.left = angry ? 4 : 3; B.cd = 0; } }
+    else if (B.st === 'bombs') {
+      B.cd -= dt;
+      if (B.cd <= 0 && B.left > 0) { B.cd = 180; B.left--; this.dropBomb(); }
+      if (B.left <= 0 && B.t > 800) go('idle');
+    } else if (B.st === 'warnD') { B.x += 50 * dt / 1000; B.ty = target(); if (B.t > 950 / sp) go('dive'); }
+    else if (B.st === 'dive') {
+      B.x -= 980 * sp * dt / 1000; B.y += (B.ty - B.y) * k(7);
+      if (B.x < -280) { B.x = VW + 300; B.y = 130 + Math.random() * 280; go('back'); }
+    } else if (B.st === 'back') { B.x += (CR.HX - B.x) * k(2.2); if (Math.abs(B.x - CR.HX) < 8) go('idle'); }
+    if (net.conn) { this.bzT -= dt; if (this.bzT <= 0) { this.bzT = 50; send({ t: 'bz', x: Math.round(B.x), y: Math.round(B.y), st: B.st, ty: Math.round(B.ty), hp: B.hp }); } }
+  }
+
+  dropBomb() { // lobbed from his belly, towards the frogs
+    const B = this.boss, m = { t: 'bomb', id: ++this.bombId, x: Math.round(B.x - 40), y: Math.round(B.y + 50), vx: -Math.round(250 + Math.random() * 170), vy: -Math.round(80 + Math.random() * 200) };
+    this.makeBomb(m); send(m);
+  }
+
+  makeBomb(m) { this.bombs.push({ ...m, img: this.add.image(m.x, m.y, 'crocBomb').setDepth(4.6) }); }
+
+  bombStep(dt) {
+    const s = Math.min(dt, 50) / 1000, hb = this.hitbox();
+    this.bombs = this.bombs.filter(b => {
+      b.vy += 520 * s; b.x += b.vx * s; b.y += b.vy * s;
+      b.img.setPosition(b.x, b.y).setRotation(Math.atan2(b.vy, b.vx));
+      if (b.y > VH + 60 || b.x < -80) { b.img.destroy(); return false; }
+      if (!this.out && this.mounted && !this.landing && Math.abs(b.x - hb.cx) < 48 && Math.abs(b.y - hb.cy) < 46) { this.boom(b.x, b.y, 0.8); b.img.destroy(); this.hurtFly(b.y); return false; }
+      return true;
+    });
+  }
+
+  boom(x, y, sc) {
+    const b = this.add.image(x, y, 'boom').setDepth(6).setScale(sc * 0.3);
+    this.tweens.add({ targets: b, scale: sc * 1.4, alpha: 0, duration: reduce ? 0 : 420, ease: 'Quad.out', onComplete: () => b.destroy() });
+    this.sparks.explode(8, x, y);
+  }
+
+  // a rainbow hits a bomb (it pops) or him (10 hits, with a short flash after each one)
+  boltHit(b) {
+    const B = this.boss, bx = b.img.x + 26, by = b.img.y;
+    const bomb = this.bombs.find(q => Math.hypot(q.x - bx, q.y - by) < 30);
+    if (bomb) { this.boom(bomb.x, bomb.y, 0.6); bomb.img.destroy(); this.bombs = this.bombs.filter(q => q !== bomb); send({ t: 'bx', id: bomb.id }); return true; }
+    if (!B || B.st === 'dead' || B.st === 'gone' || B.st === 'enter' || !this.inEllipse(bx, by, B, 0)) return false;
+    this.sparks.explode(6, bx, by);
+    if (B.inv > 0) return true;
+    if (this.auth()) this.hitBoss(); else { B.inv = 650; send({ t: 'bh' }); }
+    return true;
+  }
+
+  hitBoss() {
+    const B = this.boss;
+    if (B.st === 'dead' || B.st === 'gone' || B.inv > 0) return;
+    B.hp--; B.inv = 650; this.cameras.main.shake(120, 0.004); this.drawBar();
+    if (B.hp <= 0) { send({ t: 'bdead' }); this.bossDead(); }
+  }
+
+  // beaten: explosions all over him, tongue out, and down he goes out of the sky. Then the unicorn lands you
+  bossDead() {
+    const B = this.boss;
+    if (B.st === 'dead' || B.st === 'gone') return;
+    B.st = 'dead'; B.t = 0; B.hp = 0; B.aim.clear(); B.img.clearTint().setRotation(0);
+    this.bombs.forEach(b => b.img.destroy()); this.bombs = [];
+    this.bossBar.clear(); this.tweens.add({ targets: this.bossName, alpha: 0, duration: 600 });
+    const img = B.img;
+    for (let i = 0; i < 9; i++) this.time.delayedCall(i * 140, () => { this.boom(img.x + Phaser.Math.Between(-170, 150), img.y + Phaser.Math.Between(-70, 70), 0.7 + Math.random() * 0.6); this.cameras.main.shake(110, 0.006); });
+    this.time.delayedCall(650, () => img.setTexture('crocOut'));
+    if (!reduce) this.tweens.add({ targets: img, x: img.x + 6, duration: 50, yoyo: true, repeat: 20 });
+    this.time.delayedCall(1600, () => {
+      this.tweens.add({ targets: img, y: VH + 340, x: img.x - 140, rotation: -0.75, duration: reduce ? 0 : 1800, ease: 'Quad.in',
+        onUpdate: () => { if (Math.random() < 0.6) this.dust.explode(1, img.x + 90, img.y - 30); },
+        onComplete: () => { B.st = 'gone'; img.setVisible(false); this.unicornLands(); } });
+    });
+  }
+
+  unicornLands() {
+    if (this.out) this.endOut(true);
+    this.isle('isleCroc', VW / 2 + 40, 400, 540);
+    this.pondAt = { x: VW / 2 + 80, y: 409 };
+    this.pond(this.pondAt.x, this.pondAt.y);
+    this.cameras.main.flash(250, 255, 255, 255); this.sparks.explode(30, VW / 2, 420);
+    this.time.delayedCall(500, () => this.land());
+  }
+
+  // ---------- co-op: out for 3 seconds, then back next to your partner; both out and the fight starts again ----------
+  backToCheckpoint() {
+    const fr = this.friend;
+    if (this.boss && (this.boss.st === 'dead' || this.boss.st === 'gone')) { this.hearts = HEARTS; this.updateHearts(); return; }
+    if (fr && fr.seen && fr.m && !fr.out && net.conn) { this.goOut(); return; }
+    if (fr && fr.out) send({ t: 'bwipe' });
+    this.wipe(fr && fr.out ? 'Both out! Try again!' : 'Try again!');
+  }
+
+  wipe(msg) {
+    if (this.wiping) return;
+    this.wiping = true; this.say(msg || 'Both out! Try again!'); this.cameras.main.flash(300, 20, 20, 60);
+    this.time.delayedCall(800, () => this.scene.restart());
+  }
+
+  goOut() {
+    this.out = true; this.outT = 3000; this.flying = false; this.mounted = false; this.rider.ctn.setVisible(false);
+    send({ t: 'out' });
+    this.outText = this.add.text(VW / 2, 160, '', { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(12);
+  }
+
+  outStep(dt) {
+    const fr = this.friend;
+    if (!fr) { this.endOut(false); this.wipe('Try again!'); return; }
+    this.outT -= dt;
+    if (this.outText) this.outText.setText('Back in ' + Math.max(1, Math.ceil(this.outT / 1000)) + '…');
+    if (this.outT <= 0) this.endOut(true);
+  }
+
+  endOut(respawn) {
+    if (!this.out) return;
+    this.out = false; if (this.outText) { this.outText.destroy(); this.outText = null; }
+    if (!respawn) return;
+    const fr = this.friend, x = fr ? fr.x : 210, y = fr ? fr.b : 260;
+    this.rider.ctn.setPosition(x, y); this.mount(); this.px = x; this.py = y;
+    this.flying = !this.landing; this.hearts = HEARTS; this.updateHearts(); this.inv = 2000;
+    this.sparks.explode(20, x, y - 60);
+    send({ t: 'back' });
+  }
+
+  onNet(m) {
+    const B = this.boss, fr = this.friend;
+    if (m.t === 'bz') { if (B && B.st !== 'dead' && B.st !== 'gone') { B.net = m; if (m.hp !== B.hp) { B.hp = m.hp; this.drawBar(); } } }
+    else if (m.t === 'bomb') this.makeBomb(m);
+    else if (m.t === 'bx') { const b = this.bombs.find(q => q.id === m.id); if (b) { this.boom(b.x, b.y, 0.6); b.img.destroy(); this.bombs = this.bombs.filter(q => q !== b); } }
+    else if (m.t === 'bh') { if (this.auth()) this.hitBoss(); }
+    else if (m.t === 'bdead') this.bossDead();
+    else if (m.t === 'out') { if (fr) fr.out = true; if (this.out) { send({ t: 'bwipe' }); this.wipe(); } }
+    else if (m.t === 'back') { if (fr) fr.out = false; }
+    else if (m.t === 'bwipe') this.wipe();
+    else super.onNet(m);
+  }
+}
+
 // ---------- World 2-2: Free Fall. From the sky island down to the ground: clouds catch you, the 🌈 fart-dive goes straight through them ----------
 const DEPTH = 7000, FALL_MAX = 470, DIVE_V = 980, DIVE_MS = 750, HOP = 380;
 class Fall extends Climb {
@@ -3400,7 +3928,7 @@ class Fall extends Climb {
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
     this.cameras.main.setSize(CW, CH);
     document.querySelector('header p').textContent = 'Free Fall: A/D or arrows to steer, Space for a rainbow dive through the clouds';
-    this.stageInfo = { win: ['Down on the ground!', 'Both frogs down!'], next: 'w2-3', prompt: 'Tap for World 2-3: Run!' };
+    this.stageInfo = { win: ['Down on the ground!', 'Both frogs down!'], next: 'w2-3', prompt: 'Tap for ' + lvlName('w2-3') };
     this.stageId = 'w2-2'; this.lvl = 'w2-2'; this.power = true; document.body.classList.remove('nopower');
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0; this.coop = !!net.conn;
@@ -3512,7 +4040,7 @@ class Fall extends Climb {
     this.keys = this.input.keyboard.addKeys('LEFT,RIGHT,UP,A,D,W,SPACE,X', false);
     this.input.keyboard.enabled = !$('pick').classList.contains('show');
     this.arrow = this.add.graphics().setScrollFactor(0).setDepth(10);
-    if (net.conn) this.addFriend();
+    if (net.conn && net.friendIn) this.addFriend();
     this.events.on('postupdate', this.place, this);
     this.events.on('postupdate', this.camStep, this);
     this.ip = { px: b.center.x, py: b.bottom, cx: b.center.x, cy: b.bottom };
@@ -3520,7 +4048,7 @@ class Fall extends Climb {
       if (Math.abs(ip.cx - ip.px) > 150 || Math.abs(ip.cy - ip.py) > 150) { ip.px = ip.cx; ip.py = ip.cy; } };
     const world = this.physics.world; world.on('worldstep', onStep);
     this.events.once('shutdown', () => { this.events.off('postupdate', this.place, this); this.events.off('postupdate', this.camStep, this); if (world) world.off('worldstep', onStep); });
-    this.say('World 2-2: Free Fall');
+    this.say(lvlName('w2-2'));
   }
 
   // a bee flying side to side between two rows of clouds
@@ -3645,7 +4173,7 @@ class Fall extends Climb {
   }
 }
 
-const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['tungBat', tungBatSvg, 40, 160]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
+const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
   new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: VW, height: VH,
@@ -3654,8 +4182,8 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
-    }, Play, Climb, Flight, Fall]
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'croc' ? 'croc' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
+    }, Play, Climb, Flight, Croc, Fall]
   });
 });
 }
