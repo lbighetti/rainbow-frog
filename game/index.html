@@ -463,6 +463,10 @@ const STAGES = {
 const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
+  { // finished the level with your shield on? it comes with you
+    const G = window.GAME, sc = G && G.scene && G.scene.getScenes(true).find(x => x.sys.settings.key !== 'boot');
+    net.carryShield = !!(sc && sc.shield && (sc.done || sc.home || sc.riding) && id !== (sc.stageId || sc.lvl));
+  }
   net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping', 'turn', 'next']);
@@ -789,7 +793,7 @@ class Play extends Phaser.Scene {
     // state
     this.hopY = 0; // the scene object survives a restart: reset the win hop
     this.barfs = this.power ? 3 : 0; this.facing = 1; this.coyote = 0; this.buffer = 0; this.done = false;
-    this.inv = 0; this.shield = false; this.cut = false;
+    this.inv = 0; this.shield = !!net.carryShield; net.carryShield = false; this.cut = false;
     this.sq = { x: 1, y: 1 }; this.lean = 0; this.wasGround = false; this.airVy = 0; this.runDust = 0; this.t = 0;
     this.checkpoint = { ...sp };
     this.makeHud('Rainbows', 5);
@@ -956,7 +960,7 @@ class Play extends Phaser.Scene {
       hint(x - 40, c.top - 170, '🌈 button: rainbow bridge!');
       over(280, 280); cloud(300, 400);
       gap(140); c = cloud(260, 370); fly(c.x + 130, c.top - 80);
-      over(300, 270); c = cloud(320, 400); bubble(c.x + 110, c.top - 110);
+      over(300, 270); c = cloud(320, 400);
       gap(130); c = cloud(260, 390);
       gap(120); vmover(180, 470, 270, 5);
       gap(110); vmover(200, 470, 270, 5, 0.5); // opposite: down while the first one is up
@@ -1671,7 +1675,7 @@ class Play extends Phaser.Scene {
   }
 
   // rainbow shields, in every level: fly or jump into a bubble, and it pops instead of you losing a heart
-  shieldInit() { this.bubbles = []; this.shield = false; this.shieldImg = null; }
+  shieldInit() { this.bubbles = []; this.shield = !!net.carryShield; net.carryShield = false; this.shieldImg = null; }
   shieldDraw() { if (!this.shieldImg) this.shieldImg = this.add.image(0, 0, 'bubble').setDepth(5.5).setVisible(false); }
   bubbleCheck(x, y) { // x, y: the middle of your frog
     if (!this.bubbles) return;
