@@ -1014,6 +1014,7 @@ class Play extends Phaser.Scene {
     rnd(0, 1); rnd(0, 1);
     const z = this.add.zone(sg.x + w / 2, sg.top + 30, w, 50);
     this.ground.add(z);
+    if (this.lvl === 'w2-4') Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); // Lily Pad Sea: no edge to bump into when you jump out of the water
     // ponds: start, checkpoint and home
     if (sg.kind === 'start') {
       this.pond(sg.x + 150, sg.top + 14, 'Start', 0.55);
@@ -2082,8 +2083,9 @@ class Play extends Phaser.Scene {
     // a round bowl, not a pool: deep in the middle, shallow at the edges
     const bowl = x => Math.max(22, h * Math.pow(Math.max(0, 1 - Math.pow(Math.abs((x - cx) / (w / 2)), 2.2)), 0.5));
     L.bowl = bowl;
-    zone(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore
-    zone(L.x2, sg.x + sg.w, spec.fall ? L.y1 + 24 : sg.top + 5, L.y2 + 10); // right shore (for a waterfall: a low lip the water spills over)
+    const shore = (x1, x2, y1, y2) => { zone(x1, x2, y1, y2); Object.assign(this.ground.getLast(true).body.checkCollision, { down: false, left: false, right: false }); }; // stand on it, but no wall inside the lake
+    shore(sg.x, L.x1, sg.top + 5, L.y2 + 10); // left shore
+    shore(L.x2, sg.x + sg.w, spec.fall ? L.y1 + 24 : sg.top + 5, L.y2 + 10); // right shore (for a waterfall: a low lip the water spills over)
     for (let x = L.x1; x < L.x2; x += 20) { const x2 = Math.min(L.x2, x + 20), d = Math.min(bowl(x), bowl(x2)); zone(x, x2, L.y1 + d, L.y2 + 24); } // the bowl, in slices
     const pts = [{ x: 0, y: 0 }]; for (let x = 0; x <= w; x += 8) pts.push({ x, y: bowl(L.x1 + x) }); pts.push({ x: w, y: 0 });
     const back = this.bake('lakeB' + i, w + 16, h + 16, g => {
