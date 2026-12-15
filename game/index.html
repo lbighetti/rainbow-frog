@@ -79,15 +79,14 @@ button,label,a,input,#lobby{touch-action:manipulation}
 @media(max-width:480px){.frogs{gap:6px}.frogBtn{font-size:12px;padding:4px 2px}.frogBtn img{max-width:52px}} /* phones: the four frogs stay in one row */
 .carWrap{position:relative;margin-top:12px}.carWrap[hidden]{display:none}
 /* the level carousel: one card per level (a big picture, the number, the name), swipe or tap the arrows; the middle one is chosen */
-.stages{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - 95px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.stages::-webkit-scrollbar{display:none}
-.stages .stageBtn{flex:0 0 190px;margin:0 -40px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 14px;border-radius:22px;line-height:1.1;text-align:center;
-  background:var(--bg,#f3faff);opacity:0;transform:scale(.62);transition:box-shadow .2s;position:relative;z-index:0;will-change:transform,opacity}
+.stages{position:relative;z-index:0;height:232px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.stages .stageBtn{position:absolute;left:50%;top:50%;width:190px;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 14px;border-radius:22px;line-height:1.1;text-align:center;
+  background:var(--bg,#f3faff);opacity:0;transform:scale(.62);transition:box-shadow .2s;will-change:transform,opacity}
 .stages .stageBtn .ico{font-size:84px;line-height:1.1}
 .stages .stageBtn small{font-size:14px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
 .stages .stageBtn .nm{font-size:21px;min-height:2.3em;display:flex;align-items:center}
-.stages .stageBtn.near{opacity:.65;transform:scale(.68);z-index:1} /* the levels just before and after, smaller at the sides */
-.stages .stageBtn[aria-pressed="true"]{opacity:1;transform:scale(1);z-index:2;box-shadow:0 0 0 5px #fcd440;background:var(--bg,#f3faff)}
+.stages .stageBtn.mid{box-shadow:0 0 0 5px #fcd440} /* the card in the middle: the level you'll play */
+.stages .stageBtn[aria-pressed="true"]{background:var(--bg,#f3faff)}
 .carArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:40px;height:40px;border-radius:50%;border:3px solid #1f3a24;background:#fcd440;font:inherit;font-size:24px;font-weight:800;line-height:1;color:#1f3a24;cursor:pointer;display:grid;place-items:center;padding:0}
 #carL{left:0}#carR{right:0}.carArrow:disabled{opacity:.3}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
@@ -710,9 +709,8 @@ const renderMenu = () => {
   $('menuCode').textContent = net.code || '…';
   $('menuJoin').hidden = !!net.conn;
   $('stagesWrap').hidden = guest;
-  const i = LEVELS.indexOf(net.stage);
-  document.querySelectorAll('.stageBtn').forEach(x => { x.setAttribute('aria-pressed', x.dataset.s === net.stage); x.classList.toggle('near', Math.abs(LEVELS.indexOf(x.dataset.s) - i) === 1); }); $('carL').disabled = i <= 0; $('carR').disabled = i >= LEVELS.length - 1;
-  if (!guest) { carCenter(false); carPaint(); }
+  document.querySelectorAll('.stageBtn').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === net.stage));
+  if (!guest) carSync();
   const taken = net.conn ? net.friendColor : null;
   if (guest && taken && net.pickColor === taken) { net.pickColor = null; net.picked = false; } // same frog: the one who joined gets another
   if (!net.pickColor || !net.picked) { // until you tap a frog yourself: the host is green, whoever joins is orange (green if orange is taken)
@@ -768,33 +766,59 @@ LEVELS.forEach((id, i) => {
   $('stages').append(b);
 });
 const pickStage = id => { if (!id || id === net.stage) return; net.stage = id; renderMenu(); tell('menu', { s: net.stage }); };
-let carBusy = 0; // while we scroll it ourselves, don't read the scroll back as a choice
-const carCenter = smooth => { const c = $('stages'), b = c.querySelector('[data-s="' + net.stage + '"]'); if (!b || !c.clientWidth) return;
-  const x = b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2; if (Math.abs(c.scrollLeft - x) < 2) return;
-  carBusy = Date.now() + (smooth ? 500 : 80); c.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); };
-document.querySelectorAll('.stageBtn').forEach(x => x.onclick = () => { pickStage(x.dataset.s); carCenter(true); });
-$('carL').onclick = () => { pickStage(LEVELS[Math.max(0, LEVELS.indexOf(net.stage) - 1)]); carCenter(true); };
-$('carR').onclick = () => { pickStage(LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(net.stage) + 1)]); carCenter(true); };
-// while the strip moves, every card's size and fade follow its distance from the middle, so it slides under your finger
+// the carousel moves itself (no page scrolling): drag it, fling it, it glides and settles on a card.
+// carP is where it is, in cards (0 = the first level in the middle)
+const CAR_STEP = 118, carN = LEVELS.length;
+let carP = 0, carGoal = null, carRaf = 0, carLast = 0, carDrag = null;
 const carPaint = () => {
-  const c = $('stages'), mid = c.scrollLeft + c.clientWidth / 2, cards = c.querySelectorAll('.stageBtn');
-  if (cards.length < 2) return;
-  const step = cards[1].offsetLeft - cards[0].offsetLeft || 110;
-  cards.forEach(b => {
-    const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) / step, k = Math.min(d, 1);
-    b.style.transform = 'scale(' + (1 - 0.32 * k - 0.06 * Math.max(0, Math.min(d - 1, 1))).toFixed(3) + ')';
+  const near = Math.round(carP);
+  document.querySelectorAll('#stages .stageBtn').forEach((b, i) => {
+    const off = i - carP, d = Math.abs(off), k = Math.min(d, 1);
+    if (d > 2.6) { b.style.visibility = 'hidden'; return; }
+    b.style.visibility = 'visible';
+    const sc = 1 - 0.32 * k - 0.08 * Math.max(0, Math.min(d - 1, 1));
+    b.style.transform = 'translate(-50%,-50%) translateX(' + (off * CAR_STEP).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
     b.style.opacity = (d <= 1 ? 1 - 0.35 * d : Math.max(0, 0.65 * (2 - d))).toFixed(3);
-    b.style.zIndex = d < 0.5 ? 3 : d < 1.5 ? 2 : 1;
+    b.style.zIndex = 10 - Math.round(d * 2);
+    b.classList.toggle('mid', i === near);
   });
+  $('carL').disabled = carP < 0.5; $('carR').disabled = carP > carN - 1.5;
 };
-let carRaf = 0, carT = 0; // swiping: whichever card stops in the middle is the level
-$('stages').addEventListener('scroll', () => { if (!carRaf) carRaf = requestAnimationFrame(() => { carRaf = 0; carPaint(); }); }, { passive: true });
-$('stages').addEventListener('scroll', () => { clearTimeout(carT); carT = setTimeout(() => {
-  if (Date.now() < carBusy) return;
-  const c = $('stages'), mid = c.scrollLeft + c.clientWidth / 2; let best = null, d0 = 1e9;
-  c.querySelectorAll('.stageBtn').forEach(b => { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < d0) { d0 = d; best = b; } });
-  if (best) pickStage(best.dataset.s);
-}, 120); }, { passive: true });
+const carTick = now => { // glide towards the goal card, then choose it
+  const dt = Math.min(50, now - (carLast || now)); carLast = now; carRaf = 0;
+  if (carGoal === null || carDrag) return;
+  carP += (carGoal - carP) * (1 - Math.exp(-dt / 110));
+  if (Math.abs(carGoal - carP) < 0.004) { carP = carGoal; carPaint(); const g = carGoal; carGoal = null; pickStage(LEVELS[g]); return; }
+  carPaint(); carRaf = requestAnimationFrame(carTick);
+};
+const carGo = i => { carGoal = Math.max(0, Math.min(carN - 1, i)); carLast = 0; if (!carRaf) carRaf = requestAnimationFrame(carTick); };
+const carSync = () => { if (carDrag || carGoal !== null) return; carP = Math.max(0, LEVELS.indexOf(net.stage)); carPaint(); };
+$('carL').onclick = () => carGo(Math.round(carGoal ?? carP) - 1);
+$('carR').onclick = () => carGo(Math.round(carGoal ?? carP) + 1);
+{
+  const el = $('stages');
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    carDrag = { x0: e.clientX, p0: carP, moved: false, hist: [[e.timeStamp, e.clientX]], card: e.target.closest('.stageBtn'), id: e.pointerId };
+    carGoal = null; try { el.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  el.addEventListener('pointermove', e => {
+    const D = carDrag; if (!D || e.pointerId !== D.id) return;
+    const dx = e.clientX - D.x0; if (Math.abs(dx) > 6) D.moved = true;
+    let p = D.p0 - dx / CAR_STEP;
+    if (p < 0) p *= 0.35; else if (p > carN - 1) p = carN - 1 + (p - carN + 1) * 0.35; // stretchy at the ends
+    carP = p; carPaint();
+    D.hist.push([e.timeStamp, e.clientX]); if (D.hist.length > 6) D.hist.shift();
+  });
+  const up = e => {
+    const D = carDrag; if (!D || e.pointerId !== D.id) return; carDrag = null;
+    if (!D.moved) { const i = D.card ? LEVELS.indexOf(D.card.dataset.s) : -1; carGo(i >= 0 ? i : Math.round(carP)); return; } // a tap on a card
+    const [t0, x0] = D.hist[0], [t1, x1] = D.hist[D.hist.length - 1], v = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0; // px per ms
+    carGo(Math.round(carP - v * 320 / CAR_STEP)); // a fling keeps going a few cards
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('click', e => e.preventDefault());
+}
 $('pickName').addEventListener('change', () => tell('menu'));
 $('menuJoin').onsubmit = e => { e.preventDefault(); const v = $('menuJoinCode').value; $('menuJoinCode').blur(); join(v); };
 $('pickGo').onclick = () => {
