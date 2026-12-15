@@ -515,7 +515,7 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
   'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
@@ -528,10 +528,11 @@ const STAGES = {
   'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
   'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
   'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: 'The water pushes you along. Pipes shoot you up! Watch the ceiling for cockroaches' },
-  'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'w1-1', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
+  'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
+  'space': { name: 'Level 13', title: 'Asteroids', next: 'w1-1', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Dodge the meteors and black holes' },
   'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach'];
+const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
   unzoom();
@@ -847,6 +848,7 @@ class Play extends Phaser.Scene {
     P.add.existing(this.box);
     const b = this.box.body;
     b.setMaxVelocity(RUN + 80, MAX_FALL).setCollideWorldBounds(true);
+    if (this.lowG) b.setMaxVelocity(RUN + 80, MAX_FALL * 0.7);
     this.frog = this.add.image(120, 300, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
     P.add.collider(this.box, this.ground);
     P.add.collider(this.box, this.rainbows);
@@ -896,6 +898,7 @@ class Play extends Phaser.Scene {
     if (this.boss && this.boss.kind === 'roach') this.roachIntro();
     if (this.theme) this.sky.forEach(c => c.setVisible(false));
     if (this.lvl === 'sewer') this.showerIntro();
+    if (this.lowG) this.addHelmets();
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
   }
@@ -908,7 +911,7 @@ class Play extends Phaser.Scene {
     this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
     this.unicorn = null; this.safe = null; this.boss = null; this.drifters = [];
     this.house = null; this.lakes = null; this.fishes = []; this.wet = false; this.meadow = null; this.nextLake = null;
-    this.theme = null; this.jets = null; this.droppers = null;
+    this.theme = null; this.jets = null; this.droppers = null; this.lowG = 0; this.holes = null; this.orbiters = null; this.meteors = null;
     this.shots = []; this.crabs = []; this.spikes = []; this.pads = []; this.falls = []; this.sea = null; this.LH = H; this.onPad = false; this.thrownT = 0;
     const coop = !!net.conn;
     let x = 0;
@@ -934,6 +937,41 @@ class Play extends Phaser.Scene {
     const lake = (w, top, off, lw, fish) => { this.nextLake = { off, lw, d: 100, fish }; const sg = plat(w, top, 'lake'); this.nextLake = null; return sg; }; // an island with a lake in it
 
     let c;
+    if (this.lvl === 'space') { // space: rocks and drifting asteroids, low gravity; meteors from a third of the way, black holes in the last third
+      this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = [];
+      const rock = (w, top, kind = 'rock') => island(w, top, kind);
+      const drift = (w, fn) => { const x0 = x; this.addMover(w, t => fn(x0, t)); };
+      const lineX = (travel, w, top, period, ph = 0) => { drift(w, (x0, t) => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / period + ph) * Math.PI * 2)), top })); x += travel + w; };
+      const lineY = (w, lo, hi, period, ph = 0) => { drift(w, (x0, t) => ({ x: x0, top: (lo + hi) / 2 + (lo - hi) / 2 * Math.sin((t / period + ph) * Math.PI * 2) })); x += w; };
+      const diag = (travel, w, lo, hi, period, ph = 0) => { drift(w, (x0, t) => { const k = 0.5 - 0.5 * Math.cos((t / period + ph) * Math.PI * 2); return { x: x0 + travel * k, top: lo + (hi - lo) * k }; }); x += travel + w; };
+      const circle = (R, w, cy, period, ph = 0) => { const cx = x + R + w / 2; this.addMover(w, t => { const a = (t / period + ph) * Math.PI * 2; return { x: cx + R * Math.cos(a) - w / 2, top: cy + R * 0.6 * Math.sin(a) }; }); x += 2 * R + w; };
+      const orbit = (cx, cy, R, speed) => { this.fly(cx + R, cy); const f = this.flyList[this.flyList.length - 1]; this.tweens.killTweensOf(f); f.setTexture('dfly').setScale(0.55); this.orbiters.push({ f, cx, cy, R, speed, ph: rnd(0, 6) }); };
+      const hole = (hx, hy) => this.holes.push({ x: hx, y: hy });
+      c = rock(560, 420, 'start'); bubble(c.x + 470, c.top - 80);
+      gap(170); c = rock(260, 380); orbit(c.x + 130, c.top - 110, 70, 1.6);
+      lineX(260, 160, 330, 6); fly(x - 200, 250);
+      gap(60); c = rock(240, 400);
+      lineY(160, 260, 430, 5); gap(80); c = rock(220, 300); orbit(c.x + 110, c.top - 100, 60, -1.8);
+      diag(300, 150, 380, 260, 7); gap(60); c = rock(300, 360); hint(c.x + 150, c.top - 170, 'Tap 🌈 for a rainbow rocket!');
+      gap(260); c = rock(240, 330); fly(c.x - 130, 220);
+      circle(140, 150, 330, 8); gap(40);
+      c = rock(520, 410, 'cp'); this.meteorFrom = c.x;
+      gap(150); c = rock(240, 360); orbit(c.x + 120, c.top - 120, 80, 1.4);
+      lineX(300, 150, 300, 5, 0.3); gap(40); c = rock(220, 380);
+      diag(320, 150, 260, 420, 6); gap(50); c = rock(260, 340); fly(c.x + 130, 240);
+      lineY(150, 250, 430, 4.5, 0.5); gap(90); c = rock(240, 300); orbit(c.x + 120, c.top - 100, 70, -1.5);
+      gap(240); c = rock(260, 390);
+      circle(150, 150, 320, 7, 0.4); gap(40);
+      c = rock(520, 410, 'cp'); bubble(c.x + 260, c.top - 90); this.holeFrom = c.x;
+      gap(200); hole(x - 100, 220); c = rock(260, 380); orbit(c.x + 130, c.top - 110, 70, 1.7);
+      lineX(320, 150, 320, 6); hole(x - 230, 160); gap(50); c = rock(240, 400);
+      gap(230); hole(x - 115, 250); c = rock(220, 340);
+      diag(300, 150, 400, 280, 6.5); gap(60); c = rock(260, 360); fly(c.x + 130, 250); hole(c.x + 360, 200);
+      gap(230); c = rock(240, 320); orbit(c.x + 120, c.top - 110, 70, -1.6);
+      lineY(150, 260, 420, 5); gap(80);
+      c = rock(640, 410, 'home');
+      this.W = x + 40; this.spaceBack(); return;
+    }
     if (this.lvl === 'sewer') { // the sewers: brick ledges over flowing water, junk to ride, pipes that shoot you up
       this.theme = 'sewer'; this.sewerTextures(); this.LH = 760; const SEA = 600; this.lakes = []; this.jets = []; this.droppers = [];
       this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true, flow: 110 };
@@ -1180,7 +1218,7 @@ class Play extends Phaser.Scene {
   addMover(w, path) {
     const i = this.movers.length, key = this.theme ? this.junkTex('mover' + i, w, i) : this.cloudTex('mover' + i, w);
     const p0 = path(sharedT()), zy = this.theme ? 18 : 44;
-    const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(this.theme ? 5.65 : 1).setScale(1, this.theme ? 1 : 0.7);
+    const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(this.theme === 'sewer' ? 5.65 : 1).setScale(1, this.theme ? 1 : 0.7);
     const z = this.add.zone(p0.x + w / 2, p0.top + zy, w - 6, this.theme ? 30 : 82); this.moving.add(z); // the whole (squashed) cloud body
     this.movers.push({ img, z, w, path, x: p0.x, top: p0.top, zy });
   }
@@ -1414,6 +1452,108 @@ class Play extends Phaser.Scene {
     }
   }
 
+  // ---------- Level 13: space ----------
+  spaceTextures() {
+    if (this.textures.exists('dfly')) return;
+    this.bake('dfly', 120, 90, g => { // a green fly with dragon wings
+      const wing = (sx) => { g.fillStyle(0x1f3a24).fillTriangle(60, 44, 60 + sx * 56, 6, 60 + sx * 40, 50); g.fillStyle(0x7cc95a).fillTriangle(60, 44, 60 + sx * 50, 12, 60 + sx * 36, 46);
+        g.lineStyle(2, 0x2e7d32).lineBetween(60, 44, 60 + sx * 44, 18).lineBetween(60, 44, 60 + sx * 46, 34); };
+      wing(-1); wing(1);
+      g.fillStyle(0x1f3a24).fillEllipse(60, 54, 40, 34); g.fillStyle(0x3fa34d).fillEllipse(60, 54, 34, 28);
+      g.fillStyle(0xe5483b).fillCircle(50, 46, 7).fillCircle(70, 46, 7); g.fillStyle(0xffffff).fillCircle(48, 44, 2.5).fillCircle(68, 44, 2.5);
+    });
+    this.bake('helmet', 130, 120, g => { // the frog's space helmet
+      g.fillStyle(0xbfe8ff, 0.16).fillCircle(65, 58, 54);
+      g.lineStyle(5, 0x1f3a24).strokeCircle(65, 58, 55); g.lineStyle(3, 0xffffff, 0.95).strokeCircle(65, 58, 52);
+      g.lineStyle(6, 0xffffff, 0.75).beginPath(); g.arc(65, 58, 42, Math.PI * 1.1, Math.PI * 1.45); g.strokePath();
+      g.fillStyle(0xffffff, 0.9).fillCircle(38, 34, 5);
+      g.fillStyle(0x1f3a24).fillRoundedRect(22, 100, 86, 18, 8); g.fillStyle(0xb9c3c9).fillRoundedRect(25, 103, 80, 12, 6);
+    });
+    this.bake('meteor', 90, 60, g => {
+      [[0xfcd440, 46], [0xf6913a, 36], [0xe8434a, 26]].forEach(([c, l], k) => g.fillStyle(c, 0.85).fillTriangle(60, 30 - 14 + k * 4, 60, 30 + 14 - k * 4, 60 - l - 20, 30));
+      g.fillStyle(0x1f1a33).fillCircle(66, 30, 20); g.fillStyle(0x8d6e63).fillCircle(66, 30, 17); g.fillStyle(0x6d4c41).fillCircle(60, 25, 5).fillCircle(72, 36, 4);
+    });
+  }
+  spacePlat(key, w, depth, ox, oy) {
+    return this.bake(key, w + ox * 2, depth + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      const n = Math.max(5, Math.round(w / 50)), pts = [{ x: -4, y: 2 }, { x: w + 4, y: 2 }];
+      for (let k = 1; k < n; k++) { const fx = 1 - k / n, d = 1 - Math.pow(Math.abs(fx - 0.5) / 0.5, 2); pts.push({ x: w * fx + rnd(-8, 8), y: 20 + (depth * 0.7) * Math.max(0.15, d) * rnd(0.8, 1) }); }
+      g.fillStyle(0x7a7396).fillPoints(pts, true); g.lineStyle(6, 0x1f1a33).strokePoints(pts, true);
+      for (let k = 0; k < n; k++) { const cx = w * rnd(0.15, 0.85), cy = rnd(16, 20 + depth * 0.35); g.fillStyle(0x5f5980).fillEllipse(cx, cy, rnd(18, 34), rnd(8, 14)); g.fillStyle(0x938cb3).fillEllipse(cx, cy - 2, rnd(10, 20), 4); }
+      g.fillStyle(0x1f1a33).fillRoundedRect(-4, -2, w + 8, 14, 6); g.fillStyle(0xb3add0).fillRoundedRect(0, 1, w, 8, 4); // the flat top you walk on
+    });
+  }
+  rockTex(key, w, i) {
+    return this.bake(key, w + 16, 80, g => {
+      g.translateCanvas(8, 0);
+      g.fillStyle(0x1f1a33).fillEllipse(w / 2, 50, w + 6, 44); g.fillStyle(0x8a8378).fillEllipse(w / 2, 50, w, 38);
+      g.fillStyle(0x6d675e).fillCircle(w * 0.3, 52, 7).fillCircle(w * 0.65, 58, 5).fillCircle(w * 0.8, 46, 4);
+      g.fillStyle(0xb0a99c).fillEllipse(w / 2, 36, w * 0.8, 8);
+    });
+  }
+  spaceBack() {
+    this.add.rectangle(0, 0, VW, VH, 0x0b1030).setOrigin(0).setScrollFactor(0).setDepth(-10);
+    const g = this.add.graphics().setScrollFactor(0.15).setDepth(-9), span = this.W * 0.15 + VW + 100;
+    for (let k = 0; k < span / 6; k++) g.fillStyle(0xffffff, rnd(0.3, 1)).fillCircle(rnd(0, span), rnd(0, VH), rnd(0.8, 2.2));
+    const pl = this.add.graphics().setScrollFactor(0.08).setDepth(-9); // a far ringed planet and a moon
+    pl.fillStyle(0xf49ab0, 0.85).fillCircle(700, 120, 46); pl.lineStyle(6, 0xfcd440, 0.8).strokeEllipse(700, 124, 150, 30);
+    pl.fillStyle(0xd7dce8, 0.8).fillCircle(180, 90, 22);
+    this.holeG = this.add.graphics().setDepth(0.8); this.metG = this.add.graphics().setDepth(5.8);
+  }
+  addHelmets() {
+    this.helmet = this.add.image(0, 0, 'helmet').setDepth(5.2).setScale(0.6);
+    this.events.on('postupdate', () => {
+      const f = this.frog; this.helmet.setPosition(f.x, f.y - f.displayHeight * 0.58).setVisible(f.visible).setRotation(f.rotation);
+      const fr = this.friend;
+      if (fr && fr.img) { if (!fr.helmet) fr.helmet = this.add.image(0, 0, 'helmet').setDepth(5.1).setScale(0.6); fr.helmet.setPosition(fr.img.x, fr.img.y - fr.img.displayHeight * 0.58).setVisible(fr.img.visible); }
+    });
+  }
+  rocketFx(x, y) {
+    for (let k = 0; k < 6; k++) this.time.delayedCall(k * 30, () => this.sparks.explode(4, x + rnd(-6, 6), y + k * 4));
+    const p = this.add.image(x, y + 6, this.textures.exists('gas') ? 'gas' : 'dust').setDepth(4.9).setScale(0.4).setTint(RAINBOW[Math.floor(Math.random() * 6)]);
+    this.tweens.add({ targets: p, y: y + 50, scale: 1, alpha: 0, duration: 500, onComplete: () => p.destroy() });
+  }
+  spaceStep(t, dt) {
+    const b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, live = !this.done && !this.cut && !this.downed && !this.out;
+    this.orbiters.forEach(o => { if (!o.f.active) return; const a = t * o.speed + o.ph, x = o.cx + o.R * Math.cos(a), y = o.cy + o.R * 0.7 * Math.sin(a); o.f.setPosition(x, y).setFlipX(Math.cos(a) * o.speed > 0); o.f.body.reset(x, y); });
+    // black holes: a swirl that pulls you in. The middle costs a heart and spits you out
+    const g = this.holeG; g.clear();
+    this.holes.forEach(h => {
+      for (let k = 0; k < 5; k++) { g.lineStyle(4, [0x8b5bd6, 0x3f8fe0, 0xe8434a, 0xfcd440, 0x5cc35b][k], 0.6); g.beginPath(); g.arc(h.x, h.y, 26 + k * 16, t * (2 + k * 0.4) + k, t * (2 + k * 0.4) + k + 2.4); g.strokePath(); }
+      g.fillStyle(0x000000).fillCircle(h.x, h.y, 26); g.lineStyle(3, 0xffffff, 0.5).strokeCircle(h.x, h.y, 28);
+      const dx = h.x - bx, dy = h.y - (by - 10), d = Math.hypot(dx, dy) || 1;
+      if (!live || d > 250) return;
+      const k = 1 - d / 250;
+      this.box.x += dx / d * k * 230 * s; this.box.y += dy / d * k * 230 * s;
+      if (d < 38 && this.inv <= 0) { this.hurt(h.x); b.setVelocity(-Math.sign(dx || 1) * 320, -V0 * 0.9); this.inv = Math.max(this.inv, 1400); }
+    });
+    // meteors (from the first space checkpoint on): a streak warns where one will fly, then it comes
+    const mg = this.metG; mg.clear();
+    const v = this.cameras.main.worldView;
+    if (live && bx > this.meteorFrom) {
+      this.metT = (this.metT || 1500) - dt;
+      if (this.metT <= 0) {
+        this.metT = 2200 + Math.random() * 1200;
+        const sx = v.right + 80, sy = v.y + rnd(0, 1) * 150 - 40, tx = bx + (Math.random() - 0.5) * 160, ty = by + (Math.random() - 0.5) * 80;
+        const d = Math.hypot(tx - sx, ty - sy); this.meteors.push({ sx, sy, dx: (tx - sx) / d, dy: (ty - sy) / d, warn: 1000, x: sx, y: sy, img: null });
+      }
+    }
+    this.meteors = this.meteors.filter(m => {
+      if (m.warn > 0) {
+        m.warn -= dt; const a = 0.35 + 0.35 * Math.sin(this.t / 50);
+        for (let k = 0; k < 24; k++) mg.fillStyle(0xff4a3d, a).fillCircle(m.sx + m.dx * k * 45, m.sy + m.dy * k * 45, 4);
+        if (m.warn <= 0) m.img = this.add.image(m.sx, m.sy, 'meteor').setDepth(5.8).setRotation(Math.atan2(m.dy, m.dx));
+        return true;
+      }
+      m.x += m.dx * 760 * s; m.y += m.dy * 760 * s; m.img.setPosition(m.x, m.y);
+      if (Math.random() < 0.6) this.sparks.emitParticleAt(m.x - m.dx * 30, m.y - m.dy * 30, 1);
+      if (live && Math.hypot(m.x - bx, m.y - (by - 10)) < 40) this.hurt(m.x);
+      if (m.x < v.x - 200 || m.y > v.bottom + 200) { m.img.destroy(); return false; }
+      return true;
+    });
+  }
+
   // ---------- Level 11: the sewers ----------
   sewerTextures() {
     if (this.textures.exists('rat')) return;
@@ -1450,6 +1590,7 @@ class Play extends Phaser.Scene {
   }
   // brick ledges (sewer)
   themePlat(key, w, depth, ox, oy) {
+    if (this.theme === 'space') return this.spacePlat(key, w, depth, ox, oy);
     return this.bake(key, w + ox * 2, depth + oy + 40, g => {
       g.translateCanvas(ox, oy);
       for (let px = 30; px < w - 20; px += 180) { g.fillStyle(0x1f1208).fillRect(px - 3, 28, 40, depth); g.fillStyle(0x4a4f5c).fillRect(px, 28, 34, depth); g.fillStyle(0x3a3f4a).fillRect(px + 22, 28, 12, depth); } // pillars
@@ -1462,6 +1603,7 @@ class Play extends Phaser.Scene {
   }
   // junk to ride: a rubber duck, a flip-flop, a pizza box (walk on the top at y 31)
   junkTex(key, w, i) {
+    if (this.theme === 'space') return this.rockTex(key, w, i);
     return this.bake(key, w + 16, 80, g => {
       g.translateCanvas(8, 0);
       const k = i % 3;
@@ -2240,6 +2382,7 @@ class Play extends Phaser.Scene {
     });
     if (this.boss) this.bossStep(t, dt);
     if (this.jets) this.sewerStep(t, dt);
+    if (this.lowG) this.spaceStep(t, dt);
     if (this.unicorn) this.animUnicorn(dt);
     if (this.unicorn && !this.unicorn.met && !this.cut && onGround && bx > this.unicorn.x - 230 && bx < this.unicorn.x + 200) this.meetUnicorn();
   }
@@ -2509,6 +2652,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'bossReset' && this.boss && (m.e || 0) > (this.boss.tryN || 0)) this.bossReset(false, m.t0, m.e);
     else if (m.t === 'ride' && this.done) this.startRide(false);
     else if (m.t === 'bossIn' && this.boss) this.bossIntro(false);
+    else if (m.t === 'pfft') this.rocketFx(m.x, m.y);
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0; // both screens run his pattern from the same moment
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
@@ -3123,6 +3267,12 @@ class Play extends Phaser.Scene {
     if (!this.power) return;
     if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
     this.barfs--; this.updateHud();
+    if (this.lowG) { // space: a rainbow fart rocket
+      const b = this.box.body;
+      b.setVelocityY(Math.min(b.velocity.y, -V0 * 0.85)); b.setVelocityX(b.velocity.x + this.facing * 90); this.launchT = 250;
+      this.sq = { x: 0.8, y: 1.25 }; this.rocketFx(this.box.x - this.facing * 16, b.bottom - 6); send({ t: 'pfft', x: Math.round(this.box.x - this.facing * 16), y: Math.round(b.bottom - 6) });
+      return;
+    }
     if (this.lvl === 'w2-4' || this.lvl === 'shark') {
       const m = { t: 'bolt', x: Math.round(this.box.x + this.facing * 26), y: Math.round(this.box.body.bottom - 22), d: this.facing };
       send(m); this.rainbowShot(m, true);
@@ -3267,7 +3417,7 @@ class Play extends Phaser.Scene {
     } else this.coyote -= dt;
     this.buffer = jumpHit ? BUFFER : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
-      b.setVelocityY(-V0); this.buffer = 0; this.coyote = 0;
+      b.setVelocityY(-V0 * (this.lowG ? 0.8 : 1)); this.buffer = 0; this.coyote = 0;
       this.sq = { x: 0.75, y: 1.3 };
       this.dust.explode(5, this.box.x, b.bottom);
     }
@@ -3277,7 +3427,8 @@ class Play extends Phaser.Scene {
     if (this.launchT > 0) this.launchT -= dt;
     let mult = vy < 0 ? (held || this.launchT > 0 ? 1 : CUT_MULT) : FALL_MULT; // a boss bounce goes all the way up even without holding jump
     if (held && Math.abs(vy) < APEX_BAND && !onGround) mult = APEX_MULT;
-    b.setGravityY(G * mult);
+    b.setGravityY(G * mult * (this.lowG || 1));
+    if (this.lowG && onGround && this.barfs < 3) { this.barfs = 3; this.updateHud(); } // the rocket refills on solid ground
 
     if (barfHit) this.spit();
 
