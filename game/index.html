@@ -1186,8 +1186,13 @@ class Play extends Phaser.Scene {
     if (this.lvl === 'sewer') { // the sewers: a toxic river between cement banks. Ride the floating junk; don't fall in
       this.theme = 'sewer'; this.sewerTextures(); this.seaTextures(); const SEA = 430; this.SEA = SEA; this.jets = []; this.piranhas = []; this.beetles = [];
       const ledge = (w, top, kind = 'brick') => island(w, top, kind);
-      // floating junk drifting across a stretch of river, each piece at its own speed (period in seconds)
-      const river = (span, rafts, fish = []) => { const x0 = x; rafts.forEach(([period, ph], k) => { const w = 120, travel = span - w; this.addMover(w, t => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / period + ph) * Math.PI * 2)), top: SEA - 12 + Math.sin(t * 2 + k) * 3 })); }); fish.forEach(([f, ph]) => this.piranhas.push({ x: x0 + span * f, ph })); x += span; };
+      // floating junk drifting along the river, always downstream (to the right), each piece at its own speed so they overtake each other.
+      // At the far bank a piece sinks into the sludge and bobs up again back at the start (jump off before it goes under!)
+      const river = (span, rafts, fish = []) => { const x0 = x; rafts.forEach(([period, ph], k) => { const w = 120, travel = span - w, T = period * 0.75;
+        this.addMover(w, t => { const u = ((t / T + ph) % 1 + 1) % 1, bob = Math.sin(t * 2 + k) * 3;
+          if (u < 0.86) return { x: x0 + travel * u / 0.86, top: SEA - 12 + bob, a: 1 }; // drifting
+          if (u < 0.93) { const q = (u - 0.86) / 0.07; return { x: x0 + travel + 10 * q, top: SEA - 12 + 90 * q * q, a: 1 - q }; } // sinking at the far bank
+          const q = (u - 0.93) / 0.07; return { x: x0, top: SEA - 12 + 90 * (1 - q) * (1 - q) + bob * q, a: q }; }); }); /* bobbing up at the start */ fish.forEach(([f, ph]) => this.piranhas.push({ x: x0 + span * f, ph })); x += span; };
       // a raft that sits still on a jet: every few seconds the jet pushes it (and you) up high, then lets it down
       const lift = (w, hi, ph) => { const x0 = x, j = { x: x0 + w / 2, ph, hi }; this.jets.push(j); this.addMover(w, t => ({ x: x0, top: SEA - 12 - hi * this.jetK(t, ph) })); x += w; };
       const fish = (fx, ph) => this.piranhas.push({ x: fx, ph });
@@ -3104,8 +3109,8 @@ class Play extends Phaser.Scene {
     this.movers.forEach(m => {
       const p = m.path(t), dx = p.x - m.x, dy = p.top - m.top;
       const riding = onGround && b.velocity.y >= -1 && Math.abs(b.bottom - (m.top + 5)) < 10 && bx > m.x - 20 && bx < m.x + m.w + 20;
-      if (riding) { this.box.x += dx; this.box.y += dy; }
-      m.x = p.x; m.top = p.top;
+      if (riding && Math.abs(dx) < 80) { this.box.x += dx; this.box.y += dy; } // (not when a sunk piece pops back to the start)
+      m.x = p.x; m.top = p.top; if (p.a != null) m.img.setAlpha(p.a);
       m.img.setPosition(p.x - 8, p.top - 40 + 12); m.z.setPosition(p.x + m.w / 2, p.top + (m.zy || 44)); m.z.body.updateFromGameObject();
     });
     this.wheels.forEach(w => w.img.setRotation(w.speed * t));
