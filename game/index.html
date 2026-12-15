@@ -608,7 +608,7 @@ const STAGES = {
   'w2-2': { name: 'Level 7', title: 'Free Fall' },
   'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! 🌈 button: rainbow bridge' },
   'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Dodge his dive when the target is on you! When he is dizzy on the sea floor, shoot him with rainbows. Shoot the little rocket sharks too' },
-  'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: "Don't fall in the toxic sewage! In the air, hold 🦋 to float on your rainbow wings; flies fill them up. Crates sink, tires bounce, planks tip at the ends. Jump just as a jet fires for a super jump" },
+  'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: "Don't fall in the toxic sewage! In the air, hold 🌈 to float on your rainbow wings; flies fill them up. Crates sink, tires bounce, planks tip at the ends. Jump just as a jet fires for a super jump" },
   'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: false, help: 'Jump on his belly when he falls on his back! From a ledge it hurts him double. Bonk his babies for hearts' },
   'space': { name: 'Level 13', title: 'Floating Islands', next: 'space2', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Watch where the meteors will fall, ride the slow asteroids' },
   'space2': { name: 'Level 14', title: 'Space Ride', next: 'vaca' },
@@ -2232,7 +2232,7 @@ class Play extends Phaser.Scene {
   }
 
   // ---------- the sewers: rainbow butterfly wings ----------
-  // In the air, hold the 🦋 button to float. Floating uses up the rainbow in your wings; flies fill them back up
+  // In the air, hold the 🌈 button to float. Floating uses up the rainbow in your wings; flies fill them back up
   setupWings() {
     this.wingSetup = true; this.wings = false; this.wingE = 0; this.wingShown = -1; this.floatOn = false; this.wingShow = false;
     if (!this.textures.exists('bfWings')) this.bake('bfWings', 180, 130, g => {
@@ -2253,9 +2253,8 @@ class Play extends Phaser.Scene {
     this.wingBar = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.wingImg = this.add.image(0, 0, 'bfWings').setDepth(4.98).setVisible(false);
     this.drawWingBar();
-    const bb = $('bb'); if (!bb.dataset.svg) bb.dataset.svg = bb.innerHTML;
-    bb.innerHTML = '<span class="tongueBtn">🦋</span>'; bb.setAttribute('aria-label', 'Float on your wings');
-    this.events.once('shutdown', () => { bb.innerHTML = bb.dataset.svg; bb.setAttribute('aria-label', 'Spit a rainbow'); });
+    $('bb').setAttribute('aria-label', 'Float on your wings'); // the button stays a rainbow
+    this.events.once('shutdown', () => $('bb').setAttribute('aria-label', 'Spit a rainbow'));
   }
   drawWingBar() {
     const E = this.wingE, pop = this.wingPop || 0;
@@ -2377,7 +2376,7 @@ class Play extends Phaser.Scene {
               this.tweens.add({ targets: lid, a: 0, duration: T(700), onUpdate: drawBeam, onComplete: () => { beam.destroy(); this.time.delayedCall(1500, () => motes.destroy()); } });
               // 7. how to use them
               this.wingShow = false; this.frog.setTexture(this.me); this.cut = false;
-              const tip = this.add.text(VW / 2, VH / 2 - 40, 'In the air, hold 🦋 to float\nEat flies to fill your wings', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+              const tip = this.add.text(VW / 2, VH / 2 - 40, 'In the air, hold 🌈 to float\nEat flies to fill your wings', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 8, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
               this.tweens.add({ targets: tip, alpha: 0, delay: T(2800), duration: 600, onComplete: () => tip.destroy() });
               $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2800);
             });
