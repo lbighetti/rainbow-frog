@@ -515,7 +515,7 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
   'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
@@ -526,10 +526,12 @@ const STAGES = {
   'croc': { name: 'Level 6', title: 'Bombardiro Crocodilo', next: 'w2-2' },
   'w2-2': { name: 'Level 7', title: 'Free Fall' },
   'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
-  'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'w1-1', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
+  'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
+  'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: 'The water pushes you along. Pipes shoot you up! Watch the ceiling for cockroaches' },
+  'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'w1-1', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
   'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark'];
+const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
   unzoom();
@@ -813,7 +815,7 @@ class Play extends Phaser.Scene {
     const st = STAGES[this.lvl] || STAGES['w1-1'];
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
-    this.stageInfo = { win: this.lvl === 'w1-boss' || this.lvl === 'shark' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
+    this.stageInfo = { win: this.lvl === 'w1-boss' || this.lvl === 'shark' || this.lvl === 'roach' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -856,7 +858,7 @@ class Play extends Phaser.Scene {
     P.world.setBounds(0, 0, this.W, this.LH + 300);
     P.world.setBoundsCollision(true, true, false, false);
     this.cameras.main.setBounds(0, -300, this.W, H + 300).startFollow(this.box, true, 0.1, 0.05, -110, 40).setDeadzone(60, 120); // scrolls up only when laddering high
-    if (this.lvl === 'shark') this.cameras.main.stopFollow().setBounds(0, 0, VW, VH).setScroll(0, 0); // one fixed screen
+    if (this.lvl === 'shark' || this.lvl === 'roach') this.cameras.main.stopFollow().setBounds(0, 0, VW, VH).setScroll(0, 0); // one fixed screen
     if (this.LH > H) { const cam = this.cameras.main; cam.setBounds(0, 0, this.W, this.LH).setLerp(0.1, 0.12).setDeadzone(60, 80); cam.scrollY = Phaser.Math.Clamp(sp.y - VH * 0.6, 0, this.LH - VH); } // a tall level: follow up and down
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
@@ -891,6 +893,9 @@ class Play extends Phaser.Scene {
     this.say(st.name + ': ' + st.title);
     if (this.house) this.houseIntro();
     if (this.boss && this.boss.kind === 'shark') this.sharkIntro();
+    if (this.boss && this.boss.kind === 'roach') this.roachIntro();
+    if (this.theme) this.sky.forEach(c => c.setVisible(false));
+    if (this.lvl === 'sewer') this.showerIntro();
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
   }
@@ -903,6 +908,7 @@ class Play extends Phaser.Scene {
     this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
     this.unicorn = null; this.safe = null; this.boss = null; this.drifters = [];
     this.house = null; this.lakes = null; this.fishes = []; this.wet = false; this.meadow = null; this.nextLake = null;
+    this.theme = null; this.jets = null; this.droppers = null;
     this.shots = []; this.crabs = []; this.spikes = []; this.pads = []; this.falls = []; this.sea = null; this.LH = H; this.onPad = false; this.thrownT = 0;
     const coop = !!net.conn;
     let x = 0;
@@ -928,6 +934,43 @@ class Play extends Phaser.Scene {
     const lake = (w, top, off, lw, fish) => { this.nextLake = { off, lw, d: 100, fish }; const sg = plat(w, top, 'lake'); this.nextLake = null; return sg; }; // an island with a lake in it
 
     let c;
+    if (this.lvl === 'sewer') { // the sewers: brick ledges over flowing water, junk to ride, pipes that shoot you up
+      this.theme = 'sewer'; this.sewerTextures(); this.LH = 760; const SEA = 600; this.lakes = []; this.jets = []; this.droppers = [];
+      this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true, flow: 110 };
+      const ledge = (w, top, kind = 'brick') => island(w, top, kind);
+      const junk = (span, n = 2) => { const x0 = x; for (let k = 0; k < n; k++) { const w = 120, travel = span - w, ph = k / n; this.addMover(w, t => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / 7 + ph) * Math.PI * 2)), top: SEA - 12 })); } x += span; };
+      const jet = (dx, base, phase) => this.jets.push({ x: x + dx, base, phase });
+      const drop = (sg, f) => this.droppers.push({ x: sg.x + sg.w * f, floor: sg.top, y: 74, vy: 0, st: 'wait', t: 0 });
+      c = ledge(520, 460); this.startPt = { x: 180, y: 380 }; bubble(420, 380); fly(330, 380);
+      gap(150); c = ledge(300, 440); this.addCrab(c, 0.5, 90);
+      junk(560); fly(x - 280, SEA - 110);
+      c = ledge(360, 470); drop(c, 0.5);
+      gap(70); jet(0, SEA, 0); gap(130); c = ledge(300, 300); fly(c.x + 150, 240); hint(c.x - 140, 220, 'Ride the water jet up!');
+      gap(120); c = ledge(520, 430, 'cp');
+      junk(620, 3); jet(-300, SEA, 1.2); fly(x - 300, SEA - 160);
+      c = ledge(300, 450); this.addCrab(c, 0.5, 90); gap(90); c = ledge(260, 400); drop(c, 0.5);
+      gap(200); c = ledge(400, 420); drop(c, 0.3); drop(c, 0.75); fly(c.x + 200, 360);
+      junk(700, 3); jet(-450, SEA, 0.5); jet(-180, SEA, 2);
+      c = ledge(520, 430, 'cp');
+      c = ledge(300, 440); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.75, 50); gap(160); c = ledge(280, 380); drop(c, 0.5);
+      gap(60); jet(0, SEA, 0.8); gap(120); c = ledge(300, 260); fly(c.x + 150, 200);
+      gap(140); c = ledge(300, 420); drop(c, 0.6);
+      junk(820, 3); fly(x - 400, SEA - 120); fly(x - 200, SEA - 120);
+      c = ledge(640, 430, 'home');
+      this.W = x + 40; this.lakes.push(this.seaL); this.addSewerWater(this.W, SEA); this.sewerBack();
+      return;
+    }
+    if (this.lvl === 'roach') { // the giant cockroach: a sewer chamber with a ledge high up on each side
+      this.theme = 'sewer'; this.sewerTextures();
+      island(960, 440, 'brick');
+      this.segs.push({ x: 10, w: 170, top: 290, kind: 'brick' }); this.island(this.segs[1], 1);
+      this.segs.push({ x: 780, w: 170, top: 290, kind: 'brick' }); this.island(this.segs[2], 2);
+      this.startPt = { x: 120, y: 380 }; this.pondAt = { x: 260, y: 454 }; this.pond(this.pondAt.x, this.pondAt.y, '');
+      this.goal = this.add.zone(-9999, -9999, 10, 10); P.add.existing(this.goal, true);
+      this.W = VW; bubble(480, 330); this.sewerBack(true);
+      this.addRoach(440);
+      return;
+    }
     if (this.lvl === 'shark') { // Tralalero Tralala: one screen, three quarters water, a little island with a pond on the left
       const SEA = 170; this.seaTextures(); this.lakes = [];
       this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true };
@@ -1059,7 +1102,7 @@ class Play extends Phaser.Scene {
   // floating island: grass on top, a rocky clump of earth underneath with roots
   island(sg, i) {
     const w = sg.w, depth = Math.round(Phaser.Math.Clamp(520 - sg.top, 80, 170)), ox = 16, oy = 26; // shallow enough to see it float
-    const key = this.bake('isl' + i, w + ox * 2, depth + oy + 40, g => {
+    const key = this.theme ? this.themePlat('isl' + i, w, depth, ox, oy) : this.bake('isl' + i, w + ox * 2, depth + oy + 40, g => {
       g.translateCanvas(ox, oy);
       const n = Math.max(5, Math.round(w / 60)), pts = [{ x: -4, y: 14 }, { x: w + 4, y: 14 }];
       for (let k = 1; k < n; k++) {
@@ -1135,11 +1178,11 @@ class Play extends Phaser.Scene {
 
   // moving clouds follow a path in shared time (the same on both players' screens)
   addMover(w, path) {
-    const i = this.movers.length, key = this.cloudTex('mover' + i, w);
-    const p0 = path(sharedT());
-    const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(1).setScale(1, 0.7);
-    const z = this.add.zone(p0.x + w / 2, p0.top + 44, w - 6, 82); this.moving.add(z); // the whole (squashed) cloud body
-    this.movers.push({ img, z, w, path, x: p0.x, top: p0.top });
+    const i = this.movers.length, key = this.theme ? this.junkTex('mover' + i, w, i) : this.cloudTex('mover' + i, w);
+    const p0 = path(sharedT()), zy = this.theme ? 18 : 44;
+    const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(this.theme ? 5.65 : 1).setScale(1, this.theme ? 1 : 0.7);
+    const z = this.add.zone(p0.x + w / 2, p0.top + zy, w - 6, this.theme ? 30 : 82); this.moving.add(z); // the whole (squashed) cloud body
+    this.movers.push({ img, z, w, path, x: p0.x, top: p0.top, zy });
   }
 
   addWheel(cx, cy, R, speed) {
@@ -1310,6 +1353,7 @@ class Play extends Phaser.Scene {
 
   bossStep(t, dt) {
     if (this.boss.kind === 'shark') { this.sharkStep(t, dt); return; }
+    if (this.boss.kind === 'roach') { this.roachStep(t, dt); return; }
     const B = this.boss, b = this.box.body, bx = this.box.x;
     // flies drifting across now and then (and, more rarely, a heart): refill your rainbows
     this.driftT = (this.driftT || 0) - dt;
@@ -1370,6 +1414,295 @@ class Play extends Phaser.Scene {
     }
   }
 
+  // ---------- Level 11: the sewers ----------
+  sewerTextures() {
+    if (this.textures.exists('rat')) return;
+    this.bake('sewerBg', 128, 96, g => { // dark bricks
+      g.fillStyle(0x1f252e).fillRect(0, 0, 128, 96);
+      for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) g.fillStyle(r % 2 ? 0x2c3440 : 0x29313c).fillRoundedRect(c * 64 + (r % 2) * 32 + 3, r * 24 + 3, 58, 18, 3);
+    });
+    this.bake('rat', 96, 64, g => { // a grey rat facing right, pink tail
+      g.lineStyle(5, 0x1f3a24).beginPath(); g.moveTo(24, 44); g.lineTo(10, 40); g.lineTo(2, 30); g.strokePath();
+      g.lineStyle(3, 0xf2a0b0).beginPath(); g.moveTo(24, 44); g.lineTo(10, 40); g.lineTo(2, 30); g.strokePath();
+      g.fillStyle(0x1f3a24).fillEllipse(46, 42, 62, 36).fillCircle(74, 36, 17).fillCircle(66, 20, 9);
+      g.fillStyle(0x8a909c).fillEllipse(46, 42, 56, 30).fillCircle(74, 36, 14);
+      g.fillStyle(0xf2a0b0).fillCircle(66, 20, 6).fillCircle(89, 38, 4.5);
+      g.fillStyle(0xb5bac4).fillEllipse(44, 50, 40, 12);
+      g.fillStyle(0x1f3a24).fillCircle(78, 31, 3.2).fillCircle(36, 60, 4).fillCircle(58, 60, 4);
+      g.fillStyle(0xffffff).fillCircle(79, 30, 1.2);
+      g.lineStyle(1.5, 0x1f3a24).lineBetween(86, 40, 95, 36).lineBetween(86, 41, 95, 44);
+    });
+    const roach = (k) => g => { // a cockroach facing right, k = size
+      const L = (x1, y1, x2, y2, w) => { g.lineStyle(w * k, 0x1f1208).lineBetween(x1 * k, y1 * k, x2 * k, y2 * k); };
+      [[40, 50, 24, 68], [58, 52, 52, 70], [76, 50, 92, 68]].forEach(([a, b2, c, d]) => { L(a, b2, c, d, 4); L(c, d, c + (c < 50 ? -8 : 8), d + 2, 4); });
+      L(100, 30, 116, 6, 2.5); L(100, 30, 119, 16, 2.5);
+      g.fillStyle(0x1f1208).fillEllipse(58 * k, 40 * k, 78 * k, 40 * k).fillCircle(98 * k, 36 * k, 15 * k);
+      g.fillStyle(0x7a4220).fillEllipse(58 * k, 39 * k, 72 * k, 34 * k);
+      g.fillStyle(0x9c5a2c).fillEllipse(50 * k, 34 * k, 50 * k, 16 * k);
+      g.lineStyle(2 * k, 0x1f1208).lineBetween(58 * k, 24 * k, 58 * k, 54 * k);
+      g.fillStyle(0x4a2a14).fillCircle(98 * k, 36 * k, 12 * k);
+      g.fillStyle(0xffffff).fillCircle(103 * k, 31 * k, 5 * k); g.fillStyle(0x1f1208).fillCircle(104.5 * k, 31 * k, 2.5 * k);
+      g.lineStyle(2 * k, 0x1f1208).lineBetween(97 * k, 24 * k, 108 * k, 27 * k); // a cross eyebrow
+    };
+    this.bake('roach', 124, 74, roach(1));
+    this.bake('roachBig', 124 * 2.1, 74 * 2.1, roach(2.1));
+    ['duck', 'flipflop', 'pizza'].forEach(k => {}); // drawn per platform width in junkTex
+  }
+  // brick ledges (sewer)
+  themePlat(key, w, depth, ox, oy) {
+    return this.bake(key, w + ox * 2, depth + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      for (let px = 30; px < w - 20; px += 180) { g.fillStyle(0x1f1208).fillRect(px - 3, 28, 40, depth); g.fillStyle(0x4a4f5c).fillRect(px, 28, 34, depth); g.fillStyle(0x3a3f4a).fillRect(px + 22, 28, 12, depth); } // pillars
+      g.fillStyle(0x1f1208).fillRoundedRect(-4, -2, w + 8, 40, 6);
+      g.fillStyle(0x6b5a4c).fillRoundedRect(0, 2, w, 32, 4);
+      for (let r = 0; r < 2; r++) for (let bx = (r ? -18 : 0); bx < w; bx += 36) g.fillStyle((bx / 36 + r) % 2 ? 0x7d6a5a : 0x8a7564).fillRect(Math.max(2, bx + 2), 4 + r * 15, Math.min(32, w - bx - 4), 13);
+      g.fillStyle(0x5f8a3a).fillRect(0, 0, w, 5); // slime on top
+      for (let gx = 10; gx < w - 10; gx += rnd(30, 70)) g.fillStyle(0x5f8a3a).fillEllipse(gx, 5, rnd(8, 16), rnd(6, 12));
+    });
+  }
+  // junk to ride: a rubber duck, a flip-flop, a pizza box (walk on the top at y 31)
+  junkTex(key, w, i) {
+    return this.bake(key, w + 16, 80, g => {
+      g.translateCanvas(8, 0);
+      const k = i % 3;
+      if (k === 0) { // rubber duck
+        g.fillStyle(0x1f3a24).fillEllipse(w / 2, 46, w + 6, 38).fillCircle(w - 26, 22, 22);
+        g.fillStyle(0xfcd440).fillEllipse(w / 2, 46, w, 32).fillCircle(w - 26, 22, 18);
+        g.fillStyle(0xf6913a).fillEllipse(w - 6, 26, 22, 10);
+        g.fillStyle(0x1f3a24).fillCircle(w - 22, 16, 3.5);
+        g.fillStyle(0xfde68a).fillEllipse(w / 2 - 10, 40, w * 0.5, 10);
+      } else if (k === 1) { // flip-flop
+        g.fillStyle(0x1f3a24).fillRoundedRect(-3, 28, w + 6, 22, 11);
+        g.fillStyle(0xf49ab0).fillRoundedRect(0, 31, w, 16, 8); g.fillStyle(0xffffff).fillRoundedRect(0, 42, w, 5, 2);
+        g.lineStyle(6, 0x1f3a24).beginPath(); g.moveTo(w * 0.3, 33); g.lineTo(w * 0.62, 20); g.lineTo(w * 0.3, 44); g.strokePath();
+        g.lineStyle(3, 0x3f8fe0).beginPath(); g.moveTo(w * 0.3, 33); g.lineTo(w * 0.62, 20); g.lineTo(w * 0.3, 44); g.strokePath();
+      } else { // pizza box
+        g.fillStyle(0x1f3a24).fillRoundedRect(-3, 28, w + 6, 26, 4);
+        g.fillStyle(0xd9a066).fillRoundedRect(0, 31, w, 20, 3); g.fillStyle(0xb8823f).fillRect(0, 31, w, 4);
+        g.fillStyle(0xe5483b).fillCircle(w / 2, 42, 6); g.lineStyle(2, 0x1f3a24).strokeCircle(w / 2, 42, 6);
+      }
+    });
+  }
+  addSewerWater(W, SEA) {
+    const LH = this.LH;
+    this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x4d6b2e).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, SEA + 60, W + 600, LH - SEA + 300, 0x2f4a1c, 0.5).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, LH - 40, W + 600, 60, 0x3a2f24).setOrigin(0).setDepth(0.6);
+    this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x9ccc65, 0.22).setOrigin(0).setDepth(5.6); // murky, in front of the frog
+    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7).setTint(0xc5e1a5);
+    const z = this.add.zone(W / 2, LH - 12, W + 600, 40); this.ground.add(z);
+    this.sea = { wave, SEA };
+  }
+  sewerBack(arena) {
+    const W = this.W, LH = this.LH;
+    this.add.rectangle(0, 0, VW, VH, 0x161b22).setOrigin(0).setScrollFactor(0).setDepth(-10);
+    this.add.tileSprite(-200, -100, W + 400, LH + 200, 'sewerBg').setOrigin(0).setScrollFactor(arena ? 1 : 0.6, 1).setDepth(-9);
+    const g = this.add.graphics().setDepth(-8);
+    for (let px = 200; px < W; px += 700) { // pipes along the wall
+      g.fillStyle(0x1f1208).fillRect(px - 4, 150, 300, 30); g.fillStyle(0x6a7a82).fillRect(px, 154, 292, 22); g.fillStyle(0x8fa0a8).fillRect(px, 156, 292, 5);
+      g.fillStyle(0x1f1208).fillRect(px + 296, 140, 20, 50);
+    }
+    // the ceiling
+    this.add.tileSprite(-200, 0, W + 400, 60, 'sewerBg').setOrigin(0).setDepth(0.9).setTint(0x8a8f99);
+    this.add.rectangle(-200, 56, W + 400, 6, 0x0e1116).setOrigin(0).setDepth(0.9);
+    // manhole light over each checkpoint and the end
+    [...this.cps.map(c => c.z.x), this.pondAt ? this.pondAt.x : null].filter(v => v).forEach(lx => {
+      this.add.rectangle(lx - 60, 60, 120, 420, 0xfff3b0, 0.16).setOrigin(0).setDepth(0.95);
+      this.add.ellipse(lx, 58, 130, 16, 0xfff3b0, 0.8).setDepth(0.95);
+    });
+  }
+  // the shower: a cockroach climbs out of the drain and pulls the frog down into the sewer
+  showerIntro() {
+    const cam = this.cameras.main, b = this.box.body, L = [], D = 30;
+    this.cut = true; b.enable = false; this.frog.setVisible(false); this.shieldImg.setVisible(false);
+    const add = o => { o.setScrollFactor(0).setDepth(D); L.push(o); return o; };
+    const g = add(this.add.graphics());
+    g.fillStyle(0xdff1f7).fillRect(0, 0, VW, VH);
+    g.lineStyle(2, 0xb5d3df); for (let x = 0; x <= VW; x += 60) g.lineBetween(x, 0, x, VH - 90); for (let y = 0; y <= VH - 90; y += 60) g.lineBetween(0, y, VW, y);
+    g.fillStyle(0x9fc3d1).fillRect(0, VH - 90, VW, 90);
+    g.fillStyle(0x3b4a52).fillEllipse(VW / 2, VH - 56, 110, 24); g.fillStyle(0x6a7f8a).fillEllipse(VW / 2, VH - 58, 98, 18);
+    g.lineStyle(3, 0x3b4a52); for (let k = -3; k <= 3; k++) g.lineBetween(VW / 2 + k * 12, VH - 66, VW / 2 + k * 12, VH - 50);
+    g.fillStyle(0x6a7a82).fillRect(VW / 2 + 60, 0, 14, 100); g.fillStyle(0x3b4a52).fillRoundedRect(VW / 2 - 20, 92, 120, 26, 12); g.fillStyle(0xaab8c0).fillRoundedRect(VW / 2 - 16, 95, 112, 18, 9);
+    const drops = add(this.add.particles(0, 0, 'dust', { x: { min: VW / 2 - 10, max: VW / 2 + 90 }, y: 118, speedY: { min: 520, max: 720 }, speedX: { min: -30, max: 10 }, lifespan: 650, scale: { start: 0.28, end: 0.2 }, tint: 0x8fd3ff, frequency: 16 }));
+    const coop = !!(net.conn && net.friendIn);
+    const frogs = [add(this.add.image(VW / 2 + (coop ? -60 : 0), VH - 70, this.me).setOrigin(0.5, 1).setScale(SCALE * 1.5))];
+    if (coop) frogs.push(add(this.add.image(VW / 2 + 70, VH - 70, this.them).setOrigin(0.5, 1).setScale(SCALE * 1.5).setFlipX(true)));
+    const soap = add(this.add.graphics());
+    for (let k = 0; k < 7; k++) soap.fillStyle(0xffffff, 0.9).fillCircle(VW / 2 - 70 + rnd(0, 140), VH - 170 + rnd(-30, 30), rnd(6, 13));
+    frogs.forEach((f, k) => { if (!reduce) this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: k * 200 }); });
+    const ant = add(this.add.graphics());
+    let antT = -1;
+    const wiggle = this.time.addEvent({ delay: 30, loop: true, callback: () => {
+      if (antT < 0) return; antT += 0.03; const h = Math.min(1, antT) * 46;
+      ant.clear().lineStyle(4, 0x1f1208);
+      [-10, 10].forEach((o, k) => { ant.beginPath(); ant.moveTo(VW / 2 + o, VH - 58); ant.lineTo(VW / 2 + o * 2 + Math.sin(antT * 9 + k) * 8, VH - 58 - h); ant.strokePath(); });
+    } });
+    this.time.delayedCall(reduce ? 100 : 1500, () => { antT = 0; });
+    this.time.delayedCall(reduce ? 200 : 2600, () => {
+      ant.clear(); antT = -1;
+      const r = add(this.add.image(VW / 2, VH - 50, 'roach').setScale(0.9).setAngle(-90));
+      frogs.forEach(f => { this.tweens.killTweensOf(f); f.setAngle(0).setTexture(f.texture.key + 'Open'); });
+      this.tweens.add({ targets: r, y: VH - 150, duration: reduce ? 0 : 260, ease: 'Quad.out', onComplete: () => {
+        this.time.delayedCall(reduce ? 0 : 250, () => { // grabs everyone and down the drain they go
+          this.tweens.add({ targets: [r, ...frogs], x: VW / 2, y: VH - 56, scale: 0.04, angle: 540, duration: reduce ? 0 : 750, ease: 'Quad.in' });
+          this.time.delayedCall(reduce ? 0 : 800, () => cam.fadeOut(reduce ? 0 : 300, 0, 0, 0));
+          this.time.delayedCall(reduce ? 50 : 1200, () => {
+            wiggle.remove(); drops.stop(); L.forEach(o => o.destroy());
+            this.frog.setVisible(true); b.enable = true; b.reset(this.startPt.x + (net.role === 'guest' ? 60 : 0), this.startPt.y - 260); b.setVelocity(0, 0);
+            this.cut = false; cam.fadeIn(reduce ? 0 : 400, 0, 0, 0); this.splash(this.startPt.x, this.startPt.y, 300);
+          });
+        });
+      } });
+    });
+  }
+  // pipes that shoot water up, cockroaches that drop from the ceiling
+  sewerStep(t, dt) {
+    const g = this.jetG || (this.jetG = this.add.graphics().setDepth(5.5)), b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000;
+    g.clear();
+    const v = this.cameras.main.worldView;
+    this.jets.forEach(j => {
+      if (j.x < v.x - 100 || j.x > v.right + 100) return;
+      const ph = (t + j.phase) % 3.4, on = ph < 1.2, warn = ph > 2.8;
+      g.fillStyle(0x1f1208).fillRoundedRect(j.x - 30, j.base - 16, 60, 26, 6); g.fillStyle(0x6a7a82).fillRoundedRect(j.x - 26, j.base - 12, 52, 18, 5);
+      if (warn) for (let k = 0; k < 3; k++) g.fillStyle(0xc5e1a5).fillCircle(j.x + rnd(-14, 14), j.base - 20 - rnd(0, 30), 4);
+      if (!on) return;
+      const h = 330 * Math.min(1, ph / 0.2), top = j.base - h;
+      g.fillStyle(0x9ccc65, 0.85).fillRect(j.x - 22, top, 44, h); g.fillStyle(0xdcedc8, 0.9).fillRect(j.x - 8, top, 12, h);
+      for (let k = 0; k < 5; k++) g.fillStyle(0xffffff, 0.9).fillCircle(j.x + Math.sin(this.t / 60 + k) * 20, top + Math.cos(this.t / 80 + k) * 8, 9);
+      if (!this.done && !this.cut && Math.abs(bx - j.x) < 36 && by > top - 10 && by < j.base + 30) { b.setVelocityY(-V0 * 1.5); this.launchT = 500; this.wet = false; this.sq = { x: 0.7, y: 1.35 }; }
+    });
+    this.droppers.forEach(d => {
+      if (!d.img) d.img = this.add.image(d.x, d.y, 'roach').setScale(0.5).setDepth(4.6).setFlipY(true);
+      if (d.st === 'dead') return;
+      if (d.st === 'wait') {
+        d.img.setPosition(d.x + Math.sin(this.t / 120 + d.x) * 2, d.y);
+        if (Math.abs(bx - d.x) < 110 && by > d.y) { d.st = 'fall'; d.vy = 0; }
+        return;
+      }
+      if (d.st === 'fall') {
+        d.vy += 1500 * s; d.y += d.vy * s; d.img.setAngle(d.img.angle + 600 * s);
+        if (d.y >= d.floor - 14) { d.y = d.floor - 14; d.st = 'run'; d.t = 3500; d.img.setAngle(0).setFlipY(false); this.dust.explode(4, d.x, d.floor); }
+      } else if (d.st === 'run') {
+        d.t -= dt; d.dir = bx < d.x ? -1 : 1; d.x += d.dir * 150 * s;
+        d.img.setFlipX(d.dir < 0).setAlpha(d.t < 500 ? d.t / 500 : 1);
+        if (d.t <= 0) { d.st = 'dead'; d.img.setVisible(false); return; }
+      }
+      d.img.setPosition(d.x, d.y);
+      if (this.done || this.cut || Math.abs(bx - d.x) > 40 || Math.abs(by - d.y) > 40) return;
+      if (b.velocity.y > 40 && b.bottom < d.y - 6) { d.st = 'dead'; this.sparks.explode(10, d.x, d.y); d.img.setVisible(false); b.setVelocityY(-V0 * 0.8); this.sq = { x: 1.3, y: 0.75 }; }
+      else if (this.inv <= 0) this.hurt(d.x);
+    });
+  }
+
+  // ---------- Level 12: the giant cockroach ----------
+  addRoach(floor) {
+    const body = this.add.image(0, 0, 'roachBig').setOrigin(0.5, 1);
+    const ctn = this.add.container(1100, floor, [body]).setDepth(4.7);
+    this.boss = { kind: 'roach', name: 'Giant Cockroach', ctn, body, sc: 1, headH: 1, floor, x: 1100, A: 0, drops: [], minions: [], shoes: [], babies: [], waves: [], hp: 10, maxHp: 10, hurtT: 0, face: -1, dead: false, on: false, t0: 0, H: 74 * 2.1 };
+    const st = { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: '#ffffff', stroke: '#1f1208', strokeThickness: 6 };
+    this.bossName = this.add.text(VW / 2, 62, 'Giant Cockroach', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setAlpha(0);
+    this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(10).setAlpha(0);
+    this.bossPips = [this.bossBar]; this.drawBossBar();
+    this.roachG = this.add.graphics().setDepth(4.5);
+  }
+  roachIntro() {
+    const B = this.boss; B.intro = true;
+    this.time.delayedCall(reduce ? 200 : 1200, () => {
+      this.tweens.add({ targets: B.ctn, x: 700, duration: reduce ? 0 : 1000, ease: 'Quad.out', onUpdate: () => B.ctn.setY(B.floor - Math.abs(Math.sin(this.t / 40)) * 6), onComplete: () => {
+        B.x = 700; this.cameras.main.shake(220, 0.01); this.dust.explode(10, 700, B.floor);
+        this.tweens.add({ targets: [this.bossName, this.bossBar], alpha: 1, duration: 400 });
+        this.time.delayedCall(700, () => { const t0 = sharedT(); B.t0 = B.t0 ? Math.min(B.t0, t0) : t0; B.on = true; send({ t: 'roachGo', t0: B.t0 }); });
+      } });
+    });
+  }
+  roachStep(t, dt) {
+    const B = this.boss, b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, FL = B.floor, CE = 60, g = this.roachG;
+    g.clear();
+    // flies drifting through (and hearts, more often when you're low)
+    this.driftT = (this.driftT || 0) - dt;
+    if (this.driftT <= 0 && B.on && !B.dead) {
+      this.driftT = 2300 + Math.random() * 1200;
+      const heart = Math.random() < (this.hearts <= 1 ? 0.45 : this.hearts === 2 ? 0.2 : 0.08), dir = Math.random() < 0.5 ? 1 : -1, y = 180 + Math.random() * 160;
+      this.drifters.push({ img: this.add.image(dir > 0 ? -40 : VW + 40, y, heart ? 'heart' : 'fly').setScale(heart ? 0.7 : 0.5).setDepth(4), y, dir, speed: 90 + Math.random() * 50, heart, ph: Math.random() * 6 });
+    }
+    this.drifters = this.drifters.filter(d => {
+      d.img.x += d.dir * d.speed * s; d.img.y = d.y + Math.sin(this.t / 300 + d.ph) * 14;
+      if (!this.downed && Math.abs(bx - d.img.x) < 40 && Math.abs(by - d.img.y) < 40) {
+        this.sparks.explode(10, d.img.x, d.img.y);
+        if (d.heart) { if (this.hearts < HEARTS) { this.hearts++; this.updateHearts(); } } else { this.barfs = Math.min(3, this.barfs + 1); this.updateHud(); }
+        d.img.destroy(); return false;
+      }
+      if (d.img.x < -80 || d.img.x > VW + 80) { d.img.destroy(); return false; }
+      return true;
+    });
+    if (B.dead || !B.on) return;
+    this.reviveStep(dt);
+    // his loop (from the clock, the same on both screens): run to the far wall, up it, along the ceiling, drop on his back, get up
+    const angry = B.hp <= B.maxHp / 2, tt = Math.max(0, t - B.t0), C = angry ? 6.6 : 7.6, n = Math.floor(tt / C);
+    const R = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+    const startX = n === 0 ? 700 : 170 + 620 * R(n - 1), dropX = 170 + 620 * R(n), lo = 90, hi = 870;
+    const wall = startX < VW / 2 ? hi : lo, H = B.H;
+    const runT = Math.abs(wall - startX) / (angry ? 420 : 340), climbT = 0.6, ceilT = Math.abs(wall - dropX) / (angry ? 480 : 400), dropT = 0.45, flipT = angry ? 1.8 : 2.2, upT = 0.4;
+    let p = tt - n * C, x, y, st, face, sy = 1, rot = 0;
+    if (p < runT) { st = 'run'; face = Math.sign(wall - startX) || 1; x = startX + (wall - startX) * p / runT; y = FL; }
+    else if ((p -= runT) < climbT) { st = 'climb'; face = wall > VW / 2 ? 1 : -1; x = wall + face * 30; y = FL - (FL - CE - 40) * p / climbT; rot = -face * Math.PI / 2; }
+    else if ((p -= climbT) < ceilT) { st = 'ceil'; face = Math.sign(dropX - wall) || 1; x = wall + (dropX - wall) * p / ceilT; y = CE; sy = -1; }
+    else if ((p -= ceilT) < dropT) { st = 'drop'; face = B.face; x = dropX; y = CE + (FL - H - CE) * Math.pow(p / dropT, 2); sy = -1; }
+    else if ((p -= dropT) < flipT) { st = 'flip'; face = B.face; x = dropX; y = FL - H; sy = -1; }
+    else if ((p -= flipT) < upT) { st = 'up'; face = B.face; x = dropX; y = FL - Math.sin(p / upT * Math.PI) * 40; }
+    else { st = 'rest'; face = bx < dropX ? -1 : 1; x = dropX; y = FL; }
+    B.face = face; B.x = x; B.state = st;
+    const wig = st === 'run' || st === 'ceil' || st === 'climb' ? Math.sin(this.t / 35) * 3 : 0;
+    B.ctn.setPosition(x, y + (sy > 0 ? -Math.abs(wig) : 0)).setScale(face, sy).setRotation(rot + (st === 'flip' ? Math.sin(this.t / 60) * 0.05 : 0));
+    if (st === 'flip' || st === 'drop') B.body.setTint(st === 'flip' ? 0xffe0a0 : 0xffffff); else if (B.hurtT > 0) B.body.setTint(Math.floor(this.t / 70) % 2 ? 0xff9a9a : 0xffffff); else if (angry) B.body.setTint(0xffc8b0); else B.body.clearTint();
+    B.hurtT -= dt;
+    if (st === 'ceil' || st === 'climb') { // his shadow where he'll drop
+      const k = st === 'ceil' ? 0.4 + 0.6 * p / ceilT : 0.3;
+      g.fillStyle(0x000000, 0.35 * k).fillEllipse(dropX, FL + 6, 230 * k, 22 * k);
+      g.fillStyle(0xff4a3d, 0.6).fillTriangle(dropX - 14, FL - 70, dropX + 14, FL - 70, dropX, FL - 46);
+    }
+    if (st === 'drop' && p > dropT - 0.05 && B.landN !== n) { B.landN = n; this.cameras.main.shake(200, 0.012); this.dust.explode(14, x, FL); }
+    // babies (every other loop), and when he's angry a flush of water across the floor
+    if (st === 'up' && B.spawnN !== n) {
+      B.spawnN = n;
+      if (n % 2 === 1) [60, 900, 120].forEach((sx, k) => this.time.delayedCall(k * 350, () => { if (B.dead) return; B.babies.push({ x: sx, img: this.add.image(sx, FL - 14, 'roach').setScale(0.5).setDepth(4.6), t: 4000, alive: true }); }));
+      else if (angry) { const dir = n % 4 === 0 ? 1 : -1; B.waves.push({ x: dir > 0 ? -60 : VW + 60, dir, warn: 800 }); }
+    }
+    if (!this.done && !this.cut && !this.downed && !this.out) {
+      const dx = bx - x;
+      if (st === 'flip') { // on his back: his belly is the target
+        const top = FL - H + 10;
+        if (Math.abs(dx) < 110 && b.bottom > top - 4 && b.bottom < top + 40 && b.velocity.y > -150) {
+          const big = B.hurtT <= 0; b.setMaxVelocity(RUN + 80, Math.max(MAX_FALL, V0 * 1.35)); b.setVelocityY(-V0 * (big ? 1.3 : 0.95)); this.sq = { x: 1.3, y: 0.75 }; this.inv = Math.max(this.inv, 300); if (big) { this.launchT = 700; this.hitBoss(true); }
+        }
+      } else if (st === 'run' || st === 'rest' || st === 'up') {
+        if (Math.abs(dx) < 120 && b.bottom > y - H + 30 && by - 17 < y) {
+          if (b.velocity.y > 40 && b.bottom < y - H + 60) { b.setVelocityY(-V0 * 0.9); this.sq = { x: 1.3, y: 0.75 }; } // his shell is too hard: boing
+          else this.hurt(x);
+        }
+      } else if (st === 'climb') { if (Math.abs(bx - x) < 80 && Math.abs(by - y + 110) < 130) this.hurt(x); }
+      else if (Math.abs(dx) < 115 && by - 17 < y + H && b.bottom > y) this.hurt(x); // on the ceiling or dropping on you
+    }
+    B.babies = B.babies.filter(r => {
+      r.t -= dt; const dir = bx < r.x ? -1 : 1; r.x += dir * 160 * s;
+      r.img.setPosition(r.x, FL - 14 - Math.abs(Math.sin(this.t / 50 + r.x)) * 2).setFlipX(dir < 0).setAlpha(r.t < 500 ? r.t / 500 : 1);
+      if (r.t <= 0) { r.img.destroy(); return false; }
+      if (!this.done && !this.downed && !this.out && Math.abs(bx - r.x) < 40 && Math.abs(by - (FL - 20)) < 40) {
+        if (b.velocity.y > 40 && b.bottom < FL - 22) { this.sparks.explode(10, r.x, FL - 20); r.img.destroy(); b.setVelocityY(-V0 * 0.8); this.sq = { x: 1.3, y: 0.75 }; return false; }
+        if (this.inv <= 0) this.hurt(r.x);
+      }
+      return true;
+    });
+    B.waves = B.waves.filter(w => {
+      if (w.warn > 0) { w.warn -= dt; const wx = w.dir > 0 ? 40 : VW - 40; g.fillStyle(0x9ccc65, 0.8).fillCircle(wx + rnd(-10, 10), FL - rnd(10, 60), 6); return true; }
+      w.x += w.dir * 420 * s;
+      g.fillStyle(0x4d6b2e, 0.9).fillRoundedRect(w.x - 45, FL - 66, 90, 70, 20); g.fillStyle(0x9ccc65, 0.9).fillRoundedRect(w.x - 35, FL - 72, 70, 18, 9);
+      for (let k = 0; k < 4; k++) g.fillStyle(0xffffff, 0.9).fillCircle(w.x + w.dir * 30 + rnd(-8, 8), FL - 70 + rnd(-6, 6), 7);
+      if (!this.done && !this.downed && !this.out && Math.abs(bx - w.x) < 50 && b.bottom > FL - 66) this.hurt(w.x - w.dir * 100);
+      return w.x > -100 && w.x < VW + 100;
+    });
+  }
+
   // ---------- Level 10: Tralalero Tralala ----------
   addShark(SEA, floor) {
     const body = this.add.image(0, 0, 'shark').setOrigin(0.5, 1).setScale(0.72);
@@ -1418,6 +1751,7 @@ class Play extends Phaser.Scene {
   clearShots(B) {
     (B.minions || []).forEach(m => m.img.destroy()); B.minions = [];
     (B.shoes || []).forEach(m => m.img.destroy()); B.shoes = [];
+    (B.babies || []).forEach(m => m.img.destroy()); B.babies = []; B.waves = [];
   }
 
   sharkStep(t, dt) {
@@ -1869,7 +2203,7 @@ class Play extends Phaser.Scene {
       const riding = onGround && b.velocity.y >= -1 && Math.abs(b.bottom - (m.top + 5)) < 10 && bx > m.x - 20 && bx < m.x + m.w + 20;
       if (riding) { this.box.x += dx; this.box.y += dy; }
       m.x = p.x; m.top = p.top;
-      m.img.setPosition(p.x - 8, p.top - 40 + 12); m.z.setPosition(p.x + m.w / 2, p.top + 44); m.z.body.updateFromGameObject();
+      m.img.setPosition(p.x - 8, p.top - 40 + 12); m.z.setPosition(p.x + m.w / 2, p.top + (m.zy || 44)); m.z.body.updateFromGameObject();
     });
     this.wheels.forEach(w => w.img.setRotation(w.speed * t));
     this.bees.forEach(e => {
@@ -1905,6 +2239,7 @@ class Play extends Phaser.Scene {
       if (Math.abs(bx - u.x) < 46 && Math.abs(this.box.y - u.img.y) < 50) { this.takeBubble(u.i, true); this.shield = true; this.say('Rainbow shield! 🫧'); }
     });
     if (this.boss) this.bossStep(t, dt);
+    if (this.jets) this.sewerStep(t, dt);
     if (this.unicorn) this.animUnicorn(dt);
     if (this.unicorn && !this.unicorn.met && !this.cut && onGround && bx > this.unicorn.x - 230 && bx < this.unicorn.x + 200) this.meetUnicorn();
   }
@@ -2174,6 +2509,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'bossReset' && this.boss && (m.e || 0) > (this.boss.tryN || 0)) this.bossReset(false, m.t0, m.e);
     else if (m.t === 'ride' && this.done) this.startRide(false);
     else if (m.t === 'bossIn' && this.boss) this.bossIntro(false);
+    else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0; // both screens run his pattern from the same moment
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
@@ -2385,7 +2721,7 @@ class Play extends Phaser.Scene {
       this.sparks.explode(5, this.box.x - kd * 24, this.box.y);
     }
     if (this.kickT > 0) b.setVelocityX(toward(b.velocity.x, (dir || this.facing) * 380, 400 * s));
-    else b.setVelocityX(toward(b.velocity.x, dir * 240 + (L.fall ? 90 : 0), (dir ? 1300 : 800) * s)); // a lake that spills has a current towards its edge
+    else b.setVelocityX(toward(b.velocity.x, dir * 240 + (L.fall ? 90 : 0) + (L.flow || 0), (dir ? 1300 : 800) * s)); // a lake that spills has a current towards its edge
     let vy = b.velocity.y;
     if (sy) { vy = toward(vy, sy * 440 * (sy < 0 ? Phaser.Math.Clamp((depth - 4) / 70, 0, 1) : 1), 1800 * s); /* slows down as you reach the surface */ if (sy < 0 && depth < 14 && !(this.launchT > 0)) vy = Math.max(vy, 0); } // (not while leaping out) // stick up: float at the surface, ready to leap
     else if (this.kickT > 0) vy = toward(vy, 0, 900 * s); // the sprint stays level
@@ -2535,7 +2871,7 @@ class Play extends Phaser.Scene {
 
   addCrab(sg, f, range) {
     const x = sg.x + sg.w * f, i = this.crabs.length;
-    const img = this.add.image(x, sg.top + 8, 'crab').setOrigin(0.5, 1).setScale(0.72).setDepth(4.6);
+    const img = this.add.image(x, sg.top + 8, this.theme === 'sewer' ? 'rat' : 'crab').setOrigin(0.5, 1).setScale(0.72).setDepth(4.6);
     this.crabs.push({ i, img, x, y: sg.top + 6, x1: Math.max(sg.x + 30, x - range), x2: Math.min(sg.x + sg.w - 30, x + range), dir: 1, alive: true });
   }
 
