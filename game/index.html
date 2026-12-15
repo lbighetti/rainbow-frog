@@ -1938,7 +1938,7 @@ class Play extends Phaser.Scene {
     this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x5b6b2a).setOrigin(0).setDepth(0.5);
     this.add.rectangle(-300, SEA + 40, W + 600, LH - SEA + 300, 0x4a3a1c, 0.55).setOrigin(0).setDepth(0.5);
     this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x8fae3a, 0.25).setOrigin(0).setDepth(5.6); // murky, in front of the frog
-    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7).setTint(0xb5c95a);
+    const wave = this.strip(-300, SEA - 6, W + 600, 12, 'wave', 5.7); wave.forEach(t => t.setTint(0xb5c95a));
     const front = this.add.graphics().setDepth(5.9); // the near cement bank, along the bottom of the screen
     front.fillStyle(0x1f1208).fillRect(-300, LH - 34, W + 600, 40); front.fillStyle(0x9a9c95).fillRect(-300, LH - 30, W + 600, 36);
     for (let bx = -300; bx < W + 300; bx += 120) front.fillStyle(0x7f817a).fillRect(bx, LH - 30, 4, 36);
@@ -1962,14 +1962,14 @@ class Play extends Phaser.Scene {
   sewerBack(arena) {
     const W = this.W, LH = this.LH;
     this.add.rectangle(0, 0, VW, VH, 0x161b22).setOrigin(0).setScrollFactor(0).setDepth(-10);
-    this.add.tileSprite(-200, -100, W + 400, LH + 200, 'sewerBg').setOrigin(0).setScrollFactor(arena ? 1 : 0.6, 1).setDepth(-9);
+    this.strip(-200, -100, W + 400, LH + 200, 'sewerBg', -9).forEach(t => t.setScrollFactor(arena ? 1 : 0.6, 1));
     const g = this.add.graphics().setDepth(-8);
     for (let px = 200; px < W; px += 700) { // pipes along the wall
       g.fillStyle(0x1f1208).fillRect(px - 4, 150, 300, 30); g.fillStyle(0x6a7a82).fillRect(px, 154, 292, 22); g.fillStyle(0x8fa0a8).fillRect(px, 156, 292, 5);
       g.fillStyle(0x1f1208).fillRect(px + 296, 140, 20, 50);
     }
     // the ceiling
-    this.add.tileSprite(-200, 0, W + 400, 60, 'sewerBg').setOrigin(0).setDepth(0.9).setTint(0x8a8f99);
+    this.strip(-200, 0, W + 400, 60, 'sewerBg', 0.9).forEach(t => t.setTint(0x8a8f99));
     this.add.rectangle(-200, 56, W + 400, 6, 0x0e1116).setOrigin(0).setDepth(0.9);
     // manhole light over each checkpoint and the end
     [...this.cps.map(c => c.z.x), this.pondAt ? this.pondAt.x : null].filter(v => v).forEach(lx => {
@@ -3790,6 +3790,14 @@ class Play extends Phaser.Scene {
     this.crabs.push({ i, img, x, y: sg.top + 6, x1: Math.max(sg.x + 30, x - range), x2: Math.min(sg.x + sg.w - 30, x + range), dir: 1, alive: true });
   }
 
+  // a long tiled strip, drawn as pieces at most 2048 px wide laid end to end: a phone can't load one picture wider than about 16,000 px
+  // (the whole of Lily Pad Sea is over 20,000). Each piece starts its pattern where the last one stopped, so you can't see the joins
+  strip(x, y, w, h, key, depth) {
+    const parts = [];
+    for (let o = 0; o < w; o += 2048) { const t = this.add.tileSprite(x + o, y, Math.min(2048, w - o), h, key).setOrigin(0).setDepth(depth); t.tilePositionX = o; parts.push(t); }
+    return parts;
+  }
+
   addSea(W, SEA) {
     const LH = this.LH;
     this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x2b6fb8).setOrigin(0).setDepth(0.5);
@@ -3801,13 +3809,13 @@ class Play extends Phaser.Scene {
       for (let y = 0; y <= h; y += 20) pts.push({ x: x + Math.sin(y / 40 + x) * 12, y: LH - 40 - y });
       kelp.lineStyle(14, 0x1f3a24, 0.8).strokePoints(pts); kelp.lineStyle(9, 0x2e7d32).strokePoints(pts);
     }
-    this.add.tileSprite(-300, LH - 64, W + 600, 64, 'seabed').setOrigin(0).setDepth(0.6);
+    this.strip(-300, LH - 64, W + 600, 64, 'seabed', 0.6);
     for (let x = 60; x < W; x += 110 + Math.random() * 220) { // plants that don't hurt, kept away from the thorn bushes
       if (this.spikes.some(p => Math.abs(p.x - x) < 70)) continue;
       this.add.image(x, LH - 22, Math.random() < 0.55 ? 'weed' : 'coral').setOrigin(0.5, 1).setDepth(0.75).setScale(0.8 + Math.random() * 0.5).setFlipX(Math.random() < 0.5);
     }
     this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x8fd3ff, 0.28).setOrigin(0).setDepth(5.6); // in front of the frog: it's under water
-    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7);
+    const wave = this.strip(-300, SEA - 6, W + 600, 12, 'wave', 5.7);
     const z = this.add.zone(W / 2, LH - 12, W + 600, 40); this.ground.add(z); // the sea floor
     this.sea = { wave, SEA };
   }
@@ -3865,7 +3873,7 @@ class Play extends Phaser.Scene {
     this.onPad = !!pad;
     if (pad && !this.wasGround && !reduce) this.tweens.add({ targets: pad.img, y: pad.y0 + 5, duration: 120, yoyo: true, ease: 'Sine.out' });
     this.pads.forEach(p => { if (!reduce) p.img.setRotation(Math.sin(this.t / 900 + p.ph) * 0.02); });
-    if (this.sea) this.sea.wave.tilePositionX += 40 * s;
+    if (this.sea) this.sea.wave.forEach(t => { t.tilePositionX += 40 * s; });
     const v = this.cameras.main.worldView;
     this.falls.forEach(f => { if (f.box.x2 > v.x && f.box.x1 < v.right && f.box.y2 > v.y && f.box.y1 < v.bottom) this.drawFall(f); });
     this.spikes.forEach(p => {
