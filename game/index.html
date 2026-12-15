@@ -77,11 +77,20 @@ button,label,a,input,#lobby{touch-action:manipulation}
 #waitTurn{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:16;background:rgba(31,58,36,.88);color:#fff;font-weight:800;font-size:20px;padding:10px 20px;border-radius:16px;text-align:center}#waitTurn[hidden]{display:none}
 #hudMsg{font-size:15px;color:#fff;background:rgba(31,58,36,.8);border-radius:999px;padding:2px 12px;transition:opacity .4s}#hudMsg:empty{display:none}#pickGo:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:480px){.frogs{gap:6px}.frogBtn{font-size:12px;padding:4px 2px}.frogBtn img{max-width:52px}} /* phones: the four frogs stay in one row */
-.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
-.stages .stageBtn{display:flex;align-items:center;gap:6px;text-align:left;font-size:14px;padding:4px 8px;line-height:1.15}.stages .stageBtn b{flex:none;width:1.7em;height:1.7em;display:grid;place-items:center;border-radius:50%;background:#1f3a24;color:#fff;font-size:13px}
+.carWrap{position:relative;margin-top:12px}.carWrap[hidden]{display:none}
+/* the level carousel: one card per level (a big picture, the number, the name), swipe or tap the arrows; the middle one is chosen */
+.stages{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px calc(50% - 75px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stages::-webkit-scrollbar{display:none}
+.stages .stageBtn{flex:0 0 150px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:18px;line-height:1.1;text-align:center;
+  background:var(--bg,#f3faff);opacity:.55;transform:scale(.88);transition:transform .2s,opacity .2s,box-shadow .2s}
+.stages .stageBtn .ico{font-size:52px;line-height:1.15}
+.stages .stageBtn small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.stages .stageBtn .nm{font-size:16px;min-height:2.3em;display:flex;align-items:center}
+.stages .stageBtn[aria-pressed="true"]{opacity:1;transform:scale(1);box-shadow:0 0 0 4px #fcd440;background:var(--bg,#f3faff)}
+.carArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:40px;height:40px;border-radius:50%;border:3px solid #1f3a24;background:#fcd440;font:inherit;font-size:24px;font-weight:800;line-height:1;color:#1f3a24;cursor:pointer;display:grid;place-items:center;padding:0}
+#carL{left:0}#carR{right:0}.carArrow:disabled{opacity:.3}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
 body.nopower #bb{visibility:hidden}
-.stages[hidden]{display:none}
 .stageBtn{font:inherit;font-weight:800;font-size:15px;color:#1f3a24;border:3px solid #1f3a24;border-radius:12px;background:#f3faff;padding:5px 12px;cursor:pointer}
 .stageBtn[aria-pressed="true"]{background:#fcd440}
 .stageBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:2px}
@@ -117,7 +126,7 @@ body.flight .pad.l,body.flight #bj{visibility:hidden}
 </head>
 <body>
 <div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div id="hero" role="img" aria-label="Rainbow Frog: the frog barfs a rainbow into a pond, the unicorn rockets up on a rainbow fart"></div><button class="btn" id="titlePlay">Play</button><p id="credits">A game by Mikkel Pessoa Bighetti (son)<br>&amp; Leandro Moraes Bighetti (dad).<br>For everyone!</p></div>
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><div class="lobbyRow"><span>Your code <b id="menuCode">…</b></span><form id="menuJoin"><label for="menuJoinCode">Join a friend</label><input id="menuJoinCode" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Join</button></form></div><p id="menuNet" role="status"></p><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="stages" id="stages" role="group" aria-label="Level"></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
+<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><div class="lobbyRow"><span>Your code <b id="menuCode">…</b></span><form id="menuJoin"><label for="menuJoinCode">Join a friend</label><input id="menuJoinCode" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Join</button></form></div><p id="menuNet" role="status"></p><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><div class="carWrap" id="stagesWrap"><button class="carArrow" id="carL" type="button" aria-label="Previous level">‹</button><div class="stages" id="stages" role="group" aria-label="Level"></div><button class="carArrow" id="carR" type="button" aria-label="Next level">›</button></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
@@ -699,8 +708,10 @@ const renderMenu = () => {
   const guest = net.role === 'guest' && !!net.conn, friend = net.friendName || 'Your friend';
   $('menuCode').textContent = net.code || '…';
   $('menuJoin').hidden = !!net.conn;
-  $('stages').hidden = guest;
+  $('stagesWrap').hidden = guest;
   document.querySelectorAll('.stageBtn').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === net.stage));
+  const i = LEVELS.indexOf(net.stage); $('carL').disabled = i <= 0; $('carR').disabled = i >= LEVELS.length - 1;
+  if (!guest) carCenter(false);
   const taken = net.conn ? net.friendColor : null;
   if (guest && taken && net.pickColor === taken) { net.pickColor = null; net.picked = false; } // same frog: the one who joined gets another
   if (!net.pickColor || !net.picked) { // until you tap a frog yourself: the host is green, whoever joins is orange (green if orange is taken)
@@ -744,8 +755,32 @@ Object.entries(COLORS).forEach(([c, [body, belly, name]]) => {
   b.onclick = () => { net.pickColor = c; net.picked = true; renderMenu(); tell('menu'); }; // tapping a frog only selects it
   $('frogs').append(b);
 });
-LEVELS.forEach((id, i) => { const b = document.createElement('button'); b.className = 'stageBtn'; b.dataset.s = id; b.innerHTML = '<b>' + (i + 1) + '</b>'; b.append(STAGES[id].title); $('stages').append(b); });
-document.querySelectorAll('.stageBtn').forEach(x => x.onclick = () => { net.stage = x.dataset.s; renderMenu(); tell('menu', { s: net.stage }); });
+// the level carousel: one picture that stands for each level, its number and its name
+const LEVEL_ICON = { 'w1-1': ['🌈', '#e3f4ff'], 'w1-3': ['⛈️', '#d6e4f0'], 'w1-boss': ['🪵', '#f3e6d3'], climb: ['🧗', '#e3f4ff'], 'w2-1': ['🌙', '#c9cdf0'], croc: ['🐊', '#d9f0d0'],
+  'w2-2': ['🪂', '#e3f4ff'], 'w2-3': ['🏠', '#f6e8d6'], 'w2-4': ['🪷', '#d4f0ee'], shark: ['🦈', '#cfe8f6'], sewer: ['🚽', '#dfe8c8'], roach: ['🪳', '#eadfce'],
+  space: ['☄️', '#d8d0f0'], space2: ['🏄', '#d0d6f2'], vaca: ['🐄', '#e8d6f0'], rock: ['🌋', '#f3dcd2'] };
+LEVELS.forEach((id, i) => {
+  const [ico, bg] = LEVEL_ICON[id] || ['⭐', '#f3faff'], b = document.createElement('button');
+  b.className = 'stageBtn'; b.dataset.s = id; b.style.setProperty('--bg', bg); b.setAttribute('aria-label', 'Level ' + (i + 1) + ': ' + STAGES[id].title);
+  b.innerHTML = '<span class="ico" aria-hidden="true">' + ico + '</span><small>Level ' + (i + 1) + '</small><span class="nm"></span>';
+  b.querySelector('.nm').textContent = STAGES[id].title;
+  $('stages').append(b);
+});
+const pickStage = id => { if (!id || id === net.stage) return; net.stage = id; renderMenu(); tell('menu', { s: net.stage }); };
+let carBusy = 0; // while we scroll it ourselves, don't read the scroll back as a choice
+const carCenter = smooth => { const c = $('stages'), b = c.querySelector('[data-s="' + net.stage + '"]'); if (!b || !c.clientWidth) return;
+  const x = b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2; if (Math.abs(c.scrollLeft - x) < 2) return;
+  carBusy = Date.now() + (smooth ? 500 : 80); c.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); };
+document.querySelectorAll('.stageBtn').forEach(x => x.onclick = () => { pickStage(x.dataset.s); carCenter(true); });
+$('carL').onclick = () => { pickStage(LEVELS[Math.max(0, LEVELS.indexOf(net.stage) - 1)]); carCenter(true); };
+$('carR').onclick = () => { pickStage(LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(net.stage) + 1)]); carCenter(true); };
+let carT = 0; // swiping: whichever card stops in the middle is the level
+$('stages').addEventListener('scroll', () => { clearTimeout(carT); carT = setTimeout(() => {
+  if (Date.now() < carBusy) return;
+  const c = $('stages'), mid = c.scrollLeft + c.clientWidth / 2; let best = null, d0 = 1e9;
+  c.querySelectorAll('.stageBtn').forEach(b => { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < d0) { d0 = d; best = b; } });
+  if (best) pickStage(best.dataset.s);
+}, 120); }, { passive: true });
 $('pickName').addEventListener('change', () => tell('menu'));
 $('menuJoin').onsubmit = e => { e.preventDefault(); const v = $('menuJoinCode').value; $('menuJoinCode').blur(); join(v); };
 $('pickGo').onclick = () => {
