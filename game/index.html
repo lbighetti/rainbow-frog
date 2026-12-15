@@ -1032,9 +1032,13 @@ class Play extends Phaser.Scene {
       gap(380); hook(x - 190, 210); fly(x - 190, 140);
       c = cliff(260, 300); fly(c.x + 130, 230);
       gap(80); c = cliff(420, 400, 'cp');
-      // the lava floor: it looks like a dead end, but the lava spits up rocks, one at a time
+      // the lava floor: it looks like a dead end, but the lava spits up rocks, three at a time, all at different heights.
+      // Stand on any rock of a three and the next three come up
       const L0 = x; this.obsFrom = L0 - 140;
-      [[120, 410], [330, 380], [560, 330], [720, 165], [1020, 270], [1250, 370]].forEach(([dx, top]) => this.obs.push({ x: L0 + dx, top, w: 110, img: null, z: null, on: false }));
+      [[[110, 410], [290, 340], [450, 420]],
+       [[600, 350], [720, 440], [780, 220]],
+       [[900, 340], [1010, 180], [1060, 440]],
+       [[1170, 300], [1240, 170], [1300, 400]]].forEach((three, g) => three.forEach(([dx, top], k) => this.obs.push({ x: L0 + dx, top, w: 110, g, k, img: null, z: null, on: false })));
       lava(L0, L0 + 1440); gap(1440); hint(L0 + 140, 250, '…Wait for it 🌋');
       c = cliff(640, 400, 'home');
       this.W = x + 40; this.rockBack(); return;
@@ -2111,11 +2115,11 @@ class Play extends Phaser.Scene {
       if (sg.t && this.t > sg.t) { sg.gone = this.t + 3000; this.sparks.emitParticleAt(sg.x, sg.y + 10, 1); this.tweens.add({ targets: sg.img, alpha: 0, y: sg.y + 30, duration: 250 }); }
     }));
     // the lava spits a ball of magma up; it cools into a black rock you can stand on. The next one comes when you're on it
-    const next = this.obs.find(o => !o.on);
-    if (next && !next.spat) {
-      const i = this.obs.indexOf(next), prev = this.obs[i - 1];
-      const go = i === 0 ? (live && bx > this.obsFrom) || (fr && fr.seen && fr.x > this.obsFrom) : standing(prev.x + prev.w / 2, prev.top) || (live && onGround && bx > prev.x - 10 && bx < prev.x + prev.w + 10 && Math.abs(b.bottom - prev.top) < 14);
-      if (go) { this.spitRock(i); send({ t: 'obs', i }); }
+    const next = this.obs.find(o => !o.spat);
+    if (next) {
+      const on = o => standing(o.x + o.w / 2, o.top) || (live && onGround && bx > o.x - 10 && bx < o.x + o.w + 10 && Math.abs(b.bottom - o.top) < 14);
+      const go = next.g === 0 ? (live && bx > this.obsFrom) || (fr && fr.seen && fr.x > this.obsFrom) : this.obs.some(o => o.g === next.g - 1 && o.on && on(o));
+      if (go) { const i = this.obs.reduce((m, o, j) => o.g === next.g ? j : m, 0); for (let j = 0; j <= i; j++) this.spitRock(j); send({ t: 'obs', i }); }
     }
     // lava: touch it and you're toast (a heart, back to the last cliff)
     if (live && b.bottom > this.LAVA + 6 && this.lavas.some(([x1, x2]) => bx > x1 && bx < x2)) {
@@ -2129,6 +2133,7 @@ class Play extends Phaser.Scene {
   spitRock(i) {
     const o = this.obs[i]; if (!o || o.spat) return;
     o.spat = true;
+    if (o.k && !reduce) { this.time.delayedCall(o.k * 220, () => { o.spat = false; o.k = 0; this.spitRock(i); }); return; } // the three come up one right after the other
     const cx = o.x + o.w / 2, ball = this.add.image(cx, this.LAVA + 10, 'magma').setDepth(5.5);
     this.fire.explode(16, cx, this.LAVA); this.cameras.main.shake(150, 0.004);
     this.tweens.add({ targets: ball, y: o.top - 40, angle: 360, duration: reduce ? 0 : 650, ease: 'Quad.out', onComplete: () => {
