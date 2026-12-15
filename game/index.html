@@ -110,6 +110,7 @@ body.flight .pad.l,body.flight #bj{visibility:hidden}
 #stickBase{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:4px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);pointer-events:none;transition:opacity .2s}
 #stickKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.85);border:4px solid #1f3a24}
 #bb.hint{animation:pulse .65s ease-in-out 4}
+.tongueBtn{font-size:34px;line-height:1}
 @keyframes pulse{50%{transform:scale(1.2);background:#fcd440}}
 @media (prefers-reduced-motion:reduce){#bb.hint{animation:none;background:#fcd440}}
 </style>
@@ -566,13 +567,14 @@ const COYOTE = 110, BUFFER = 130;
 const ICON = 0.62; // HUD rainbow icon size
 const HEARTS = 3, START = { x: 120, y: 300 };
 const RAINBOW = [0xe8434a, 0xf6913a, 0xfcd440, 0x5cc35b, 0x3f8fe0, 0x8b5bd6];
+const MUD = 0x9a7046, mudTint = k => { const c = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(0xffffff), Phaser.Display.Color.ValueToColor(MUD), 100, Math.round(k * 100)); return Phaser.Display.Color.GetColor(c.r, c.g, c.b); }; // k = 0 clean, 1 all muddy
 const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 
 // online co-op: browser to browser with PeerJS (its free server only introduces the two browsers).
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /space2|ride|^14$/.test(stageParam) ? 'space2' : /vaca|saturn|cow|^15$/.test(stageParam) ? 'vaca' : /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /rock|pedra|stone|mountain|^16$/.test(stageParam) ? 'rock' : /space2|ride|^14$/.test(stageParam) ? 'space2' : /vaca|saturn|cow|^15$/.test(stageParam) ? 'vaca' : /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
   'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
@@ -584,14 +586,15 @@ const STAGES = {
   'w2-2': { name: 'Level 7', title: 'Free Fall' },
   'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
   'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
-  'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: 'The water pushes you along. Pipes shoot you up! Watch the ceiling for cockroaches' },
+  'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: "Don't fall in the toxic sewage! Ride the floating junk, the jets push it up. Dodge zombie piranhas and the rhino beetles the cockroach sends" },
   'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
-  'space': { name: 'Level 13', title: 'Asteroids', next: 'space2', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Dodge the meteors and black holes' },
+  'space': { name: 'Level 13', title: 'Floating Islands', next: 'space2', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Watch where the meteors will fall, ride the slow asteroids' },
   'space2': { name: 'Level 14', title: 'Space Ride', next: 'vaca' },
-  'vaca': { name: 'Level 15', title: 'Vaca Saturno Saturnita', next: 'w1-1' },
+  'vaca': { name: 'Level 15', title: 'Vaca Saturno Saturnita', next: 'rock' },
+  'rock': { name: 'Level 16', title: 'Rocky Mountains', next: 'w1-1', power: true, help: '👅 button: tongue grapple! Grab the rocks with a ring. Cross the rainbow bridge fast, the lava will make you rocks' },
   'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space', 'space2', 'vaca'];
+const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space', 'space2', 'vaca', 'rock'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
   unzoom();
@@ -876,6 +879,7 @@ class Play extends Phaser.Scene {
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
     this.stageInfo = { win: this.lvl === 'w1-boss' || this.lvl === 'shark' || this.lvl === 'roach' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
+    if (this.lvl === 'rock') Object.assign(this.stageInfo, { win: ['Over the mountains! 🏔️', 'Both over the mountains! 🏔️'], prompt: 'You finished the game! 🎉\nTap to play again from ' + lvlName('w1-1') });
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -955,8 +959,9 @@ class Play extends Phaser.Scene {
     if (this.house) this.houseIntro();
     if (this.boss && this.boss.kind === 'shark') this.sharkIntro();
     if (this.boss && this.boss.kind === 'roach') this.roachIntro();
-    if (this.theme) this.sky.forEach(c => c.setVisible(false));
-    if (this.lvl === 'sewer') this.showerIntro();
+    if (this.theme && this.theme !== 'rock') this.sky.forEach(c => c.setVisible(false));
+    if (this.lvl === 'sewer') { this.addFleeRoach(); this.showerIntro(); }
+    if (this.lvl === 'rock') { this.hud.setVisible(false); this.icons.forEach(ic => ic.setVisible(false)); this.rockIntro(); }
     if (this.lowG) this.addHelmets();
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
@@ -970,6 +975,7 @@ class Play extends Phaser.Scene {
     this.segs = []; this.movers = []; this.wheels = []; this.bees = []; this.storms = []; this.bubbles = []; this.cps = [];
     this.unicorn = null; this.safe = null; this.boss = null; this.drifters = [];
     this.house = null; this.lakes = null; this.fishes = []; this.wet = false; this.meadow = null; this.nextLake = null;
+    this.grap = null; this.fTongue = null; this.surf = null; this.spin = 0; this.flee = null; this.breakers = [];
     this.theme = null; this.jets = null; this.droppers = null; this.lowG = 0; this.holes = null; this.orbiters = null; this.meteors = null;
     this.shots = []; this.crabs = []; this.spikes = []; this.pads = []; this.falls = []; this.sea = null; this.LH = H; this.onPad = false; this.thrownT = 0;
     const coop = !!net.conn;
@@ -996,8 +1002,55 @@ class Play extends Phaser.Scene {
     const lake = (w, top, off, lw, fish) => { this.nextLake = { off, lw, d: 100, fish }; const sg = plat(w, top, 'lake'); this.nextLake = null; return sg; }; // an island with a lake in it
 
     let c;
+    if (this.lvl === 'rock') { // the Rocky Mountains, after falling from space: grey cliffs in the clouds, lava, a rainbow bridge. The power: a tongue grapple
+      this.theme = 'rock'; this.rockTextures(); this.hooks = []; this.bridges = []; this.lavas = []; this.obs = []; this.LAVA = 470;
+      const cliff = (w, top, kind = 'cliff') => island(w, top, kind);
+      const hook = (hx, top) => { const img = this.add.image(hx, top, 'hookRock').setOrigin(0.5, 0.25).setDepth(1.2); const z = this.add.zone(hx, top + 4, 74, 20); this.ground.add(z); Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); this.hooks.push({ x: hx, y: top, img }); };
+      const lava = (x1, x2) => this.lavas.push([x1, x2]);
+      // a rainbow arch from one cloud to the next: it melts away under your feet, so run!
+      const bridge = (span, rise) => { const x0 = x, segs = [], L = span, top = this.lastTop + 3, y = X => top - rise * (1 - (2 * (X - x0) / L - 1) ** 2);
+        for (let u = 0; u < L; u += 8) { const sx = x0 + u + 4; segs.push({ x: sx, y: y(sx), img: this.add.image(sx, y(sx) - 2, 'rbSeg').setOrigin(0.5, 0).setDepth(1.4), t: 0, gone: 0 }); }
+        this.bridges.push({ x0, L, y, segs }); lava(x0 - 20, x0 + L + 20); x += L; };
+      // the bridge's floor: one flat piece that follows you along the arch (a staircase of little ones trips you up)
+      this.bridgeZ = this.add.zone(-9999, -9999, 34, 16); this.ground.add(this.bridgeZ); Object.assign(this.bridgeZ.body.checkCollision, { down: false, left: false, right: false });
+      const cl = (w, top) => { const sg = plat(w, top); this.lastTop = top; return sg; };
+      // the start: you both land on this cliff, and its right half breaks off (see rockIntro)
+      c = cliff(340, 400, 'start0'); this.startPt = { x: 290, y: 330 }; this.crack = { x: 340, top: 400 };
+      gap(300); hook(x - 150, 300); hint(x - 150, 200, 'Tap 👅 to grab the rock!');
+      c = cliff(300, 380); fly(c.x + 150, 310);
+      gap(170); c = cliff(260, 340); fly(c.x + 130, 260);
+      gap(430); hook(x - 300, 290); hook(x - 140, 250); fly(x - 220, 190);
+      c = cliff(300, 360);
+      gap(60); c = cliff(420, 400, 'cp'); bubble(c.x + 120, c.top - 80);
+      gap(80); cl(200, 380); hint(x - 100, 230, 'Run! The bridge melts away 🌈');
+      bridge(440, 60); fly(x - 220, 230); cl(200, 380);
+      bridge(520, 70); fly(x - 260, 220); fly(x - 160, 230); cl(220, 370);
+      gap(60); c = cliff(300, 380);
+      gap(380); hook(x - 190, 210); fly(x - 190, 140);
+      c = cliff(260, 300); fly(c.x + 130, 230);
+      gap(80); c = cliff(420, 400, 'cp');
+      // the lava floor: it looks like a dead end, but the lava spits up rocks, one at a time
+      const L0 = x; this.obsFrom = L0 - 140;
+      [[120, 410], [330, 380], [560, 330], [720, 165], [1020, 270], [1250, 370]].forEach(([dx, top]) => this.obs.push({ x: L0 + dx, top, w: 110, img: null, z: null, on: false }));
+      lava(L0, L0 + 1440); gap(1440); hint(L0 + 140, 250, '…Wait for it 🌋');
+      c = cliff(640, 400, 'home');
+      this.W = x + 40; this.rockBack(); return;
+    }
     if (this.lvl === 'space') { // space: rocks and drifting asteroids, low gravity; meteors from a third of the way, black holes in the last third
-      this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = [];
+      this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = []; this.breakers = [];
+      // an island that's a dead end (the next one is much too far, even in low gravity). Step on it and a meteor comes for it:
+      // it breaks the island into pieces that float apart into a path across the gap
+      const breaker = (top, far = 1000) => {
+        const xa = x, N = 5, pw = 100, offs = [0, -30, 20, -45, 5], brk = { xa, top, w: N * pw, t0: 0, hit: false, i: this.breakers.length };
+        this.breakers.push(brk);
+        for (let k = 0; k < N; k++) this.addMover(pw, t => {
+          const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N), ty = top + offs[k];
+          if (!brk.t0 || t < brk.t0 + 1) return { x: x0, top };
+          const q = Phaser.Math.Clamp((t - brk.t0 - 1) / 1.4, 0, 1), e = 1 - Math.pow(1 - q, 3);
+          return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 70 + Math.sin(t * 1.5 + k) * 5 * q };
+        }, (key, w, i) => this.chunkTex(key, w, i));
+        x = xa + N * pw + far;
+      };
       const rock = (w, top, kind = 'rock') => island(w, top, kind);
       const drift = (w, fn) => { const x0 = x; this.addMover(w, t => fn(x0, t)); };
       const lineX = (travel, w, top, period, ph = 0) => { drift(w, (x0, t) => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / period + ph) * Math.PI * 2)), top })); x += travel + w; };
@@ -1028,33 +1081,36 @@ class Play extends Phaser.Scene {
       diag(300, 150, 400, 280, 6.5); gap(60); c = rock(260, 360); fly(c.x + 130, 250); hole(c.x + 360, 200);
       gap(230); c = rock(240, 320); orbit(c.x + 120, c.top - 110, 70, -1.6);
       lineY(150, 260, 420, 5); gap(80);
+      c = rock(420, 400, 'cp'); fly(c.x + 200, 300);
+      gap(140); breaker(380); fly(x - 500, 230); fly(x - 260, 250);
       c = rock(640, 410, 'home');
       this.W = x + 40; this.spaceBack(); return;
     }
-    if (this.lvl === 'sewer') { // the sewers: brick ledges over flowing water, junk to ride, pipes that shoot you up
-      this.theme = 'sewer'; this.sewerTextures(); this.LH = 760; const SEA = 600; this.lakes = []; this.jets = []; this.droppers = [];
-      this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true, flow: 110 };
+    if (this.lvl === 'sewer') { // the sewers: a toxic river between cement banks. Ride the floating junk; don't fall in
+      this.theme = 'sewer'; this.sewerTextures(); this.seaTextures(); const SEA = 430; this.SEA = SEA; this.jets = []; this.piranhas = []; this.beetles = [];
       const ledge = (w, top, kind = 'brick') => island(w, top, kind);
-      const junk = (span, n = 2) => { const x0 = x; for (let k = 0; k < n; k++) { const w = 120, travel = span - w, ph = k / n; this.addMover(w, t => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / 7 + ph) * Math.PI * 2)), top: SEA - 12 })); } x += span; };
-      const jet = (dx, base, phase) => this.jets.push({ x: x + dx, base, phase });
-      const drop = (sg, f) => this.droppers.push({ x: sg.x + sg.w * f, floor: sg.top, y: 74, vy: 0, st: 'wait', t: 0 });
-      c = ledge(520, 460); this.startPt = { x: 180, y: 380 }; bubble(420, 380); fly(330, 380);
-      gap(150); c = ledge(300, 440); this.addCrab(c, 0.5, 90);
-      junk(560); fly(x - 280, SEA - 110);
-      c = ledge(360, 470); drop(c, 0.5);
-      gap(70); jet(0, SEA, 0); gap(130); c = ledge(300, 300); fly(c.x + 150, 240); hint(c.x - 140, 220, 'Ride the water jet up!');
-      gap(120); c = ledge(520, 430, 'cp');
-      junk(620, 3); jet(-300, SEA, 1.2); fly(x - 300, SEA - 160);
-      c = ledge(300, 450); this.addCrab(c, 0.5, 90); gap(90); c = ledge(260, 400); drop(c, 0.5);
-      gap(200); c = ledge(400, 420); drop(c, 0.3); drop(c, 0.75); fly(c.x + 200, 360);
-      junk(700, 3); jet(-450, SEA, 0.5); jet(-180, SEA, 2);
-      c = ledge(520, 430, 'cp');
-      c = ledge(300, 440); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.75, 50); gap(160); c = ledge(280, 380); drop(c, 0.5);
-      gap(60); jet(0, SEA, 0.8); gap(120); c = ledge(300, 260); fly(c.x + 150, 200);
-      gap(140); c = ledge(300, 420); drop(c, 0.6);
-      junk(820, 3); fly(x - 400, SEA - 120); fly(x - 200, SEA - 120);
-      c = ledge(640, 430, 'home');
-      this.W = x + 40; this.lakes.push(this.seaL); this.addSewerWater(this.W, SEA); this.sewerBack();
+      // floating junk drifting across a stretch of river, each piece at its own speed (period in seconds)
+      const river = (span, rafts, fish = []) => { const x0 = x; rafts.forEach(([period, ph], k) => { const w = 120, travel = span - w; this.addMover(w, t => ({ x: x0 + travel * (0.5 - 0.5 * Math.cos((t / period + ph) * Math.PI * 2)), top: SEA - 12 + Math.sin(t * 2 + k) * 3 })); }); fish.forEach(([f, ph]) => this.piranhas.push({ x: x0 + span * f, ph })); x += span; };
+      // a raft that sits still on a jet: every few seconds the jet pushes it (and you) up high, then lets it down
+      const lift = (w, hi, ph) => { const x0 = x, j = { x: x0 + w / 2, ph, hi }; this.jets.push(j); this.addMover(w, t => ({ x: x0, top: SEA - 12 - hi * this.jetK(t, ph) })); x += w; };
+      const fish = (fx, ph) => this.piranhas.push({ x: fx, ph });
+      c = ledge(480, 400); this.startPt = { x: 160, y: 330 }; bubble(380, 330); fly(300, 330);
+      river(520, [[6, 0], [9, 0.5]], [[0.5, 0]]);
+      c = ledge(260, 390); fly(c.x + 130, 320);
+      river(640, [[5, 0], [7.5, 0.35], [11, 0.7]], [[0.3, 0.4], [0.72, 1.6]]); fly(x - 320, SEA - 130);
+      c = ledge(480, 400, 'cp');
+      gap(90); lift(130, 210, 0); fish(x - 160, 0.9); gap(70);
+      c = ledge(300, 220); fly(c.x + 100, 160); fly(c.x + 200, 160); hint(c.x - 120, 150, 'The jet pushes you up!');
+      river(560, [[4.5, 0.2], [8, 0.7]], [[0.5, 2]]);
+      c = ledge(300, 380); fly(c.x + 150, 310);
+      river(760, [[5.5, 0], [7, 0.4], [9.5, 0.8]], [[0.25, 0.3], [0.55, 1.3], [0.8, 2.3]]); fly(x - 380, SEA - 140);
+      c = ledge(480, 400, 'cp'); bubble(c.x + 200, c.top - 80);
+      gap(80); lift(130, 160, 0.4); gap(60); c = ledge(200, 270); fly(c.x + 100, 200); gap(60); lift(130, 230, 1.6); gap(70);
+      c = ledge(280, 200); fly(c.x + 140, 140);
+      river(820, [[4, 0], [6.5, 0.3], [8.5, 0.6]], [[0.2, 0.6], [0.45, 1.7], [0.7, 2.6]]); fly(x - 600, SEA - 130); fly(x - 250, SEA - 130);
+      c = ledge(640, 400, 'home');
+      this.beetleFrom = 700;
+      this.W = x + 40; this.addSewage(this.W, SEA); this.sewerBack();
       return;
     }
     if (this.lvl === 'roach') { // the giant cockroach: a sewer chamber with a ledge high up on each side
@@ -1199,7 +1255,7 @@ class Play extends Phaser.Scene {
   // floating island: grass on top, a rocky clump of earth underneath with roots
   island(sg, i) {
     const w = sg.w, depth = Math.round(Phaser.Math.Clamp(520 - sg.top, 80, 170)), ox = 16, oy = 26; // shallow enough to see it float
-    const key = this.theme ? this.themePlat('isl' + i, w, depth, ox, oy) : this.bake('isl' + i, w + ox * 2, depth + oy + 40, g => {
+    const key = this.theme && this.theme !== 'space' ? this.themePlat('isl' + i, w, depth, ox, oy) : this.bake('isl' + i, w + ox * 2, depth + oy + 40, g => {
       g.translateCanvas(ox, oy);
       const n = Math.max(5, Math.round(w / 60)), pts = [{ x: -4, y: 14 }, { x: w + 4, y: 14 }];
       for (let k = 1; k < n; k++) {
@@ -1246,7 +1302,14 @@ class Play extends Phaser.Scene {
       this.startPt = { x: sg.x + 365, y: sg.top - 60 };
       this.meadow = sg;
     } else if (sg.kind === 'lake') this.addLake(sg, z, this.nextLake);
-    else if (sg.kind === 'home') {
+    else if (sg.kind === 'home' && this.theme === 'space') {
+      const ax = sg.x + w - 60, ay = sg.top - 30;
+      this.surf = this.add.image(ax, ay, 'surfRock').setDepth(4.8);
+      if (!reduce) this.tweens.add({ targets: this.surf, y: ay - 10, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.pondAt = { x: ax, y: ay - 20 };
+      this.add.text(ax, ay - 120, 'Jump on! 🏄', { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 6 }).setOrigin(0.5).setDepth(3);
+      this.goal = this.add.zone(ax, ay - 40, 200, 110); this.physics.add.existing(this.goal, true);
+    } else if (sg.kind === 'home') {
       const px = sg.x + w - 190, py = sg.top + 14;
       this.pondAt = { x: px, y: py };
       this.pond(px, py);
@@ -1274,8 +1337,8 @@ class Play extends Phaser.Scene {
   }
 
   // moving clouds follow a path in shared time (the same on both players' screens)
-  addMover(w, path) {
-    const i = this.movers.length, key = this.theme ? this.junkTex('mover' + i, w, i) : this.cloudTex('mover' + i, w);
+  addMover(w, path, tex) {
+    const i = this.movers.length, key = tex ? tex('mover' + i, w, i) : this.theme ? this.junkTex('mover' + i, w, i) : this.cloudTex('mover' + i, w);
     const p0 = path(sharedT()), zy = this.theme ? 18 : 44;
     const img = this.add.image(p0.x - 8, p0.top - 40, key).setOrigin(0, 0).setDepth(this.theme === 'sewer' ? 5.65 : 1).setScale(1, this.theme ? 1 : 0.7);
     const z = this.add.zone(p0.x + w / 2, p0.top + zy, w - 6, this.theme ? 30 : 82); this.moving.add(z); // the whole (squashed) cloud body
@@ -1528,9 +1591,26 @@ class Play extends Phaser.Scene {
       g.fillStyle(0xffffff, 0.9).fillCircle(38, 34, 5);
       g.fillStyle(0x1f3a24).fillRoundedRect(22, 100, 86, 18, 8); g.fillStyle(0xb9c3c9).fillRoundedRect(25, 103, 80, 12, 6);
     });
+    this.bake('surfRock', 230, 120, g => { // the special asteroid: a big flat-topped rock with a rainbow glow
+      RAINBOW.forEach((c, k) => g.fillStyle(c, 0.35).fillEllipse(115, 62, 220 - k * 8, 104 - k * 6));
+      g.fillStyle(0x1f1a33).fillEllipse(115, 64, 186, 80); g.fillStyle(0x8a8378).fillEllipse(115, 64, 178, 72);
+      g.fillStyle(0x6d675e).fillCircle(70, 72, 12).fillCircle(140, 82, 9).fillCircle(168, 62, 7); g.fillStyle(0xb0a99c).fillEllipse(115, 36, 150, 14);
+      g.fillStyle(0xffffff, 0.8).fillCircle(60, 44, 4).fillCircle(172, 46, 3);
+    });
     this.bake('meteor', 90, 60, g => {
       [[0xfcd440, 46], [0xf6913a, 36], [0xe8434a, 26]].forEach(([c, l], k) => g.fillStyle(c, 0.85).fillTriangle(60, 30 - 14 + k * 4, 60, 30 + 14 - k * 4, 60 - l - 20, 30));
       g.fillStyle(0x1f1a33).fillCircle(66, 30, 20); g.fillStyle(0x8d6e63).fillCircle(66, 30, 17); g.fillStyle(0x6d4c41).fillCircle(60, 25, 5).fillCircle(72, 36, 4);
+    });
+  }
+  // a piece of a floating island (grass on top, dirt and roots under it); you walk on it at y 31, like the asteroids
+  chunkTex(key, w, i) {
+    return this.bake(key, w + 16, 120, g => {
+      g.translateCanvas(8, 0);
+      const pts = [{ x: -2, y: 34 }, { x: w + 2, y: 34 }, { x: w - 10 - rnd(0, 10), y: 70 + rnd(0, 10) }, { x: w * 0.55, y: 96 + rnd(0, 14) }, { x: w * 0.3, y: 84 + rnd(0, 10) }, { x: 8 + rnd(0, 8), y: 62 }];
+      g.lineStyle(4, 0x1f3a24); for (let k = 0; k < 3; k++) { const rx = w * (0.3 + k * 0.2); g.lineBetween(rx, 80, rx + rnd(-8, 8), 104 + rnd(0, 12)); }
+      g.fillStyle(0xa86f3c).fillPoints(pts, true); g.lineStyle(5, 0x1f3a24).strokePoints(pts, true);
+      g.fillStyle(0x8a5a32).fillEllipse(w * 0.4, 56, 26, 8).fillEllipse(w * 0.7, 66, 18, 6);
+      g.fillStyle(0x1f3a24).fillRoundedRect(-6, 25, w + 12, 24, 10); g.fillStyle(0x6cc04a).fillRoundedRect(-2, 29, w + 4, 16, 7); g.fillStyle(0x8fd968).fillRoundedRect(4, 31, w - 8, 5, 2);
     });
   }
   spacePlat(key, w, depth, ox, oy) {
@@ -1568,6 +1648,10 @@ class Play extends Phaser.Scene {
       if (fr && fr.img) { if (!fr.helmet) fr.helmet = this.add.image(0, 0, 'helmet').setDepth(5.1).setScale(0.6); fr.helmet.setPosition(fr.img.x, fr.img.y - fr.img.displayHeight * 0.58).setVisible(fr.img.visible); }
     });
   }
+  target(g, x, y, r, a) { // a red target: where something is about to land
+    g.lineStyle(5, 0xff4a3d, a).strokeCircle(x, y, r).strokeCircle(x, y, r * 0.45);
+    g.lineBetween(x - r * 1.3, y, x - r * 0.6, y).lineBetween(x + r * 0.6, y, x + r * 1.3, y).lineBetween(x, y - r * 1.3, x, y - r * 0.6).lineBetween(x, y + r * 0.6, x, y + r * 1.3);
+  }
   rocketFx(x, y) {
     for (let k = 0; k < 6; k++) this.time.delayedCall(k * 30, () => this.sparks.explode(4, x + rnd(-6, 6), y + k * 4));
     const p = this.add.image(x, y + 6, this.textures.exists('gas') ? 'gas' : 'dust').setDepth(4.9).setScale(0.4).setTint(RAINBOW[Math.floor(Math.random() * 6)]);
@@ -1590,19 +1674,41 @@ class Play extends Phaser.Scene {
     });
     // meteors (from the first space checkpoint on): a streak warns where one will fly, then it comes
     const mg = this.metG; mg.clear();
+    // the island breaker: step on it, a target, a big meteor, crack: the pieces float apart into a path
+    this.breakers.forEach(k => {
+      const cx = k.xa + k.w / 2;
+      if (!k.t0) {
+        if (live && (b.blocked.down || b.touching.down) && bx > k.xa + 20 && bx < k.xa + k.w - 20 && Math.abs(b.bottom - (k.top + 3)) < 14) { k.t0 = t; send({ t: 'brk', i: k.i, t0: t }); }
+        return;
+      }
+      const e = t - k.t0;
+      if (e < 1) {
+        this.target(mg, cx, k.top - 10, 70, 0.5 + 0.4 * Math.sin(this.t / 50));
+        if (!k.img) k.img = this.add.image(0, 0, 'meteor').setScale(2.2).setDepth(5.8).setRotation(Math.atan2(700, -420));
+        k.img.setPosition(cx + 420 * (1 - e), k.top - 20 - 700 * (1 - e)); if (Math.random() < 0.8) this.sparks.emitParticleAt(k.img.x + 30, k.img.y - 40, 2);
+        return;
+      }
+      if (!k.hit) {
+        k.hit = true; if (k.img) k.img.destroy();
+        this.cameras.main.shake(400, 0.014); this.sparks.explode(40, cx, k.top); this.dust.explode(20, cx, k.top);
+        const boom = this.add.circle(cx, k.top, 40, 0xfcd440, 0.9).setDepth(5.9); this.tweens.add({ targets: boom, scale: 4, alpha: 0, duration: 450, onComplete: () => boom.destroy() });
+        if (live && Math.abs(bx - cx) < 80 && Math.abs(b.bottom - k.top) < 120) this.hurt(cx);
+      }
+    });
     const v = this.cameras.main.worldView;
     if (live && bx > this.meteorFrom) {
       this.metT = (this.metT || 1500) - dt;
       if (this.metT <= 0) {
         this.metT = 2200 + Math.random() * 1200;
         const sx = v.right + 80, sy = v.y + rnd(0, 1) * 150 - 40, tx = bx + (Math.random() - 0.5) * 160, ty = by + (Math.random() - 0.5) * 80;
-        const d = Math.hypot(tx - sx, ty - sy); this.meteors.push({ sx, sy, dx: (tx - sx) / d, dy: (ty - sy) / d, warn: 1000, x: sx, y: sy, img: null });
+        const d = Math.hypot(tx - sx, ty - sy); this.meteors.push({ sx, sy, tx, ty, dx: (tx - sx) / d, dy: (ty - sy) / d, warn: 1000, x: sx, y: sy, img: null });
       }
     }
     this.meteors = this.meteors.filter(m => {
       if (m.warn > 0) {
         m.warn -= dt; const a = 0.35 + 0.35 * Math.sin(this.t / 50);
         for (let k = 0; k < 24; k++) mg.fillStyle(0xff4a3d, a).fillCircle(m.sx + m.dx * k * 45, m.sy + m.dy * k * 45, 4);
+        this.target(mg, m.tx, m.ty, 34, a + 0.2); // and a target where it's aimed
         if (m.warn <= 0) m.img = this.add.image(m.sx, m.sy, 'meteor').setDepth(5.8).setRotation(Math.atan2(m.dy, m.dx));
         return true;
       }
@@ -1644,6 +1750,26 @@ class Play extends Phaser.Scene {
       g.fillStyle(0xffffff).fillCircle(103 * k, 31 * k, 5 * k); g.fillStyle(0x1f1208).fillCircle(104.5 * k, 31 * k, 2.5 * k);
       g.lineStyle(2 * k, 0x1f1208).lineBetween(97 * k, 24 * k, 108 * k, 27 * k); // a cross eyebrow
     };
+    const bones = open => g => { // a zombie piranha: a fish skeleton facing right, jaws shut or wide open
+      g.lineStyle(6, 0x1f1208).lineBetween(14, 40, 70, 40); g.lineStyle(3, 0xe9e4d4).lineBetween(14, 40, 70, 40);
+      for (let k = 0; k < 5; k++) { const x = 24 + k * 10, h = 15 - Math.abs(k - 2) * 2; g.lineStyle(5, 0x1f1208).lineBetween(x, 40 - h, x, 40 + h); g.lineStyle(2.5, 0xe9e4d4).lineBetween(x, 40 - h, x, 40 + h); }
+      g.fillStyle(0x1f1208).fillTriangle(0, 24, 0, 56, 18, 40); g.fillStyle(0xe9e4d4).fillTriangle(3, 29, 3, 51, 14, 40); // tail
+      g.fillStyle(0x1f1208).fillEllipse(80, 34, 38, 30); g.fillStyle(0xe9e4d4).fillEllipse(80, 34, 33, 25); // skull
+      g.fillStyle(0x1f1208).fillCircle(84, 29, 6); g.fillStyle(0x9ccc65).fillCircle(85, 29, 2.5); // empty eye, a green glow
+      const jy = open ? 62 : 50; // lower jaw
+      g.fillStyle(0x1f1208).fillTriangle(66, 44, 100, open ? 60 : 46, 70, jy); g.fillStyle(0xe9e4d4).fillTriangle(69, 46, 96, open ? 58 : 46, 71, jy - 3);
+      g.fillStyle(0xffffff); for (let k = 0; k < 4; k++) { g.fillTriangle(76 + k * 6, 44, 80 + k * 6, 44, 78 + k * 6, 50); if (open) g.fillTriangle(74 + k * 6, jy - 6 + k * 2, 78 + k * 6, jy - 6 + k * 2, 76 + k * 6, jy - 12 + k * 2); }
+    };
+    this.bake('piranha', 104, 72, bones(false)); this.bake('piranhaOpen', 104, 72, bones(true));
+    this.bake('rhino', 110, 70, g => { // a rhino beetle flying right: dark brown shell, a big horn, wings buzzing
+      g.fillStyle(0xdcedf5, 0.7).fillEllipse(40, 16, 56, 20).fillEllipse(56, 12, 44, 16);
+      g.lineStyle(4, 0x1f1208); [[36, 50, 28, 64], [52, 52, 50, 66], [66, 50, 74, 64]].forEach(([a, b2, c2, d]) => g.lineBetween(a, b2, c2, d));
+      g.fillStyle(0x1f1208).fillEllipse(48, 38, 66, 40).fillCircle(84, 40, 15);
+      g.fillStyle(0x4a2a14).fillEllipse(48, 37, 60, 34); g.fillStyle(0x6b3d1e).fillEllipse(42, 31, 38, 12);
+      g.fillStyle(0x3a2010).fillCircle(84, 40, 12);
+      g.fillStyle(0x1f1208).fillTriangle(88, 34, 108, 8, 96, 40); g.fillStyle(0x5a3418).fillTriangle(91, 34, 105, 13, 95, 38); // the horn
+      g.fillStyle(0xffffff).fillCircle(90, 44, 4); g.fillStyle(0xe5483b).fillCircle(91, 44, 2);
+    });
     this.bake('roach', 124, 74, roach(1));
     this.bake('roachBig', 124 * 2.1, 74 * 2.1, roach(2.1));
     ['duck', 'flipflop', 'pizza'].forEach(k => {}); // drawn per platform width in junkTex
@@ -1651,6 +1777,7 @@ class Play extends Phaser.Scene {
   // brick ledges (sewer)
   themePlat(key, w, depth, ox, oy) {
     if (this.theme === 'space') return this.spacePlat(key, w, depth, ox, oy);
+    if (this.theme === 'rock') return this.cliffPlat(key, w, depth, ox, oy);
     return this.bake(key, w + ox * 2, depth + oy + 40, g => {
       g.translateCanvas(ox, oy);
       for (let px = 30; px < w - 20; px += 180) { g.fillStyle(0x1f1208).fillRect(px - 3, 28, 40, depth); g.fillStyle(0x4a4f5c).fillRect(px, 28, 34, depth); g.fillStyle(0x3a3f4a).fillRect(px + 22, 28, 12, depth); } // pillars
@@ -1685,15 +1812,35 @@ class Play extends Phaser.Scene {
       }
     });
   }
-  addSewerWater(W, SEA) {
+  // the toxic river: green-brown sludge, cement banks behind it and along the front. Falling in costs a heart
+  addSewage(W, SEA) {
     const LH = this.LH;
-    this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x4d6b2e).setOrigin(0).setDepth(0.5);
-    this.add.rectangle(-300, SEA + 60, W + 600, LH - SEA + 300, 0x2f4a1c, 0.5).setOrigin(0).setDepth(0.5);
-    this.add.rectangle(-300, LH - 40, W + 600, 60, 0x3a2f24).setOrigin(0).setDepth(0.6);
-    this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x9ccc65, 0.22).setOrigin(0).setDepth(5.6); // murky, in front of the frog
-    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7).setTint(0xc5e1a5);
-    const z = this.add.zone(W / 2, LH - 12, W + 600, 40); this.ground.add(z);
+    this.add.rectangle(-300, SEA - 34, W + 600, 34, 0x8d8f8a).setOrigin(0).setDepth(0.4); // the far cement bank
+    this.add.rectangle(-300, SEA - 34, W + 600, 5, 0xb5b7b0).setOrigin(0).setDepth(0.4);
+    for (let bx = -300; bx < W + 300; bx += 90) this.add.rectangle(bx, SEA - 34, 3, 34, 0x6e706b).setOrigin(0).setDepth(0.4);
+    this.add.rectangle(-300, SEA, W + 600, LH - SEA + 300, 0x5b6b2a).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, SEA + 40, W + 600, LH - SEA + 300, 0x4a3a1c, 0.55).setOrigin(0).setDepth(0.5);
+    this.add.rectangle(-300, SEA + 3, W + 600, LH - SEA + 300, 0x8fae3a, 0.25).setOrigin(0).setDepth(5.6); // murky, in front of the frog
+    const wave = this.add.tileSprite(-300, SEA - 6, W + 600, 12, 'wave').setOrigin(0).setDepth(5.7).setTint(0xb5c95a);
+    const front = this.add.graphics().setDepth(5.9); // the near cement bank, along the bottom of the screen
+    front.fillStyle(0x1f1208).fillRect(-300, LH - 34, W + 600, 40); front.fillStyle(0x9a9c95).fillRect(-300, LH - 30, W + 600, 36);
+    for (let bx = -300; bx < W + 300; bx += 120) front.fillStyle(0x7f817a).fillRect(bx, LH - 30, 4, 36);
+    this.goo = this.add.particles(0, 0, 'dust', { speed: { min: 80, max: 260 }, angle: { min: 220, max: 320 }, gravityY: 900, scale: { start: 0.5, end: 0 }, tint: [0x9ccc65, 0x6b8e23, 0x8a6a2c], lifespan: 650, emitting: false }).setDepth(5.8);
+    this.bubbleG = this.add.graphics().setDepth(5.75);
     this.sea = { wave, SEA };
+  }
+  // the jet under a lift raft, 0 (raft on the water) to 1 (pushed all the way up), from the shared clock: the same on both screens
+  jetK(t, ph) {
+    const u = ((t + ph) % 5 + 5) % 5;
+    if (u < 0.8) return 0;
+    if (u < 1.4) { const k = (u - 0.8) / 0.6; return 1 - (1 - k) * (1 - k); }
+    if (u < 3.2) return 1;
+    if (u < 4.2) { const k = (u - 3.2) / 1; return 1 - k * k * (3 - 2 * k); }
+    return 0;
+  }
+  // the cockroach that pulled you down the drain: always running away on the right of the screen, throwing rhino beetles at you
+  addFleeRoach() {
+    this.flee = { img: this.add.image(VW - 80, 150, 'roach').setScale(0.75).setDepth(4.8), x: VW - 80, cd: 2500, warn: 0, gone: false };
   }
   sewerBack(arena) {
     const W = this.W, LH = this.LH;
@@ -1732,6 +1879,11 @@ class Play extends Phaser.Scene {
     const soap = add(this.add.graphics());
     for (let k = 0; k < 7; k++) soap.fillStyle(0xffffff, 0.9).fillCircle(VW / 2 - 70 + rnd(0, 140), VH - 170 + rnd(-30, 30), rnd(6, 13));
     frogs.forEach((f, k) => { if (!reduce) this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: k * 200 }); });
+    // they come in covered in mud from the geyser at Tralalero's sea: the shower washes it off
+    const mud = add(this.add.graphics());
+    frogs.forEach(f => { f.setTint(MUD); for (let k = 0; k < 6; k++) mud.fillStyle(k % 2 ? 0x6b4a2a : 0x7d5a36).fillCircle(f.x + rnd(-40, 40), f.y - rnd(15, 80), rnd(7, 13)); });
+    const wash = { k: 0 };
+    this.tweens.add({ targets: wash, k: 1, delay: reduce ? 0 : 200, duration: reduce ? 0 : 1200, onUpdate: () => { frogs.forEach(f => f.setTint(mudTint(1 - wash.k))); mud.setAlpha(1 - wash.k); } });
     const ant = add(this.add.graphics());
     let antT = -1;
     const wiggle = this.time.addEvent({ delay: 30, loop: true, callback: () => {
@@ -1757,43 +1909,263 @@ class Play extends Phaser.Scene {
       } });
     });
   }
-  // pipes that shoot water up, cockroaches that drop from the ceiling
+  // the toxic river: jets under the lift rafts, zombie piranhas, the fleeing cockroach and his rhino beetles
   sewerStep(t, dt) {
-    const g = this.jetG || (this.jetG = this.add.graphics().setDepth(5.5)), b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000;
-    g.clear();
+    const g = this.jetG || (this.jetG = this.add.graphics().setDepth(5.5)), bg = this.bubbleG, b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, SEA = this.SEA;
+    const live = !this.done && !this.cut && !this.downed && !this.out;
+    g.clear(); bg.clear();
     const v = this.cameras.main.worldView;
+    // jets: bubbles warn, then a column of sludge pushes the raft up and holds it there
     this.jets.forEach(j => {
-      if (j.x < v.x - 100 || j.x > v.right + 100) return;
-      const ph = (t + j.phase) % 3.4, on = ph < 1.2, warn = ph > 2.8;
-      g.fillStyle(0x1f1208).fillRoundedRect(j.x - 30, j.base - 16, 60, 26, 6); g.fillStyle(0x6a7a82).fillRoundedRect(j.x - 26, j.base - 12, 52, 18, 5);
-      if (warn) for (let k = 0; k < 3; k++) g.fillStyle(0xc5e1a5).fillCircle(j.x + rnd(-14, 14), j.base - 20 - rnd(0, 30), 4);
-      if (!on) return;
-      const h = 330 * Math.min(1, ph / 0.2), top = j.base - h;
-      g.fillStyle(0x9ccc65, 0.85).fillRect(j.x - 22, top, 44, h); g.fillStyle(0xdcedc8, 0.9).fillRect(j.x - 8, top, 12, h);
-      for (let k = 0; k < 5; k++) g.fillStyle(0xffffff, 0.9).fillCircle(j.x + Math.sin(this.t / 60 + k) * 20, top + Math.cos(this.t / 80 + k) * 8, 9);
-      if (!this.done && !this.cut && Math.abs(bx - j.x) < 36 && by > top - 10 && by < j.base + 30) { b.setVelocityY(Math.min(b.velocity.y, -V0 * 1.05)); this.launchT = 300; this.wet = false; this.sq = { x: 0.7, y: 1.35 }; }
-    });
-    this.droppers.forEach(d => {
-      if (!d.img) d.img = this.add.image(d.x, d.y, 'roach').setScale(0.5).setDepth(4.6).setFlipY(true);
-      if (d.st === 'dead') return;
-      if (d.st === 'wait') {
-        d.img.setPosition(d.x + Math.sin(this.t / 120 + d.x) * 2, d.y);
-        if (Math.abs(bx - d.x) < 110 && by > d.y) { d.st = 'fall'; d.vy = 0; }
-        return;
+      if (j.x < v.x - 200 || j.x > v.right + 200) return;
+      const u = ((t + j.ph) % 5 + 5) % 5, k = this.jetK(t, j.ph), top = SEA - 12 - j.hi * k;
+      if (u < 0.8) for (let n = 0; n < 4; n++) bg.fillStyle(0xc5e1a5, 0.9).fillCircle(j.x + rnd(-40, 40), SEA - rnd(0, 14), rnd(3, 6));
+      if (k > 0.02) {
+        const h = SEA - top + 10;
+        g.fillStyle(0x6b8e23, 0.85).fillRect(j.x - 34, top + 14, 68, h); g.fillStyle(0xb5c95a, 0.9).fillRect(j.x - 12, top + 14, 18, h);
+        for (let n = 0; n < 5; n++) g.fillStyle(0xdcedc8, 0.9).fillCircle(j.x + Math.sin(this.t / 60 + n) * 30, SEA - 4 + Math.cos(this.t / 80 + n) * 6, 10);
       }
-      if (d.st === 'fall') {
-        d.vy += 1500 * s; d.y += d.vy * s; d.img.setAngle(d.img.angle + 600 * s);
-        if (d.y >= d.floor - 14) { d.y = d.floor - 14; d.st = 'run'; d.t = 3500; d.img.setAngle(0).setFlipY(false); this.dust.explode(4, d.x, d.floor); }
-      } else if (d.st === 'run') {
-        d.t -= dt; d.dir = bx < d.x ? -1 : 1; d.x += d.dir * 150 * s;
-        d.img.setFlipX(d.dir < 0).setAlpha(d.t < 500 ? d.t / 500 : 1);
-        if (d.t <= 0) { d.st = 'dead'; d.img.setVisible(false); return; }
-      }
-      d.img.setPosition(d.x, d.y);
-      if (this.done || this.cut || Math.abs(bx - d.x) > 40 || Math.abs(by - d.y) > 40) return;
-      if (b.velocity.y > 40 && b.bottom < d.y - 6) { d.st = 'dead'; this.sparks.explode(10, d.x, d.y); d.img.setVisible(false); b.setVelocityY(-V0 * 0.8); this.sq = { x: 1.3, y: 0.75 }; }
-      else if (this.inv <= 0) this.hurt(d.x);
     });
+    // zombie piranhas: bubbles, then a skeleton fish leaps out snapping its jaws (clac clac clac) and dives back
+    this.piranhas.forEach(f => {
+      if (!f.img) f.img = this.add.image(f.x, SEA + 40, 'piranha').setDepth(5.62).setVisible(false);
+      if (f.x < v.x - 200 || f.x > v.right + 200) { f.img.setVisible(false); return; }
+      const P = 3.4, u = ((t + f.ph) % P + P) % P;
+      if (u < 0.7) { f.img.setVisible(false); if (u > 0.1) for (let n = 0; n < 3; n++) bg.fillStyle(0xe9e4d4, 0.85).fillCircle(f.x + rnd(-18, 18), SEA - rnd(0, 10), rnd(3, 5)); return; }
+      if (u > 2.0) { f.img.setVisible(false); return; }
+      const k = (u - 0.7) / 1.3, fx = f.x + (k - 0.5) * 80, fy = SEA + 30 - 330 * 4 * k * (1 - k);
+      const snap = Math.floor(this.t / 110) % 2;
+      f.img.setVisible(true).setTexture(snap ? 'piranhaOpen' : 'piranha').setPosition(fx, fy).setRotation((k < 0.5 ? -1 : 1) * 0.9 + (k - 0.5) * 0.6).setFlipX(false);
+      if (k < 0.06 || k > 0.94) this.goo.explode(3, fx, SEA);
+      if (snap && Math.floor(this.t / 110) !== f.lastSnap && Math.abs(fx - bx) < 500) { f.lastSnap = Math.floor(this.t / 110); if (!f.clac || this.t - f.clac > 700) { f.clac = this.t; this.clac(fx, fy - 40); } }
+      if (live && this.inv <= 0 && Math.abs(fx - bx) < 42 && Math.abs(fy - (by - 6)) < 40) this.hurt(fx);
+    });
+    // the cockroach: always ahead on the right of the screen, out of reach. At the end he dives down a pipe to his chamber
+    const R = this.flee;
+    if (R && !R.gone) {
+      const end = this.pondAt && bx > this.pondAt.x - 520;
+      const tx = end ? this.W + 200 : Math.min(v.right - 70, this.W - 120);
+      R.x += Phaser.Math.Clamp(tx - R.x, -900 * s, 900 * s);
+      const run = Math.abs(tx - R.x) > 4 || !reduce;
+      R.img.setPosition(R.x, 150 - (run ? Math.abs(Math.sin(this.t / 45)) * 3 : 0)).setFlipX(R.warn > 0);
+      if (R.x > this.W + 100) { R.gone = true; R.img.setVisible(false); }
+      // rhino beetles: he turns round, rears up, and sends one flying at you
+      if (live && !end && bx > this.beetleFrom) {
+        if (R.warn > 0) {
+          R.warn -= dt; R.img.setAngle(-20 + Math.sin(this.t / 40) * 6);
+          if (R.warn <= 0) {
+            R.img.setAngle(0);
+            const sx = R.x - 30, sy = 160, d = Math.hypot(bx - sx, by - 10 - sy) || 1, sp = 340;
+            this.beetles.push({ x: sx, y: sy, vx: (bx - sx) / d * sp, vy: (by - 10 - sy) / d * sp, img: this.add.image(sx, sy, 'rhino').setScale(0.7).setDepth(5.3), life: 6000, dead: false });
+          }
+        } else if ((R.cd -= dt) <= 0) { R.cd = 3200 + Math.random() * 1600; R.warn = 650; const w = this.add.text(R.x - 10, 104, '!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#e5483b', stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5).setDepth(6); this.time.delayedCall(650, () => w.destroy()); }
+      }
+    }
+    this.beetles = this.beetles.filter(e => {
+      e.life -= dt;
+      if (e.dead) { e.vy += 1400 * s; e.x += e.vx * s; e.y += e.vy * s; e.img.setPosition(e.x, e.y).setAngle(e.img.angle + 500 * s); if (e.y > SEA) { this.goo.explode(6, e.x, SEA); e.img.destroy(); return false; } return true; }
+      e.x += e.vx * s; e.y += e.vy * s + Math.sin(this.t / 50) * 0.6;
+      e.img.setPosition(e.x, e.y).setFlipX(e.vx < 0).setRotation((e.vx < 0 ? -1 : 1) * Math.atan2(e.vy, Math.abs(e.vx)) * 0.6);
+      if (live && Math.abs(e.x - bx) < 44 && Math.abs(e.y - (by - 6)) < 38) {
+        if (b.velocity.y > 40 && b.bottom < e.y - 2) { e.dead = true; e.vx *= 0.3; e.vy = -200; this.sparks.explode(10, e.x, e.y); b.setVelocityY(-V0 * 0.85); this.sq = { x: 1.3, y: 0.75 }; } // stomped: it tumbles into the sludge
+        else if (this.inv <= 0) { this.hurt(e.x); e.dead = true; e.vy = -100; }
+      }
+      if (e.life <= 0 || e.x < v.x - 150 || e.y > v.bottom + 100 || e.y < -200) { e.img.destroy(); return false; }
+      return true;
+    });
+    // fell in the sludge: yuck, back to the last ledge
+    if (live && by > SEA + 16) {
+      this.goo.explode(18, bx, SEA); this.say('Yuck! Toxic sludge! 🤢'); this.hurt(bx, true);
+    }
+  }
+  clac(x, y) {
+    const t = this.add.text(x, y, 'clac!', { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#ffffff', stroke: '#1f1208', strokeThickness: 5 }).setOrigin(0.5).setDepth(6);
+    this.tweens.add({ targets: t, y: y - 30, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  // ---------- Level 16: the Rocky Mountains ----------
+  rockTextures() {
+    this.bake('hookRock', 96, 80, g => { // a little floating rock with a ring to grab with your tongue
+      g.fillStyle(0x1f2a33).fillEllipse(48, 30, 84, 34).fillTriangle(14, 34, 82, 34, 50, 74); g.fillStyle(0x8c949c).fillEllipse(48, 28, 78, 28).fillTriangle(20, 32, 76, 32, 50, 68);
+      g.fillStyle(0xaab2ba).fillEllipse(44, 20, 54, 8); g.fillStyle(0x6e767e).fillCircle(36, 44, 5).fillCircle(58, 50, 4);
+      g.lineStyle(7, 0x1f2a33).strokeCircle(48, 10, 9); g.lineStyle(4, 0xf49ab0).strokeCircle(48, 10, 9); // the ring
+    });
+    this.bake('lavaWave', 64, 12, g => { g.lineStyle(4, 0xfcd440).beginPath(); for (let x = 0; x <= 64; x += 4) g[x ? 'lineTo' : 'moveTo'](x, 6 + Math.sin(x / 64 * Math.PI * 2) * 3); g.strokePath(); });
+    this.bake('rbSeg', 10, 40, g => { RAINBOW.forEach((c, k) => g.fillStyle(c).fillRect(0, 2 + k * 6, 10, 6)); g.fillStyle(0xffffff, 0.7).fillRect(0, 0, 10, 3); });
+    this.bake('obsidian', 126, 70, g => { // a cooled lava rock: black and shiny, still glowing in the cracks
+      const pts = [{ x: 4, y: 14 }, { x: 122, y: 14 }, { x: 110, y: 40 }, { x: 80, y: 64 }, { x: 40, y: 60 }, { x: 14, y: 40 }];
+      g.fillStyle(0x0d0d14).fillPoints(pts, true); g.fillStyle(0x2a2438).fillPoints(pts.map(p => ({ x: 63 + (p.x - 63) * 0.9, y: 14 + (p.y - 14) * 0.86 })), true);
+      g.fillStyle(0x0d0d14).fillRoundedRect(0, 6, 126, 16, 6); g.fillStyle(0x3d3550).fillRoundedRect(4, 9, 118, 10, 4); g.fillStyle(0x8a7fb0).fillRect(14, 10, 40, 3);
+      g.lineStyle(3, 0xff7a1a).lineBetween(40, 26, 52, 44).lineBetween(52, 44, 46, 56).lineBetween(84, 24, 76, 40);
+    });
+    this.bake('magma', 60, 60, g => { g.fillStyle(0xff7a1a, 0.4).fillCircle(30, 30, 29); g.fillStyle(0x3b1608).fillCircle(30, 30, 20); g.fillStyle(0xf4511e).fillCircle(30, 30, 17); g.fillStyle(0xfcd440).fillCircle(25, 25, 7); });
+  }
+  // grey cliffs: jagged rock, cracks, a little moss on top
+  cliffPlat(key, w, depth, ox, oy) {
+    return this.bake(key, w + ox * 2, depth + oy + 40, g => {
+      g.translateCanvas(ox, oy);
+      const n = Math.max(4, Math.round(w / 50)), pts = [{ x: -4, y: 4 }, { x: w + 4, y: 4 }];
+      for (let k = 1; k < n; k++) { const fx = 1 - k / n, d = 1 - Math.pow(Math.abs(fx - 0.5) / 0.5, 2); pts.push({ x: w * fx + rnd(-10, 10), y: 30 + depth * 0.95 * Math.max(0.2, d) * rnd(0.7, 1) }); }
+      g.fillStyle(0x7d858c).fillPoints(pts, true); g.lineStyle(6, 0x1f2a33).strokePoints(pts, true);
+      for (let k = 0; k < n * 2; k++) { const cx = w * rnd(0.12, 0.88), cy = rnd(20, 20 + depth * 0.5); g.fillStyle(k % 2 ? 0x646c73 : 0x969ea5).fillTriangle(cx - rnd(10, 22), cy, cx + rnd(10, 22), cy, cx + rnd(-6, 6), cy + rnd(12, 26)); }
+      g.lineStyle(3, 0x4a5258); for (let k = 0; k < n; k++) { const cx = w * rnd(0.15, 0.85); g.lineBetween(cx, 16, cx + rnd(-10, 10), 34 + rnd(0, 20)); }
+      g.fillStyle(0x1f2a33).fillRoundedRect(-6, -2, w + 12, 20, 8); g.fillStyle(0xaab2ba).fillRoundedRect(-2, 1, w + 4, 13, 6); g.fillStyle(0xc9d0d6).fillRect(6, 3, w - 12, 3);
+      for (let mx = 10; mx < w - 10; mx += rnd(50, 110)) g.fillStyle(0x6b9a4a).fillEllipse(mx, 2, rnd(16, 30), 7);
+    });
+  }
+  // far mountains, and the lava where it is
+  rockBack() {
+    const far = this.add.graphics().setScrollFactor(0.12).setDepth(-9), span = this.W * 0.12 + VW + 200;
+    for (let x = -100; x < span; x += 260) { const h = 180 + rnd(0, 120); far.fillStyle(0xb7c3d0).fillTriangle(x, VH, x + 170, VH - h, x + 340, VH); far.fillStyle(0xffffff, 0.85).fillTriangle(x + 170, VH - h, x + 140, VH - h + 40, x + 200, VH - h + 40); }
+    const near = this.add.graphics().setScrollFactor(0.3).setDepth(-8), span2 = this.W * 0.3 + VW + 200;
+    for (let x = -100; x < span2; x += 330) { const h = 120 + rnd(0, 90); near.fillStyle(0x8e9aa6).fillTriangle(x, VH, x + 200, VH - h, x + 420, VH); }
+    const L = this.LAVA;
+    this.lavas.forEach(([x1, x2]) => {
+      this.add.rectangle(x1, L - 70, x2 - x1, 70, 0xff7a1a, 0.18).setOrigin(0).setDepth(0.3); // the glow
+      this.add.rectangle(x1, L, x2 - x1, 200, 0xf4511e).setOrigin(0).setDepth(5.6);
+      this.add.rectangle(x1, L + 14, x2 - x1, 200, 0xc62828, 0.6).setOrigin(0).setDepth(5.6);
+      this.add.tileSprite(x1, L - 6, x2 - x1, 12, 'lavaWave').setOrigin(0).setDepth(5.7);
+    });
+    this.rockG = this.add.graphics().setDepth(5.45);
+    this.fire = this.add.particles(0, 0, 'dust', { speed: { min: 60, max: 220 }, angle: { min: 230, max: 310 }, gravityY: 500, scale: { start: 0.5, end: 0 }, tint: [0xfcd440, 0xf6913a, 0xe8434a], lifespan: 600, emitting: false }).setDepth(5.8);
+    this.steam = this.add.particles(0, 0, 'dust', { speed: { min: 20, max: 70 }, angle: { min: 250, max: 290 }, gravityY: -60, scale: { start: 0.6, end: 1.4 }, alpha: { start: 0.7, end: 0 }, lifespan: 900, emitting: false }).setDepth(5.8);
+  }
+  // the start of the mountains: both frogs drop from space onto a cliff. The right-hand one (the host) cracks it, its half falls away,
+  // and in a panic he shoots his tongue at the half that's left and pulls himself up. That's the new power: a tongue grapple
+  rockIntro() {
+    const bb = $('bb'); if (!bb.dataset.svg) bb.dataset.svg = bb.innerHTML;
+    bb.innerHTML = '<span class="tongueBtn">👅</span>'; bb.setAttribute('aria-label', 'Tongue grapple');
+    this.events.once('shutdown', () => { bb.innerHTML = bb.dataset.svg; bb.setAttribute('aria-label', 'Spit a rainbow'); });
+    const b = this.box.body, C = this.crack, guest = !!net.conn && net.role === 'guest', coop = !!(net.conn && net.friendIn);
+    this.cut = true; b.enable = false; this.frog.setVisible(false);
+    const half = this.add.image(C.x - 16, C.top - 21, this.cliffPlat('crackHalf', 260, 120, 16, 26)).setOrigin(0, 0).setDepth(1);
+    const crack = this.add.graphics().setDepth(1.1), tg = this.add.graphics().setDepth(5.45);
+    const fL = this.add.image(190, -160, guest ? this.me : this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
+    const fR = this.add.image(470, -100, guest ? this.them : this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5).setFlipX(true);
+    const T = ms => reduce ? Math.min(ms, 60) : ms, thud = f => { this.dust.explode(8, f.x, C.top); this.cameras.main.shake(140, 0.006); };
+    this.tweens.add({ targets: fL, y: C.top, duration: T(650), ease: 'Quad.in', onComplete: () => thud(fL) });
+    this.tweens.add({ targets: fR, y: C.top, duration: T(650), delay: T(200), ease: 'Quad.in', onComplete: () => { thud(fR); this.cameras.main.shake(260, 0.012); } });
+    this.time.delayedCall(T(1300), () => { // crrrack
+      crack.lineStyle(6, 0x1f2a33).beginPath(); crack.moveTo(C.x + 4, C.top - 2); [[C.x - 8, C.top + 20], [C.x + 6, C.top + 44], [C.x - 6, C.top + 70], [C.x + 4, C.top + 100]].forEach(([x, y]) => crack.lineTo(x, y)); crack.strokePath();
+      this.dust.explode(10, C.x, C.top); this.cameras.main.shake(300, 0.01);
+      fR.setTexture(fR.texture.key + 'Open'); fL.setTexture(fL.texture.key + 'Open');
+    });
+    this.time.delayedCall(T(1900), () => { // the right half drops, with him on it
+      crack.clear();
+      this.tweens.add({ targets: half, y: half.y + 700, x: half.x + 80, angle: 22, duration: T(1500), ease: 'Quad.in', onComplete: () => half.destroy() });
+      this.tweens.add({ targets: fR, y: fR.y + 700, x: fR.x + 80, angle: 30, duration: T(1500), ease: 'Quad.in' });
+    });
+    this.time.delayedCall(T(2350), () => { // the tongue! it sticks to the edge of the half that's left
+      this.tweens.killTweensOf(fR);
+      const tip = { x: C.x - 14, y: C.top + 2 }, from = { x: fR.x, y: fR.y, a: fR.angle }, p = { k: 0 }, to = { x: C.x - 70, y: C.top };
+      const draw = () => { tg.clear(); this.drawTongue(tg, fR.x - 14, fR.y - 26, tip.x, tip.y); };
+      draw(); this.say('👅!');
+      this.tweens.add({ targets: p, k: 1, delay: T(180), duration: T(520), ease: 'Sine.inOut', onUpdate: () => { fR.setPosition(from.x + (to.x - from.x) * p.k, from.y + (to.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 90).setAngle(from.a * (1 - p.k)); draw(); }, onComplete: () => {
+        tg.destroy(); thud(fR); fR.setTexture((guest ? this.them : this.me) + 'Happy'); fL.setTexture((guest ? this.me : this.them) + 'Happy');
+        this.say('Tongue grapple! Tap 👅 to grab rocks');
+        this.time.delayedCall(T(900), () => {
+          const mine = guest ? fL : fR, other = guest ? fR : fL;
+          this.frog.setVisible(true); b.enable = true; b.reset(mine.x, C.top - 20); b.setVelocity(0, 0); this.facing = guest ? 1 : -1;
+          this.startPt = { x: mine.x, y: C.top - 60 }; this.checkpoint = { ...this.startPt };
+          mine.destroy(); if (coop) other.destroy(); else other.setTexture(this.them); // alone: your partner waits here, cheering you on
+          this.cut = false; $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2600);
+        });
+      } });
+    });
+  }
+
+  // every frame: the melting bridge, the lava spitting rocks, the lava itself, tongues
+  rockStep(t, dt) {
+    const b = this.box.body, bx = this.box.x, by = this.box.y, g = this.rockG, live = !this.done && !this.cut && !this.downed && !this.out, fr = this.friend;
+    g.clear();
+    const onGround = b.blocked.down || b.touching.down;
+    const standing = (x, y) => (live && onGround && Math.abs(bx - x) < 24 && Math.abs(b.bottom - y) < 12) || (fr && fr.seen && !fr.out && Math.abs(fr.x - x) < 24 && Math.abs(fr.b - y) < 14);
+    // the floor under you, wherever the arch is still there
+    const Bg = this.bridges.find(q => bx > q.x0 - 10 && bx < q.x0 + q.L + 10), z = this.bridgeZ;
+    if (Bg) { const X = Phaser.Math.Clamp(bx, Bg.x0, Bg.x0 + Bg.L), sg = Bg.segs[Math.min(Bg.segs.length - 1, Math.floor((X - Bg.x0) / 8))], y = Bg.y(X);
+      if (!sg.gone && b.bottom < y + 10) z.setPosition(X, y + 8); else z.setPosition(-9999, -9999); }
+    else z.setPosition(-9999, -9999);
+    z.body.updateFromGameObject();
+    this.bridges.forEach(q => q.segs.forEach(sg => {
+      if (sg.gone) { if (this.t > sg.gone) { sg.gone = 0; sg.t = 0; sg.img.setAlpha(1).setY(sg.y - 2); } return; }
+      if (!sg.t && standing(sg.x, sg.y)) sg.t = this.t + 380;
+      if (sg.t) { const k = 1 - (sg.t - this.t) / 380; sg.img.setAlpha(1 - 0.5 * k).setY(sg.y - 2 + Math.sin(this.t / 30 + sg.x) * 1.5); }
+      if (sg.t && this.t > sg.t) { sg.gone = this.t + 3000; this.sparks.emitParticleAt(sg.x, sg.y + 10, 1); this.tweens.add({ targets: sg.img, alpha: 0, y: sg.y + 30, duration: 250 }); }
+    }));
+    // the lava spits a ball of magma up; it cools into a black rock you can stand on. The next one comes when you're on it
+    const next = this.obs.find(o => !o.on);
+    if (next && !next.spat) {
+      const i = this.obs.indexOf(next), prev = this.obs[i - 1];
+      const go = i === 0 ? (live && bx > this.obsFrom) || (fr && fr.seen && fr.x > this.obsFrom) : standing(prev.x + prev.w / 2, prev.top) || (live && onGround && bx > prev.x - 10 && bx < prev.x + prev.w + 10 && Math.abs(b.bottom - prev.top) < 14);
+      if (go) { this.spitRock(i); send({ t: 'obs', i }); }
+    }
+    // lava: touch it and you're toast (a heart, back to the last cliff)
+    if (live && b.bottom > this.LAVA + 6 && this.lavas.some(([x1, x2]) => bx > x1 && bx < x2)) {
+      this.fire.explode(20, bx, this.LAVA); this.say('Hot hot hot! 🔥'); this.hurt(bx, true);
+    }
+    if (Math.random() < 0.08) { const L = this.lavas[Math.floor(Math.random() * this.lavas.length)], v = this.cameras.main.worldView, x = Phaser.Math.Clamp(v.x + Math.random() * VW, L[0], L[1]); if (x > L[0] && x < L[1]) this.fire.explode(3, x, this.LAVA); }
+    // tongues: yours, and your partner's
+    if (this.grap) { const m = this.mouth(); this.drawTongue(g, m.x, m.y, this.grap.tx, this.grap.ty); }
+    if (this.fTongue && this.t < this.fTongue.until && fr && fr.seen) this.drawTongue(g, fr.x + (fr.f || 1) * 14, fr.b - 26, this.fTongue.x, this.fTongue.y);
+  }
+  spitRock(i) {
+    const o = this.obs[i]; if (!o || o.spat) return;
+    o.spat = true;
+    const cx = o.x + o.w / 2, ball = this.add.image(cx, this.LAVA + 10, 'magma').setDepth(5.5);
+    this.fire.explode(16, cx, this.LAVA); this.cameras.main.shake(150, 0.004);
+    this.tweens.add({ targets: ball, y: o.top - 40, angle: 360, duration: reduce ? 0 : 650, ease: 'Quad.out', onComplete: () => {
+      this.tweens.add({ targets: ball, y: o.top + 20, duration: reduce ? 0 : 160, ease: 'Quad.in', onComplete: () => {
+        ball.destroy(); this.steam.explode(14, cx, o.top); this.fire.explode(6, cx, o.top);
+        o.img = this.add.image(cx, o.top - 8, 'obsidian').setOrigin(0.5, 0).setDepth(1.3);
+        if (!reduce) this.tweens.add({ targets: o.img, scaleX: { from: 1.25, to: 1 }, scaleY: { from: 0.7, to: 1 }, duration: 220, ease: 'Back.out' });
+        o.z = this.add.zone(cx, o.top + 8, o.w, 22); this.ground.add(o.z); Object.assign(o.z.body.checkCollision, { down: false, left: false, right: false });
+        o.on = true;
+      } });
+    } });
+  }
+  mouth() { const f = this.frog; return { x: f.x + this.facing * 14, y: f.y - 24 }; }
+  drawTongue(g, x1, y1, x2, y2) {
+    g.lineStyle(10, 0x7a1f3a).lineBetween(x1, y1, x2, y2); g.lineStyle(6, 0xf2678e).lineBetween(x1, y1, x2, y2);
+    g.fillStyle(0x7a1f3a).fillCircle(x2, y2, 9); g.fillStyle(0xf2678e).fillCircle(x2, y2, 6);
+  }
+  // the tongue grapple: shoot your tongue at the nearest rock with a ring (or a black lava rock) and pull yourself up onto it
+  grapple() {
+    if (this.grap || this.cut || this.done || this.downed || this.out) return;
+    const b = this.box.body, m = this.mouth();
+    const anchors = this.hooks.map(h => ({ x: h.x, y: h.y, top: h.y - 4 })).concat(this.obs.filter(o => o.on).map(o => ({ x: o.x + o.w / 2, y: o.top, top: o.top })));
+    let best = null, score = 1e9;
+    anchors.forEach(a => {
+      const dx = a.x - m.x, dy = a.y - m.y, d = Math.hypot(dx, dy);
+      if (d > 430 || d < 90 || dy > 90) return; // too far, too close (the rock you are on), or down below
+      const sc = d + (Math.sign(dx) !== this.facing && Math.abs(dx) > 40 ? 260 : 0);
+      if (sc < score) { score = sc; best = a; }
+    });
+    if (!best) { // nothing to grab: the tongue flicks out and back
+      const tip = { x: m.x + this.facing * 150, y: m.y - 70 }; this.grap = { tx: tip.x, ty: tip.y, miss: true, t: 0 };
+      send({ t: 'tng', x: Math.round(tip.x), y: Math.round(tip.y) });
+      this.time.delayedCall(180, () => { if (this.grap && this.grap.miss) this.grap = null; });
+      return;
+    }
+    this.facing = best.x >= this.box.x ? 1 : -1;
+    this.grap = { tx: best.x, ty: best.y, top: best.top, t: 0 };
+    this.frog.setTexture(this.me + 'Open');
+    send({ t: 'tng', x: Math.round(best.x), y: Math.round(best.y) });
+    b.setVelocity(0, 0);
+  }
+  // while your tongue pulls you: no gravity, straight towards the rock, then a little hop up on top of it
+  grappleStep(dt) {
+    const G0 = this.grap; if (!G0 || G0.miss) return false;
+    const b = this.box.body; G0.t += dt;
+    const ax = G0.tx, ay = G0.top - 30, dx = ax - this.box.x, dy = ay - this.box.y, d = Math.hypot(dx, dy) || 1;
+    b.setGravityY(0);
+    if (G0.t < 90) { b.setVelocity(0, 0); return true; } // the tongue flies out and sticks
+    const sp = Math.min(820, 300 + G0.t * 2);
+    b.setVelocity(dx / d * sp, dy / d * sp);
+    this.sq = { x: 0.85, y: 1.15 };
+    if (d < 34 || G0.t > 1100 || b.blocked.up || (b.blocked.left && dx < 0) || (b.blocked.right && dx > 0)) {
+      b.setVelocity(dx / d * 140, -V0 * 0.45); this.launchT = 120; this.grap = null; this.frog.setTexture(this.me); this.sq = { x: 1.2, y: 0.85 };
+    }
+    return true;
   }
 
   // ---------- Level 12: the giant cockroach ----------
@@ -2236,9 +2608,52 @@ class Play extends Phaser.Scene {
     this.tweens.add({ targets: [this.bossName, ...this.bossPips], alpha: 0, duration: 400 });
     this.tweens.add({ targets: B.ctn, y: B.floor + 600, angle: 540, duration: reduce ? 0 : 1300, ease: 'Quad.in', onComplete: () => B.ctn.destroy() });
     this.sparks.explode(40, B.x, B.floor - 80);
+    if (B.kind === 'shark') { this.time.delayedCall(reduce ? 200 : 1000, () => this.geyserEnd()); return; }
     this.time.delayedCall(1200, () => {
       // celebrate on the pond's lily pads
       this.reachHome();
+    });
+  }
+
+  // Tralalero is beaten: a geyser bursts out of the sea under you and throws you flying, splat into a mud puddle on the island.
+  // All muddy: next stop, the shower (and the cockroach in the drain)
+  geyserEnd() {
+    const b = this.box.body, SEA = this.seaL.y1, gx = Phaser.Math.Clamp(this.box.x, 380, VW - 80), g = this.add.graphics().setDepth(4.9);
+    this.cut = true; this.shield = false;
+    // the puddle: mud poured over the finish pond
+    const pond = this.add.graphics().setDepth(3.5), px = this.pondAt.x, py = this.pondAt.y;
+    pond.fillStyle(0x3b2414).fillEllipse(px, py + 2, 250, 52); pond.fillStyle(0x6b4a2a).fillEllipse(px, py + 2, 240, 44); pond.fillStyle(0x8a6238).fillEllipse(px - 30, py - 4, 120, 14);
+    for (let k = 0; k < 5; k++) pond.fillStyle(0x5a3c20).fillCircle(px - 90 + k * 45, py + rnd(-6, 8), rnd(5, 9));
+    pond.setAlpha(0); this.tweens.add({ targets: pond, alpha: 1, duration: 400 });
+    // the rumble, then the burst
+    this.cameras.main.shake(700, 0.006);
+    const col = { h: 0 };
+    const draw = () => {
+      g.clear(); if (col.h <= 0) return;
+      const top = SEA - col.h;
+      g.fillStyle(0x2f78c4, 0.85).fillRect(gx - 50, top + 20, 100, col.h); g.fillStyle(0x8fd3ff, 0.9).fillRect(gx - 22, top + 20, 30, col.h);
+      for (let k = 0; k < 7; k++) g.fillStyle(0xffffff, 0.95).fillCircle(gx + Math.sin(this.t / 50 + k) * 48, top + 20 + Math.cos(this.t / 70 + k) * 12, 18);
+    };
+    const tick = this.time.addEvent({ delay: 16, loop: true, callback: draw });
+    for (let k = 0; k < 6; k++) this.time.delayedCall(k * 90, () => this.drops.explode(8, gx + rnd(-30, 30), SEA));
+    this.time.delayedCall(reduce ? 0 : 600, () => {
+      this.tweens.add({ targets: col, h: SEA + 40, duration: reduce ? 0 : 300, ease: 'Quad.out' });
+      // off you fly: up out of the water, a spin, and splat
+      const guest = net.role === 'guest', to = { x: px + (guest ? 64 : -66), y: py + (guest ? 3 : 9) };
+      const from = { x: this.box.x, y: b.bottom }, p = { k: 0 }; b.enable = false;
+      this.frog.setTexture(this.me + 'Open');
+      this.tweens.add({ targets: p, k: 1, duration: reduce ? 0 : 1500, ease: 'Sine.inOut',
+        onUpdate: () => { const k = p.k, x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * 240; b.reset(x, y - 17); this.spin = k * Math.PI * 4 * (to.x < from.x ? -1 : 1); this.facing = to.x < from.x ? -1 : 1; },
+        onComplete: () => {
+          this.spin = 0; this.sq = { x: 1.5, y: 0.6 }; this.frog.setTexture(this.me).setTint(MUD);
+          this.cameras.main.shake(180, 0.008);
+          const splat = this.add.particles(0, 0, 'dust', { speed: { min: 80, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 900, scale: { start: 0.6, end: 0 }, tint: [0x6b4a2a, 0x8a6238, 0x3b2414], lifespan: 700, emitting: false }).setDepth(6);
+          splat.explode(26, to.x, to.y);
+          this.say('Splat! All muddy! 💩');
+          if (this.friend && this.friend.img) this.time.delayedCall(300, () => this.friend && this.friend.img && this.friend.img.setTint(MUD));
+          this.tweens.add({ targets: col, h: 0, duration: reduce ? 0 : 700, ease: 'Quad.in', onComplete: () => { tick.remove(); g.destroy(); } });
+          this.time.delayedCall(reduce ? 0 : 700, () => this.reachHome());
+        } });
     });
   }
 
@@ -2327,6 +2742,7 @@ class Play extends Phaser.Scene {
   // lose a heart: falls put you back on your last cloud; bees and lightning knock you back
   hurt(fromX, fell) {
     if (this.done || this.downed || this.out || (!fell && this.inv > 0)) return;
+    if (this.grap) { this.grap = null; this.frog.setTexture(this.me); } // let go of the rock
     const cam = this.cameras.main, b = this.box.body;
     if (!fell && this.shield) { // the bubble pops instead
       this.shield = false; this.inv = 1000;
@@ -2443,6 +2859,7 @@ class Play extends Phaser.Scene {
     if (this.boss) this.bossStep(t, dt);
     if (this.jets) this.sewerStep(t, dt);
     if (this.lowG) this.spaceStep(t, dt);
+    if (this.theme === 'rock') this.rockStep(t, dt);
     if (this.unicorn) this.animUnicorn(dt);
     if (this.unicorn && !this.unicorn.met && !this.cut && onGround && bx > this.unicorn.x - 230 && bx < this.unicorn.x + 200) this.meetUnicorn();
   }
@@ -2713,6 +3130,9 @@ class Play extends Phaser.Scene {
     else if (m.t === 'ride' && this.done) this.startRide(false);
     else if (m.t === 'bossIn' && this.boss) this.bossIntro(false);
     else if (m.t === 'pfft') this.rocketFx(m.x, m.y);
+    else if (m.t === 'obs' && this.obs) { for (let i = 0; i <= m.i; i++) this.spitRock(i); }
+    else if (m.t === 'tng') this.fTongue = { x: m.x, y: m.y, until: this.t + 500 };
+    else if (m.t === 'brk' && this.breakers) { const k = this.breakers[m.i]; if (k && (!k.t0 || m.t0 < k.t0)) k.t0 = m.t0; }
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0; // both screens run his pattern from the same moment
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
@@ -3324,6 +3744,7 @@ class Play extends Phaser.Scene {
   }
 
   spit() {
+    if (this.lvl === 'rock') { this.grapple(); return; } // in the mountains the button is your tongue
     if (!this.power) return;
     if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
     this.barfs--; this.updateHud();
@@ -3401,11 +3822,13 @@ class Play extends Phaser.Scene {
   win() {
     if (this.done) return;
     this.done = true;
+    if (this.lvl === 'space') { this.surfAway(); return; }
     this.box.body.setVelocity(0, 0).setGravityY(0);
     if (this.waitText) this.waitText.destroy();
     // celebrate: big grin and happy hops on the spot
     this.frog.setTexture(this.me + 'Happy');
     this.hopY = 0;
+    if (this.lvl === 'shark') this.stageInfo.win = ['You won! Time for a shower 🚿', 'You won! Time for a shower 🚿'];
     // leap onto a lily pad in the pond (the guest takes the right-hand pad so two frogs don't overlap)
     const ws = this.winSpots || { host: [-66, 9], guest: [64, 3] }, sp = net.role === 'guest' ? ws.guest : ws.host;
     const b = this.box.body, pad = { x: this.pondAt.x + sp[0], y: this.pondAt.y + sp[1] };
@@ -3421,6 +3844,29 @@ class Play extends Phaser.Scene {
     this.time.delayedCall(400, () => {
       const again = () => { if (!this.done || !this.scene.isActive()) return; if (this.lvl === 'w1-boss') { this.startRide(true); return; } send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); };
       this.tapToGo(again);
+    });
+  }
+
+  // the end of the space islands: hop onto the special asteroid and surf away on it, into the Space Ride
+  surfAway() {
+    const b = this.box.body, R = this.surf, guest = net.role === 'guest';
+    b.setVelocity(0, 0).setGravityY(0); b.enable = false;
+    if (this.waitText) this.waitText.destroy();
+    this.tweens.killTweensOf(R);
+    this.frog.setTexture(this.me + 'Happy');
+    const spot = () => ({ x: R.x + (guest ? 34 : -34), y: R.y - 26 }), from = { x: this.box.x, y: b.bottom }, p = { k: 0 };
+    this.tweens.add({ targets: p, k: 1, duration: reduce ? 0 : 380, ease: 'Sine.inOut', onUpdate: () => { const s = spot(); b.reset(from.x + (s.x - from.x) * p.k, from.y + (s.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 70 - 17); this.facing = 1; }, onComplete: () => {
+      this.sq = { x: 1.3, y: 0.75 }; this.sparks.explode(16, R.x, R.y - 30);
+      this.cameras.main.stopFollow();
+      this.say('Surf\'s up! 🏄');
+      const trail = this.time.addEvent({ delay: 40, loop: true, callback: () => { if (!reduce) this.rocketFx(R.x - 90, R.y + 10); } });
+      this.tweens.add({ targets: R, x: R.x + 1300, y: R.y - 260, angle: -8, duration: reduce ? 0 : 2400, ease: 'Quad.in', delay: 300,
+        onUpdate: () => { const s = spot(); b.reset(s.x, s.y - 17); this.lean = -0.25; },
+        onComplete: () => trail.remove() });
+    } });
+    this.time.delayedCall(reduce ? 400 : 1600, () => {
+      this.add.text(this.cameras.main.width / 2, 150, (this.friend ? 'You both surf away!' : 'You surf away!') + '\n' + this.stageInfo.prompt, { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: '#fff8e6', align: 'center', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      this.tapToGo(() => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); });
     });
   }
 
@@ -3442,6 +3888,7 @@ class Play extends Phaser.Scene {
     this.inv = Math.max(0, this.inv - dt);
     if (this.movers) this.world(dt, onGround);
     if (this.house) this.houseStep(dt);
+    if (this.grap && this.grappleStep(dt)) { if (this.box.y > this.LH + 120) this.hurt(this.box.x, true); return; } // pulled along by your tongue
     const dir = left === right ? 0 : (left ? -1 : 1);
     if (dir) this.facing = dir;
     if (this.lakes) { // swimming
@@ -5156,11 +5603,16 @@ class SpaceRide extends Flight {
     super.create();
     this.stageId = 'space2'; this.lvl = 'space2';
     this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'vaca', prompt: 'Tap for ' + lvlName('vaca') };
-    document.querySelector('header p').textContent = 'Space Ride: shoot the asteroids, shoot the gates open in time, dodge meteors and black holes!';
+    document.querySelector('header p').textContent = 'Space Ride: surf your asteroid! Spit rainbows at the rocks, shoot the gates open in time, dodge meteors and black holes';
     this.sky.forEach(c => c.setVisible(false));
     this.say(lvlName('space2'));
   }
   update(time, dt) { if (this.holeG) { this.holeG.clear(); this.metG.clear(); } super.update(time, dt); }
+  startIntro() { // already surfing (from the end of the floating islands): surf in from the left
+    this.standFrog.setVisible(false); this.mount(); this.introStarted = true; this.introDone = true;
+    this.px = -160; this.py = net.role === 'guest' && net.conn ? 340 : 240;
+    this.tweens.add({ targets: this, px: 210, duration: reduce ? 0 : 1100, ease: 'Sine.out', onComplete: () => { this.flying = true; $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2600); } });
+  }
   buildFlight() {
     this.spaceTextures();
     if (!this.textures.exists('astRock')) {
@@ -5201,7 +5653,6 @@ class SpaceRide extends Flight {
     hole(10650, 410); rocks(10750, 180, 2, 140); meteor(10950, 140);
     gate(11250); hole(11550, 210); rock(11650, 430); meteor(11850, 150);
     gate(12050); arc(12250, 300, 5, 50); heart(12350, 200);
-    this.isle('isleStart', 200, 400, 420);
     this.pondAt = { x: FL.HX + 40, y: 409 };
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'dfly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
@@ -5224,6 +5675,26 @@ class SpaceRide extends Flight {
   }
 }
 
+// in space the frogs don't ride the unicorn: each one surfs on an asteroid, spitting rainbows forward, a rainbow fart trail behind
+const SurfRider = {
+  makeRider(frogKey, depth) {
+    this.spaceTextures();
+    const body = this.add.image(0, 0, 'surfRock').setOrigin(0.5, 1).setScale(0.62);
+    const wing = this.add.image(0, 0, 'dust').setVisible(false); // (the unicorn's wing: nothing to flap on a rock)
+    const frog = this.add.image(-6, -46, frogKey).setOrigin(0.5, 1).setScale(SCALE).setFlipX(true).setRotation(0.12); // surf stance, leaning in
+    const ctn = this.add.container(0, 0, [body, wing, frog]).setDepth(depth).setScale(-FL.S, FL.S);
+    return { ctn, body, wing, frog };
+  },
+  horn(c) { return { x: c.x - 24 * c.scaleX, y: c.y - 82 * FL.S }; }, // shots come out of the frog's mouth
+  puff(n) {
+    if (reduce) return;
+    const c = this.rider.ctn, lx = 66 * c.scaleX, ly = -26 * FL.S, rr = c.rotation;
+    const x = c.x + lx * Math.cos(rr) - ly * Math.sin(rr), y = c.y + lx * Math.sin(rr) + ly * Math.cos(rr);
+    for (let k = 0; k < n; k++) this.flyGas.emitParticleAt(x + Phaser.Math.Between(-6, 6), y + Phaser.Math.Between(-6, 6), 1);
+  },
+};
+Object.assign(SpaceRide.prototype, SurfRider);
+
 // ---------- Level 15: Vaca Saturno Saturnita ----------
 // she floats on the right; rainbows bounce off her until she shrinks. Milk meteors (with warnings), and a MUUU shockwave that pushes you away
 class Vaca extends Croc {
@@ -5233,7 +5704,7 @@ class Vaca extends Croc {
     super.create();
     document.querySelector('header p').textContent = 'Vaca Saturno Saturnita: shoot her when she shrinks! Dodge the milk meteors, and fly back after the MUUU';
     this.stageId = 'vaca'; this.lvl = 'vaca';
-    this.stageInfo = { win: ['You beat Vaca Saturno Saturnita!', 'You both beat her!'], next: 'w1-1', prompt: 'You finished the game! 🎉 Tap to play again from ' + lvlName('w1-1') };
+    this.stageInfo = { win: ['You beat Vaca Saturno Saturnita!', 'You both beat her!'], next: 'rock', prompt: 'Tap for ' + lvlName('rock') };
     this.bossName.setText('Vaca Saturno Saturnita');
     this.boss.img.setTexture('vaca'); this.boss.sc = 1;
     this.sky.forEach(c => c.setVisible(false));
@@ -5313,6 +5784,8 @@ class Vaca extends Croc {
     this.time.delayedCall(1400, () => this.tweens.add({ targets: img, x: VW + 300, y: -220, scale: 0.15, angle: 720, duration: reduce ? 0 : 1600, ease: 'Quad.in', onComplete: () => { B.st = 'gone'; img.setVisible(false); this.unicornLands(); } }));
   }
 }
+
+Object.assign(Vaca.prototype, SurfRider);
 
 const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['shark', sharkSvg, 290, 235], ['vaca', vacaSvg, 240, 252], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
