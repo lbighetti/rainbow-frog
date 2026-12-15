@@ -1569,7 +1569,7 @@ class Play extends Phaser.Scene {
       const h = 330 * Math.min(1, ph / 0.2), top = j.base - h;
       g.fillStyle(0x9ccc65, 0.85).fillRect(j.x - 22, top, 44, h); g.fillStyle(0xdcedc8, 0.9).fillRect(j.x - 8, top, 12, h);
       for (let k = 0; k < 5; k++) g.fillStyle(0xffffff, 0.9).fillCircle(j.x + Math.sin(this.t / 60 + k) * 20, top + Math.cos(this.t / 80 + k) * 8, 9);
-      if (!this.done && !this.cut && Math.abs(bx - j.x) < 36 && by > top - 10 && by < j.base + 30) { b.setVelocityY(-V0 * 1.5); this.launchT = 500; this.wet = false; this.sq = { x: 0.7, y: 1.35 }; }
+      if (!this.done && !this.cut && Math.abs(bx - j.x) < 36 && by > top - 10 && by < j.base + 30) { b.setVelocityY(Math.min(b.velocity.y, -V0 * 1.05)); this.launchT = 300; this.wet = false; this.sq = { x: 0.7, y: 1.35 }; }
     });
     this.droppers.forEach(d => {
       if (!d.img) d.img = this.add.image(d.x, d.y, 'roach').setScale(0.5).setDepth(4.6).setFlipY(true);
