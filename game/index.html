@@ -936,7 +936,7 @@ class Play extends Phaser.Scene {
       this.pond(this.pondAt.x, this.pondAt.y, '');
       this.goal = this.add.zone(-9999, -9999, 10, 10); P.add.existing(this.goal, true); // the celebration happens once he's beaten
       this.W = VW; this.lakes.push(this.seaL); this.addSea(VW, SEA);
-      bubble(250, SEA - 120); // a shield to start with, one per frog
+      bubble(250, SEA - 70); // a shield to start with, one per frog
       this.addShark(SEA, sg.top);
       return;
     }
@@ -1236,7 +1236,7 @@ class Play extends Phaser.Scene {
   }
 
   drawBossBar() {
-    const B = this.boss, g = this.bossBar.clear(), w = 300, x = VW / 2 - w / 2, y = 98, k = Math.max(0, B.hp) / B.maxHp;
+    const B = this.boss, g = this.bossBar.clear(), w = 300, x = VW / 2 - w / 2, y = B.barY || 98, k = Math.max(0, B.hp) / B.maxHp;
     g.fillStyle(0x3b2414).fillRoundedRect(x - 4, y - 4, w + 8, 26, 13);
     g.fillStyle(0xffffff).fillRoundedRect(x, y, w, 18, 9);
     if (k > 0) g.fillStyle(B.hp <= B.maxHp / 2 ? 0xe5483b : 0xf08a3a).fillRoundedRect(x, y, Math.max(18, w * k), 18, 9);
@@ -1392,7 +1392,8 @@ class Play extends Phaser.Scene {
     }
     this.boss = { kind: 'shark', name: 'Tralalero Tralala', ctn, body, sc: 0.72, headH: 122, floor, SEA, x: 760, A: 0, drops: [], minions: [], shoes: [], hp: 12, maxHp: 12, hurtT: 0, face: -1, state: 'wait', dead: false, on: false, t0: 0, dip: 0 };
     const st = { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 };
-    this.bossName = this.add.text(VW / 2, 62, 'Tralalero Tralala', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setAlpha(0);
+    this.boss.barY = VH - 42; // at the bottom: he's up at the top of the screen
+    this.bossName = this.add.text(VW / 2, VH - 78, 'Tralalero Tralala', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setAlpha(0);
     this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(10).setAlpha(0);
     this.bossPips = [this.bossBar]; this.drawBossBar();
     this.suckG = this.add.graphics().setDepth(5.65);
