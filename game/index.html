@@ -1214,7 +1214,7 @@ class Play extends Phaser.Scene {
       this.startPt = { x: 320, y: SEA - 300 };
       c = land(340, 770); this.addCrab(c, 0.5, 110); hint(c.x + 170, c.top - 170, '🌈 button: rainbow shot!');
       water(1240, { pads: 1, fish: 1, flies: 2 }); hint(x - 620, SEA - 250, 'Hide from pufferfish\non a lily pad!');
-      land(240, 720); land(220, 620); land(220, 520);
+      land(300, 720, 'cp'); land(220, 620); land(220, 520);
       high(550, 430, 60, 450, { fall: true }); this.fly(x - 280, 380);
       gap(20); high(520, 640, 20, 460, { fall: true });
       water(1860, { pads: 2, fish: 2, bees: 1, flies: 3, spikes: 2 });
@@ -1226,7 +1226,7 @@ class Play extends Phaser.Scene {
       water(2480, { pads: 3, fish: 3, bees: 2, flies: 4, spikes: 3 });
       c = land(440, 760, 'cp'); bubble(c.x + 190, c.top - 110);
       water(560, { fish: 1, flies: 1, spikes: 1 }); tree(620, 760); water(560, { flies: 1 });
-      land(240, 700); land(240, 600);
+      land(300, 700, 'cp'); land(240, 600);
       high(1360, 520, 60, 1240, { fish: true, pad: true }); // a wide quiet lake halfway up, with its own pufferfish
       c = land(320, 480); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.72, 50);
       high(580, 380, 50, 490, { fall: true });
