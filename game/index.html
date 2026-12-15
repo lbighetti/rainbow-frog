@@ -1222,7 +1222,7 @@ class Play extends Phaser.Scene {
       return;
     }
     if (this.lvl === 'shark') { // Tralalero Tralala: a wide sea (two screens) with a little island and a pond on the left; the camera follows you
-      const SEA = 170; this.seaTextures(); this.lakes = [];
+      const SEA = 170; this.seaTextures(); this.lakes = []; this.inSea = false; this.seaCamX = null;
       this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true };
       const sg = island(300, SEA - 40, 'land'); this.addColumn(sg, SEA + 10);
       this.startPt = { x: 110, y: SEA - 110 }; this.pondAt = { x: 150, y: SEA - 26 };
@@ -2277,6 +2277,7 @@ class Play extends Phaser.Scene {
             this.startPt = { x: mine.x, y: C.top - 60 }; this.checkpoint = { ...this.startPt };
             mine.destroy(); if (coop) other.destroy(); else other.setTexture(this.them); // alone: your partner waits here, cheering you on
             cam.setZoom(1).startFollow(this.box, true, 0.1, 0.05, -110, 40);
+            this.hud.setVisible(true); this.icons.forEach(ic => ic.setVisible(true)); this.updateHud(); // each sling uses a rainbow: flies give them back
             this.cut = false; this.say('Tongue grapple! Tap 👅 to grab rocks');
             $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2600);
           });
@@ -2366,7 +2367,7 @@ class Play extends Phaser.Scene {
     const b = this.box.body, m = this.mouth();
     // anything you can stand on: both top corners of every cliff, little rock and black lava rock (not the one you're on)
     const onIt = (x1, x2, top) => this.box.x > x1 - 12 && this.box.x < x2 + 12 && Math.abs(b.bottom - top) < 18;
-    const plats = this.segs.filter(sg => sg.kind).map(sg => [sg.x, sg.x + sg.w, sg.top])
+    const plats = this.segs.map(sg => [sg.x, sg.x + sg.w, sg.top])
       .concat(this.hooks.map(h => [h.x - 37, h.x + 37, h.y - 4]), this.obs.filter(o => o.on).map(o => [o.x, o.x + o.w, o.top]));
     const anchors = [];
     plats.forEach(([x1, x2, top]) => { if (!onIt(x1, x2, top)) anchors.push({ x: x1 + 8, y: top, top, dir: 1 }, { x: x2 - 8, y: top, top, dir: -1 }); });
@@ -2385,6 +2386,8 @@ class Play extends Phaser.Scene {
       this.time.delayedCall(180, () => { if (this.grap && this.grap.miss) this.grap = null; });
       return;
     }
+    if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); this.say('No rainbows left: catch flies! 🪰'); return; } // every sling costs a rainbow
+    this.barfs--; this.updateHud();
     this.facing = best.x >= this.box.x ? 1 : -1;
     this.grap = { tx: best.x, ty: best.y, top: best.top, t: 0, dir: best.dir };
     this.frog.setTexture(this.me + 'Open');
@@ -2601,6 +2604,11 @@ class Play extends Phaser.Scene {
     if (this.wet) this.inSea = true;
     if (this.inSea && (b.blocked.down || b.touching.down) && bx < 300) this.inSea = false; // back on the island after a knock-out: start again from there
     if (this.inSea && bx < 335) { this.box.x = 335; if (b.velocity.x < 0) b.setVelocityX(0); }
+    // the camera too: once you're in the sea it stops at the island's edge (it slides over, no jump)
+    const cam = this.cameras.main, want = this.inSea ? 292 : 0;
+    this.seaCamX = this.seaCamX == null ? 0 : this.seaCamX + (want - this.seaCamX) * Math.min(1, s * 3);
+    if (Math.abs(this.seaCamX - want) < 1) this.seaCamX = want;
+    if (Math.abs((cam._bounds ? cam._bounds.x : 0) - this.seaCamX) > 0.5) cam.setBounds(this.seaCamX, 0, this.W - this.seaCamX, VH);
     if (B.dead || !B.on) return;
     this.reviveStep(dt);
     // his pattern, worked out from the clock so both screens agree. He can't be hurt... until he dive-bombs:
