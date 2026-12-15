@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Two-player tests: two phones in one Chrome, linked through a local PeerJS server (no internet needed)",
+  "dependencies": { "peer": "^1.0.2", "peerjs": "1.5.4", "phaser": "3.80.1", "playwright": "*" }
+}

@@ -1010,7 +1010,7 @@ class Play extends Phaser.Scene {
     P.add.collider(this.box, this.moving);
     P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
     P.add.overlap(this.box, this.goal, () => this.reachHome());
-    this.cps.forEach(c => P.add.overlap(this.box, c.z, () => this.reachCheckpoint(c)));
+    this.cps.forEach((c, i) => { c.i = i; if (!c.z.body) P.add.existing(c.z, true); P.add.overlap(this.box, c.z, () => this.reachCheckpoint(c)); }); // the zone needs a body to be touched
 
     P.world.setBounds(0, 0, this.W, this.LH + 300);
     P.world.setBoundsCollision(true, true, false, false);
@@ -1351,7 +1351,6 @@ class Play extends Phaser.Scene {
       gap(130); island(680, 330, 'home');
     }
     this.W = x + 40;
-    this.cps.forEach(cp => cp.z && P.add.existing(cp.z, true));
   }
 
   // floating island: grass on top, a rocky clump of earth underneath with roots
@@ -3353,9 +3352,11 @@ class Play extends Phaser.Scene {
   }
 
   // bring back every eaten fly when someone goes back to the start, on both screens
-  reachCheckpoint(c) {
+  reachCheckpoint(c, mine = true) {
     if (c.got || this.done) return;
-    c.got = true; this.safe = c.spawn;
+    c.got = true; this.safe = this.cps.filter(k => k.got).pop().spawn; // the furthest one either of you reached
+    if (!mine) { this.say((net.friendName || 'Your friend') + ' reached a checkpoint!'); return; }
+    send({ t: 'cp', i: c.i });
     this.sparks.explode(18, c.z.x, c.z.y); this.dust.explode(6, c.z.x, c.z.y + 30);
     // reward: +1 heart
     if (this.hearts < HEARTS) {
@@ -3422,6 +3423,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'pfft') this.rocketFx(m.x, m.y);
     else if (m.t === 'obs' && this.obs) { for (let i = 0; i <= m.i; i++) this.spitRock(i); }
     else if (m.t === 'tng') this.fTongue = { x: m.x, y: m.y, until: this.t + 500 };
+    else if (m.t === 'cp') { const c = this.cps && this.cps[m.i]; if (c && c.z) this.reachCheckpoint(c, false); }
     else if (m.t === 'brk' && this.breakers) { const k = this.breakers[m.i]; if (k && (!k.t0 || m.t0 < k.t0)) k.t0 = m.t0; }
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkMark' && this.boss && this.boss.kind === 'shark') { const B = this.boss; B.lockN = m.n; B.diveX = m.x; }

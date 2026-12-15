@@ -18,6 +18,13 @@ The game is one file: `game/index.html` (Phaser 3 from a CDN, no build step).
   - `page.screenshot()` resets that orientation. Take screenshots with CDP `Page.captureScreenshot` instead.
 - Add `&debug` to the URL to get `window.scene` for scripted checks; `&nopick` skips the frog picker.
 - Headless game time runs several times slower than real time: give movement checks plenty of time.
+- **Two players:** `tests/coop/` runs two phones (iPhone 11 hosts, iPhone 16e joins with its code) in one Chrome, linked through a local PeerJS server, with Phaser and PeerJS served from npm, so it needs no internet:
+  ```
+  cd tests/coop && npm install && cd ../..
+  node tests/coop/checkpoints.js        # level 13 in co-op: shared checkpoints, out of hearts
+  node tests/coop/checkpoints-solo.js   # every checkpoint in every level, one player
+  ```
+  `require('./coop')()` gives you `{ A, B, close }` (host and guest pages, both in the level) for new co-op checks. Menus want the phone upright, so the guest presses Go from script.
 - Emulation is Chrome, not real iPhone Safari. Safari-only behaviour (zooming into text boxes under 16px, ignoring `user-scalable=no`, double-tap zoom) can only be confirmed on the phones themselves.
 
 ## Deploys
