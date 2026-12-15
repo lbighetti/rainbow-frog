@@ -447,6 +447,63 @@ const sharkSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 470" 
   </g>
 </g>
 </svg>`;
+const vacaSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" width="800" height="840">
+  <!-- Vaca Saturno Saturnita: a planet with a cow's face, a tilted ring, and two big bare feet on sticks -->
+  <g stroke="#1f3a24" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <defs><clipPath id="front"><rect x="-20" y="168" width="440" height="200"/></clipPath></defs>
+    <!-- back of the ring -->
+    <g transform="rotate(-10 200 168)">
+      <path d="M14 168 a186 64 0 1 0 372 0 a186 64 0 1 0 -372 0 Z M74 168 a126 34 0 1 0 252 0 a126 34 0 1 0 -252 0 Z" fill="#d6ccb0" fill-rule="evenodd"/>
+      <ellipse cx="200" cy="168" rx="156" ry="49" fill="none" stroke="#a69a7e" stroke-width="7"/>
+      <ellipse cx="200" cy="168" rx="104" ry="25" fill="none" stroke="#8f846d" stroke-width="3" opacity=".0"/>
+    </g>
+    <!-- stick legs -->
+    <path d="M168 238 L150 300" stroke-width="11"/><path d="M168 238 L150 300" stroke="#a86f3c" stroke-width="5"/>
+    <path d="M238 236 L256 296" stroke-width="11"/><path d="M238 236 L256 296" stroke="#a86f3c" stroke-width="5"/>
+    <!-- the planet: teal with cream bands -->
+    <circle cx="200" cy="160" r="96" fill="#7fc4c0"/>
+    <path d="M108 128 Q200 108 292 128 L294 142 Q200 122 106 142 Z" fill="#f2e2b0" stroke="none"/>
+    <path d="M104 172 Q200 152 296 172 L296 186 Q200 166 104 186 Z" fill="#e9c98a" stroke="none"/>
+    <path d="M112 212 Q200 196 288 212 L282 224 Q200 210 118 224 Z" fill="#f2e2b0" stroke="none"/>
+    <path d="M124 96 Q200 80 276 96" fill="none" stroke="#5fa8a5" stroke-width="10" opacity=".8"/>
+    <circle cx="200" cy="160" r="96" fill="none"/>
+    <!-- the cow's face, poking out of the front of the planet -->
+    <path d="M150 112 Q138 86 146 72 Q158 92 166 104 Z" fill="#f4ecd8"/>
+    <path d="M250 112 Q262 86 254 72 Q242 92 234 104 Z" fill="#f4ecd8"/>
+    <path d="M150 128 Q124 118 112 132 Q124 148 152 142 Z" fill="#3a2e2a"/>
+    <path d="M250 128 Q276 118 288 132 Q276 148 248 142 Z" fill="#3a2e2a"/>
+    <path d="M128 132 Q136 128 146 134" fill="none" stroke="#f49ab0" stroke-width="4"/>
+    <path d="M154 108 Q200 94 246 108 Q258 150 244 186 Q200 202 156 186 Q142 150 154 108 Z" fill="#ffffff"/>
+    <path d="M156 110 Q178 102 196 104 Q190 132 168 144 Q152 140 150 128 Z" fill="#3a2e2a" stroke="none"/>
+    <path d="M232 104 Q246 108 250 128 Q248 150 234 142 Q226 124 232 104 Z" fill="#3a2e2a" stroke="none"/>
+    <path d="M154 108 Q200 94 246 108 Q258 150 244 186 Q200 202 156 186 Q142 150 154 108 Z" fill="none"/>
+    <ellipse cx="200" cy="180" rx="34" ry="20" fill="#f49ab0"/>
+    <ellipse cx="188" cy="176" rx="5" ry="6" fill="#1f3a24" stroke="none"/><ellipse cx="212" cy="176" rx="5" ry="6" fill="#1f3a24" stroke="none"/>
+    <path d="M190 190 Q200 196 210 190" fill="none" stroke-width="3"/>
+    <circle cx="178" cy="140" r="9" fill="#ffffff" stroke-width="4"/><circle cx="222" cy="140" r="9" fill="#ffffff" stroke-width="4"/>
+    <circle cx="179" cy="141" r="4.5" fill="#1f3a24" stroke="none"/><circle cx="223" cy="141" r="4.5" fill="#1f3a24" stroke="none"/>
+    <circle cx="181" cy="139" r="1.5" fill="#ffffff" stroke="none"/><circle cx="225" cy="139" r="1.5" fill="#ffffff" stroke="none"/>
+    <!-- front of the ring: the lower half comes round in front of the planet -->
+    <g transform="rotate(-10 200 168)" clip-path="url(#front)">
+      <path d="M14 168 a186 64 0 1 0 372 0 a186 64 0 1 0 -372 0 Z M74 168 a126 34 0 1 0 252 0 a126 34 0 1 0 -252 0 Z" fill="#d6ccb0" fill-rule="evenodd"/>
+      <ellipse cx="200" cy="168" rx="156" ry="49" fill="none" stroke="#a69a7e" stroke-width="7"/>
+      <ellipse cx="200" cy="168" rx="104" ry="25" fill="none" stroke="#8f846d" stroke-width="3" opacity=".0"/>
+    </g>
+    <!-- big bare feet with cuffs -->
+    <g transform="translate(150 300)">
+      <rect x="-24" y="-8" width="48" height="18" rx="7" fill="#2f5d8a"/>
+      <path d="M-20 8 Q-26 40 -44 58 Q-64 74 -58 88 Q-40 100 0 96 Q22 94 24 70 Q26 36 20 8 Z" fill="#f2b98e"/>
+      <g fill="#f2b98e"><ellipse cx="-58" cy="84" rx="9" ry="8"/><ellipse cx="-44" cy="92" rx="7" ry="6.5"/><ellipse cx="-32" cy="96" rx="6" ry="5.5"/><ellipse cx="-21" cy="98" rx="5" ry="5"/><ellipse cx="-11" cy="98" rx="4.5" ry="4.5"/></g>
+      <path d="M-62 82 q4 -4 8 0" fill="none" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(256 296)">
+      <rect x="-24" y="-8" width="48" height="18" rx="7" fill="#2f5d8a"/>
+      <path d="M-20 8 Q-24 40 -18 66 Q-14 92 14 98 Q50 100 58 86 Q62 72 44 58 Q26 42 20 8 Z" fill="#f2b98e"/>
+      <g fill="#f2b98e"><ellipse cx="54" cy="84" rx="9" ry="8"/><ellipse cx="40" cy="93" rx="7" ry="6.5"/><ellipse cx="28" cy="97" rx="6" ry="5.5"/><ellipse cx="17" cy="99" rx="5" ry="5"/><ellipse cx="7" cy="99" rx="4.5" ry="4.5"/></g>
+      <path d="M50 82 q4 -4 8 0" fill="none" stroke-width="2.5"/>
+    </g>
+  </g>
+</svg>`;
 const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 // Safari can reuse a smaller rendering of an SVG shown elsewhere on the page (the frog looked tiny and floating),
 // so draw each one onto a canvas of the exact size first
@@ -515,7 +572,7 @@ const toward = (v, t, d) => v < t ? Math.min(v + d, t) : Math.max(v - d, t);
 // Everyone gets a 3-character code; a friend types it in to join.
 const stageParam = (new URLSearchParams(location.search).get('stage') || '').toLowerCase();
 const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
-  stage: /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
+  stage: /space2|ride|^14$/.test(stageParam) ? 'space2' : /vaca|saturn|cow|^15$/.test(stageParam) ? 'vaca' : /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
   'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
@@ -529,10 +586,12 @@ const STAGES = {
   'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
   'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: 'The water pushes you along. Pipes shoot you up! Watch the ceiling for cockroaches' },
   'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
-  'space': { name: 'Level 13', title: 'Asteroids', next: 'w1-1', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Dodge the meteors and black holes' },
+  'space': { name: 'Level 13', title: 'Asteroids', next: 'space2', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Dodge the meteors and black holes' },
+  'space2': { name: 'Level 14', title: 'Space Ride', next: 'vaca' },
+  'vaca': { name: 'Level 15', title: 'Vaca Saturno Saturnita', next: 'w1-1' },
   'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
 };
-const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space'];
+const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space', 'space2', 'vaca'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
 const goStage = id => {
   unzoom();
@@ -540,7 +599,7 @@ const goStage = id => {
     const G = window.GAME, sc = G && G.scene && G.scene.getScenes(true).find(x => x.sys.settings.key !== 'boot');
     net.carryShield = !!(sc && sc.shield && (sc.done || sc.home || sc.riding) && id !== (sc.stageId || sc.lvl));
   }
-  net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
+  net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'space2' ? sc.scene.start('space2') : id === 'vaca' ? sc.scene.start('vaca') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping', 'turn', 'next']);
 const waitFor = () => 'Waiting for ' + (net.friendName || 'your friend') + '…';
@@ -4236,7 +4295,7 @@ class Flight extends Play {
     // everything ahead comes back
     this.enemies.forEach(e => {
       if (e.x0 < from - 100) return;
-      e.alive = true; e.on = false; e.t = 0; e.x = e.x0; e.y = e.y0; e.hp = e.type === 'storm' ? 3 : 1;
+      e.alive = true; e.on = false; e.t = 0; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp || (e.type === 'storm' ? 3 : 1);
       e.obj.setVisible(false).setAlpha(1).setRotation(0).setScale(e.type === 'storm' ? 1 : 1); e.body.clearTint();
       if (e.zap) e.zap.clear();
     });
@@ -4245,6 +4304,11 @@ class Flight extends Play {
 
   killEnemy(e, mine) {
     if (!e.alive) return;
+    if (e.type === 'gate') { // the gate slides open
+      e.alive = false; this.sparks.explode(20, e.x, e.y);
+      this.tweens.add({ targets: e.top, y: -440, duration: reduce ? 0 : 500, ease: 'Quad.in' }); this.tweens.add({ targets: e.bot, y: 440, duration: reduce ? 0 : 500, ease: 'Quad.in' });
+      if (mine) send({ t: 'fk', i: e.i }); return;
+    }
     e.alive = false; if (e.zap) e.zap.clear();
     this.sparks.explode(e.type === 'storm' ? 26 : 12, e.x, e.y);
     if (e.type === 'storm') {
@@ -4420,7 +4484,8 @@ class Flight extends Play {
       if (this.boltHit && this.boltHit(b)) { b.img.destroy(); return false; }
       for (const e of this.enemies) {
         if (!e.alive || !e.on) continue;
-        const hit = e.type === 'bee' ? Math.hypot(b.img.x + 26 - e.x, b.img.y - e.y) < 34 : Math.abs(b.img.x + 26 - e.x) < 92 && Math.abs(b.img.y - e.y) < 42;
+        if (e.type === 'meteor' || e.type === 'hole') continue; // can't be shot
+        const hit = e.type === 'bee' ? Math.hypot(b.img.x + 26 - e.x, b.img.y - e.y) < 34 : e.type === 'rock' ? Math.hypot(b.img.x + 26 - e.x, b.img.y - e.y) < 46 * e.obj.scale : e.type === 'gate' ? Math.abs(b.img.x + 26 - e.x) < 44 : Math.abs(b.img.x + 26 - e.x) < 92 && Math.abs(b.img.y - e.y) < 42;
         if (!hit) continue;
         e.hp--; this.sparks.explode(6, b.img.x + 26, b.img.y);
         if (e.hp <= 0) this.killEnemy(e, true);
@@ -4442,6 +4507,29 @@ class Flight extends Play {
         e.x = e.x0 - e.t * spd; e.y = e.y0 + (e.pat === 'sine' ? Math.sin(e.t / 450 + e.i) * e.amp : 0);
         e.obj.setPosition(e.x, e.y);
         if (hb.x2 > e.x - 22 && hb.x1 < e.x + 22 && hb.y2 > e.y - 24 && hb.y1 < e.y + 24) this.hurtFly(e.y);
+      } else if (e.type === 'rock') { // an asteroid: drifts and tumbles; two rainbows break it
+        e.x = e.x0 - e.t * 0.04; e.y = e.y0 + Math.sin(e.t / 900 + e.i) * e.amp;
+        e.obj.setPosition(e.x, e.y).setRotation(e.t / 1400);
+        const r = 36 * e.obj.scale;
+        if (hb.x2 > e.x - r && hb.x1 < e.x + r && hb.y2 > e.y - r && hb.y1 < e.y + r) this.hurtFly(e.y);
+      } else if (e.type === 'gate') { // closed until you shoot it open; crash into it and it bursts open, but it hurts
+        e.top.y = -110; e.bot.y = 110; e.x = e.x0;
+        if (hb.x2 > e.x - 34 && hb.x1 < e.x + 34) { this.hurtFly(e.y); this.killEnemy(e, true); }
+      } else if (e.type === 'meteor') { // a streak warns you, then it shoots across
+        const dx = -0.912, dy = 0.41, g = this.metG;
+        if (e.t < 900) { for (let k = 0; k < 22; k++) g.fillStyle(0xff4a3d, 0.35 + 0.3 * Math.sin(this.t / 50)).fillCircle(e.x0 + dx * k * 50, e.y0 + dy * k * 50, 4); e.obj.setVisible(false); }
+        else { const m = (e.t - 900) * 0.65; e.x = e.x0 + dx * m; e.y = e.y0 + dy * m; e.obj.setVisible(true).setPosition(e.x, e.y); if (Math.random() < 0.6) this.sparks.emitParticleAt(e.x - dx * 30, e.y - dy * 30, 1);
+          if (Math.hypot(hb.cx - e.x, hb.cy - e.y) < 42) this.hurtFly(e.y);
+          if (e.y > VH + 80) { e.alive = false; e.obj.setVisible(false); } }
+      } else if (e.type === 'hole') { // a black hole: pulls you in; the middle hurts and throws you out
+        const g = this.holeG;
+        for (let k = 0; k < 5; k++) { g.lineStyle(4, RAINBOW[k + 1], 0.6); g.beginPath(); g.arc(e.x, e.y, 26 + k * 16, this.t / 400 * (1 + k * 0.2) + k, this.t / 400 * (1 + k * 0.2) + k + 2.4); g.strokePath(); }
+        g.fillStyle(0x000000).fillCircle(e.x, e.y, 26); g.lineStyle(3, 0xffffff, 0.5).strokeCircle(e.x, e.y, 28);
+        const dx = e.x - hb.cx, dy = e.y - hb.cy, d = Math.hypot(dx, dy) || 1;
+        if (this.mounted && this.flying && !this.out && d < 250) {
+          const k = 1 - d / 250; this.px += dx / d * (0.3 + k) * 220 * dt / 1000; this.py += dy / d * (0.3 + k) * 220 * dt / 1000;
+          if (d < 40) { this.hurtFly(e.y); this.vx = -dx / d * 650; this.vy = -dy / d * 650; }
+        }
       } else {
         e.x = e.x0 - e.t * 0.02; e.y = e.y0 + Math.sin(e.t / 600) * 8;
         e.obj.setPosition(e.x, e.y);
@@ -4536,7 +4624,7 @@ class Flight extends Play {
 // In co-op the host runs him and tells the partner where he is; the partner's hits are sent to the host.
 const CR = { HX: VW - 250, HP: 20 };
 class Croc extends Flight {
-  constructor() { super('croc'); }
+  constructor(key = 'croc') { super(key); }
   init() { seed = 33; this.arena = true; }
   create() {
     super.create();
@@ -5060,7 +5148,173 @@ class Fall extends Climb {
   }
 }
 
-const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['shark', sharkSvg, 290, 235], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
+// ---------- Level 14: the space ride (a shooter on the unicorn): shoot asteroids and gates, dodge meteors and black holes ----------
+class SpaceRide extends Flight {
+  constructor() { super('space2'); }
+  init() { seed = 61; }
+  create() {
+    super.create();
+    this.stageId = 'space2'; this.lvl = 'space2';
+    this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'vaca', prompt: 'Tap for ' + lvlName('vaca') };
+    document.querySelector('header p').textContent = 'Space Ride: shoot the asteroids, shoot the gates open in time, dodge meteors and black holes!';
+    this.sky.forEach(c => c.setVisible(false));
+    this.say(lvlName('space2'));
+  }
+  update(time, dt) { if (this.holeG) { this.holeG.clear(); this.metG.clear(); } super.update(time, dt); }
+  buildFlight() {
+    this.spaceTextures();
+    if (!this.textures.exists('astRock')) {
+      this.bake('astRock', 100, 100, g => {
+        g.fillStyle(0x1f1a33).fillCircle(50, 50, 44); g.fillStyle(0x8a8378).fillCircle(50, 50, 40);
+        g.fillStyle(0x6d675e).fillCircle(36, 40, 10).fillCircle(62, 62, 8).fillCircle(64, 34, 6); g.fillStyle(0xb0a99c).fillCircle(34, 37, 4).fillCircle(60, 59, 3);
+      });
+      this.bake('gateHalf', 72, 222, g => { // half a space gate: metal bars with half of a rainbow lock at the end
+        g.fillStyle(0x1f1a33).fillRoundedRect(8, 0, 56, 222, 8); g.fillStyle(0x5a6b8c).fillRoundedRect(12, 0, 48, 218, 6);
+        g.fillStyle(0x7f93b8).fillRect(18, 0, 8, 218); for (let y = 20; y < 200; y += 40) g.fillStyle(0x1f1a33).fillCircle(48, y, 4);
+        RAINBOW.forEach((c, k) => { g.fillStyle(c).beginPath(); g.arc(36, 222, 34 - k * 5, Math.PI, 0); g.fillPath(); });
+      });
+    }
+    this.enemies = []; this.walls = []; this.flyList = []; this.pickups = []; this.cps = [];
+    const E = o => this.enemies.push(o);
+    const rock = (x, y, amp = 30) => E({ type: 'rock', x0: x, y0: y, amp, maxHp: 2 });
+    const rocks = (x, y, n, gap = 120, dy = 0) => { for (let i = 0; i < n; i++) rock(x + i * gap, y + dy * i); };
+    const gate = x => E({ type: 'gate', x0: x, y0: 320, maxHp: 4 });
+    const meteor = (x, y) => E({ type: 'meteor', x0: x, y0: y, maxHp: 99 });
+    const hole = (x, y) => E({ type: 'hole', x0: x, y0: y, maxHp: 99 });
+    const fly = (x, y) => this.flyList.push({ x, y });
+    const arc = (x, y, n, up = 50, dx = 60) => { for (let i = 0; i < n; i++) fly(x + i * dx, y - Math.sin(i / (n - 1) * Math.PI) * up); };
+    const heart = (x, y) => this.pickups.push({ x, y });
+    const cp = x => this.cps.push({ x });
+    arc(900, 300, 5); arc(1450, 220, 5, -50); rock(1900, 380); arc(2000, 200, 5, 40);
+    rocks(2500, 200, 3, 130, 40); arc(2550, 440, 4, 30);
+    rocks(2950, 420, 3, 120, -50); arc(3000, 170, 4, -30);
+    rock(3400, 170, 10); rock(3400, 300, 10); rock(3400, 430, 10); arc(3600, 300, 4, 0); // a wall of rocks: shoot a way through
+    rocks(3900, 250, 4, 100, 30); heart(4300, 150);
+    cp(4750);
+    gate(5100); arc(5250, 320, 4, 0);
+    rocks(5500, 200, 2, 140); meteor(5750, 130); gate(5950); arc(6050, 250, 4, 40);
+    rock(6300, 420); meteor(6550, 150); rock(6550, 300); gate(6850);
+    rocks(7150, 180, 3, 120, 60); meteor(7450, 130); gate(7750); arc(7850, 300, 5, 30);
+    rock(8150, 300); rock(8300, 180); rock(8300, 430); meteor(8550, 150); gate(8850); heart(9050, 300);
+    cp(9350);
+    hole(9800, 260); arc(9950, 460, 4, 20); gate(10250);
+    hole(10650, 410); rocks(10750, 180, 2, 140); meteor(10950, 140);
+    gate(11250); hole(11550, 210); rock(11650, 430); meteor(11850, 150);
+    gate(12050); arc(12250, 300, 5, 50); heart(12350, 200);
+    this.isle('isleStart', 200, 400, 420);
+    this.pondAt = { x: FL.HX + 40, y: 409 };
+    this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'dfly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
+    this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
+    [0.3, 0.68].forEach(f => this.bubblePair(Math.round(FL.HX * f), 230, 0));
+    this.metG = this.add.graphics().setDepth(5.8); this.holeG = this.add.graphics().setDepth(3.3);
+    this.enemies.forEach((e, i) => {
+      e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp;
+      if (e.type === 'rock') { e.obj = this.add.image(e.x0, e.y0, 'astRock').setDepth(4.5).setVisible(false).setScale(0.85 + rnd(0, 1) * 0.35); e.body = e.obj; }
+      else if (e.type === 'gate') { const top = this.add.image(0, -110, 'gateHalf'), bot = this.add.image(0, 110, 'gateHalf').setFlipY(true); e.obj = this.add.container(e.x0, e.y0, [top, bot]).setDepth(4.4).setVisible(false); e.top = top; e.bot = bot; e.body = top; }
+      else if (e.type === 'meteor') { e.obj = this.add.image(e.x0, e.y0, 'meteor').setDepth(5.8).setVisible(false).setRotation(Math.atan2(0.41, -0.912)); e.body = e.obj; }
+      else { e.obj = this.add.image(e.x0, e.y0, 'dust').setAlpha(0); e.body = e.obj; }
+    });
+    this.cps = this.cps.map(c => {
+      const stars = [];
+      for (let k = 0; k < 6; k++) stars.push(this.add.image(c.x, 90 + k * 76, 'star5').setDepth(2).setAlpha(0.85));
+      const label = this.add.text(c.x, 40, 'Checkpoint', { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(2);
+      if (!reduce) this.tweens.add({ targets: stars, angle: 360, duration: 4000, repeat: -1 });
+      return { x: c.x, stars, label, got: false };
+    });
+  }
+}
+
+// ---------- Level 15: Vaca Saturno Saturnita ----------
+// she floats on the right; rainbows bounce off her until she shrinks. Milk meteors (with warnings), and a MUUU shockwave that pushes you away
+class Vaca extends Croc {
+  constructor() { super('vaca'); }
+  init() { seed = 71; this.arena = true; }
+  create() {
+    super.create();
+    document.querySelector('header p').textContent = 'Vaca Saturno Saturnita: shoot her when she shrinks! Dodge the milk meteors, and fly back after the MUUU';
+    this.stageId = 'vaca'; this.lvl = 'vaca';
+    this.stageInfo = { win: ['You beat Vaca Saturno Saturnita!', 'You both beat her!'], next: 'w1-1', prompt: 'You finished the game! 🎉 Tap to play again from ' + lvlName('w1-1') };
+    this.bossName.setText('Vaca Saturno Saturnita');
+    this.boss.img.setTexture('vaca'); this.boss.sc = 1;
+    this.sky.forEach(c => c.setVisible(false));
+    this.milks = []; this.rings = []; this.vg = this.add.graphics().setDepth(5.8);
+    if (!this.textures.exists('milk')) this.bake('milk', 44, 56, g => {
+      g.fillStyle(0x1f3a24).fillCircle(22, 34, 18).fillTriangle(8, 30, 36, 30, 22, 2);
+      g.fillStyle(0xffffff).fillCircle(22, 34, 15).fillTriangle(11, 30, 33, 30, 22, 7);
+      g.fillStyle(0xf49ab0).fillCircle(17, 38, 4).fillCircle(27, 30, 3);
+    });
+    this.say(lvlName('vaca'));
+  }
+  inEllipse(x, y, B, pad) { const k = B.sc || 1, dx = (x - B.x) / (105 * k + pad), dy = (y - (B.y - 18 * k)) / (100 * k + pad); return dx * dx + dy * dy < 1; }
+  bossStep(dt) {
+    super.bossStep(dt);
+    const B = this.boss; if (!B || B.st === 'dead' || B.st === 'gone') return;
+    if (B.st !== B.lastSt) { B.lastSt = B.st; if (B.st === 'moo') this.moo(); }
+    B.sc += ((B.st === 'shrink' ? 0.55 : 1) - B.sc) * Math.min(1, dt / 1000 * 6);
+    B.img.setScale(B.sc);
+    if (B.st === 'shrink') B.img.setTint(Math.floor(this.t / 120) % 2 ? 0xfff3a0 : 0xffffff); // now! shoot her
+  }
+  bossAI(dt, sp, angry) {
+    const B = this.boss, k = v => Math.min(1, dt / 1000 * v), go = st => { B.st = st; B.t = 0; };
+    const ty = () => Phaser.Math.Clamp(this.py - 40, 160, VH - 130);
+    if (B.st === 'enter') { B.x += (CR.HX - B.x) * k(1.8); if (Math.abs(B.x - CR.HX) < 8) go('idle'); }
+    else if (B.st === 'idle') { B.ty = ty(); B.y += (B.ty - B.y) * k(1.2 * sp); B.x += (CR.HX - B.x) * k(2); if (B.t > (angry ? 900 : 1400)) { B.n++; go(B.n % 2 ? 'milk' : 'moo'); B.cd = 0; } }
+    else if (B.st === 'milk') {
+      B.cd -= dt;
+      if (B.cd <= 0 && B.t < (angry ? 2600 : 2000)) { B.cd = angry ? 220 : 300; const m = { t: 'milk', x: Math.round(Phaser.Math.Clamp(this.px + (Math.random() - 0.4) * 320, 60, VW - 180)) }; this.makeMilk(m); send(m); }
+      if (B.t > (angry ? 3300 : 2700)) go('shrink');
+    } else if (B.st === 'moo') { if (B.t > 1500) go('shrink'); }
+    else if (B.st === 'shrink') { B.y += (ty() - B.y) * k(0.8); if (B.t > (angry ? 2300 : 2900)) go('idle'); }
+    if (net.conn) { this.bzT -= dt; if (this.bzT <= 0) { this.bzT = 50; send({ t: 'bz', x: Math.round(B.x), y: Math.round(B.y), st: B.st, ty: Math.round(B.ty), hp: B.hp }); } }
+  }
+  makeMilk(m) { this.milks.push({ x: m.x, y: -30, warn: 700, img: null }); }
+  moo() {
+    const B = this.boss; this.rings.push({ x: B.x, y: B.y, r: 60 }); this.cameras.main.shake(300, 0.008);
+    const t = this.add.text(B.x - 60, B.y - 150, 'MUUU!', { fontFamily: FONT, fontSize: '44px', fontStyle: '800', color: '#ffffff', stroke: '#e5483b', strokeThickness: 8 }).setOrigin(0.5).setDepth(6);
+    this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 1200, onComplete: () => t.destroy() });
+  }
+  bombStep(dt) {
+    super.bombStep(dt);
+    const s = Math.min(dt, 50) / 1000, hb = this.hitbox(), g = this.vg.clear(), live = !this.out && this.mounted && !this.landing;
+    this.milks = this.milks.filter(m => {
+      if (m.dead) return false;
+      if (m.warn > 0) { m.warn -= dt; for (let y = 120; y < VH; y += 34) g.fillStyle(0xffffff, 0.35 + 0.3 * Math.sin(this.t / 60)).fillCircle(m.x, y, 4); if (m.warn <= 0) m.img = this.add.image(m.x, -30, 'milk').setDepth(4.6); return true; }
+      m.y += 640 * s; m.img.setPosition(m.x + Math.sin(m.y / 40) * 6, m.y).setRotation(Math.sin(m.y / 80) * 0.3);
+      if (live && Math.abs(m.x - hb.cx) < 44 && Math.abs(m.y - hb.cy) < 44) { this.boom(m.x, m.y, 0.6); m.img.destroy(); this.hurtFly(m.y); return false; }
+      if (m.y > VH + 50) { m.img.destroy(); return false; }
+      return true;
+    });
+    this.rings = this.rings.filter(r => {
+      r.r += 520 * s; const a = Math.max(0, 1 - r.r / 900);
+      g.lineStyle(14, 0xf49ab0, 0.5 * a).strokeCircle(r.x, r.y, r.r); g.lineStyle(5, 0xffffff, 0.9 * a).strokeCircle(r.x, r.y, r.r);
+      const d = Math.hypot(hb.cx - r.x, hb.cy - r.y) || 1;
+      if (live && !r.hit && Math.abs(d - r.r) < 30) { r.hit = true; this.vx = (hb.cx - r.x) / d * 900; this.vy = (hb.cy - r.y) / d * 500; this.sparks.explode(8, hb.cx, hb.cy); }
+      return a > 0;
+    });
+  }
+  boltHit(b) {
+    const B = this.boss, bx = b.img.x + 26, by = b.img.y;
+    const mk = this.milks.find(q => q.img && !q.dead && Math.hypot(q.x - bx, q.y - by) < 30);
+    if (mk) { this.boom(mk.x, mk.y, 0.5); mk.img.destroy(); mk.dead = true; return true; }
+    if (!B || B.st === 'dead' || B.st === 'gone' || B.st === 'enter' || !this.inEllipse(bx, by, B, 0)) return false;
+    this.sparks.explode(B.sc > 0.75 ? 3 : 6, bx, by);
+    if (B.sc > 0.75 || B.inv > 0) return true; // too big: it bounces off
+    if (this.auth()) this.hitBoss(); else { B.inv = 650; send({ t: 'bh' }); }
+    return true;
+  }
+  onNet(m) { if (m.t === 'milk') { this.makeMilk(m); return; } super.onNet(m); }
+  bossDead() {
+    const B = this.boss; if (B.st === 'dead' || B.st === 'gone') return;
+    B.st = 'dead'; B.t = 0; B.hp = 0; B.aim.clear(); B.img.clearTint();
+    this.milks.forEach(m => m.img && m.img.destroy()); this.milks = []; this.rings = []; this.vg.clear();
+    this.bossBar.clear(); this.tweens.add({ targets: this.bossName, alpha: 0, duration: 600 });
+    const img = B.img;
+    for (let i = 0; i < 9; i++) this.time.delayedCall(i * 140, () => { this.boom(img.x + Phaser.Math.Between(-110, 110), img.y + Phaser.Math.Between(-90, 90), 0.7 + Math.random() * 0.6); this.cameras.main.shake(100, 0.005); });
+    this.time.delayedCall(1400, () => this.tweens.add({ targets: img, x: VW + 300, y: -220, scale: 0.15, angle: 720, duration: reduce ? 0 : 1600, ease: 'Quad.in', onComplete: () => { B.st = 'gone'; img.setVisible(false); this.unicornLands(); } }));
+  }
+}
+
+const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['shark', sharkSvg, 290, 235], ['vaca', vacaSvg, 240, 252], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
   window.GAME = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', transparent: true, width: VW, height: VH,
@@ -5069,8 +5323,8 @@ Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(
     input: { activePointers: 4 },
     scene: [class Boot extends Phaser.Scene {
       constructor() { super('boot'); }
-      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'croc' ? 'croc' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
-    }, Play, Climb, Flight, Croc, Fall]
+      create() { frogs.forEach(([k, cv]) => this.textures.addCanvas(k, cv)); this.textures.addCanvas('fly', raster(fl, 80, 60)); this.scene.start(net.stage === 'climb' ? 'climb' : net.stage === 'w2-1' ? 'flight' : net.stage === 'croc' ? 'croc' : net.stage === 'space2' ? 'space2' : net.stage === 'vaca' ? 'vaca' : net.stage === 'w2-2' ? 'fall' : 'play', { lvl: net.stage }); }
+    }, Play, Climb, Flight, Croc, Fall, SpaceRide, Vaca]
   });
   const refit = () => { const sm = window.GAME && GAME.scale; if (sm) { sm.getParentBounds(); sm.refresh(); } }; // Phaser 3.80 redraws with the old size after a rotation
   addEventListener('resize', () => setTimeout(refit, 60));
