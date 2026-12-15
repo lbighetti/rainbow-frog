@@ -79,14 +79,15 @@ button,label,a,input,#lobby{touch-action:manipulation}
 @media(max-width:480px){.frogs{gap:6px}.frogBtn{font-size:12px;padding:4px 2px}.frogBtn img{max-width:52px}} /* phones: the four frogs stay in one row */
 .carWrap{position:relative;margin-top:12px}.carWrap[hidden]{display:none}
 /* the level carousel: one card per level (a big picture, the number, the name), swipe or tap the arrows; the middle one is chosen */
-.stages{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px calc(50% - 75px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stages{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - 95px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .stages::-webkit-scrollbar{display:none}
-.stages .stageBtn{flex:0 0 150px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:18px;line-height:1.1;text-align:center;
-  background:var(--bg,#f3faff);opacity:.55;transform:scale(.88);transition:transform .2s,opacity .2s,box-shadow .2s}
-.stages .stageBtn .ico{font-size:52px;line-height:1.15}
-.stages .stageBtn small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
-.stages .stageBtn .nm{font-size:16px;min-height:2.3em;display:flex;align-items:center}
-.stages .stageBtn[aria-pressed="true"]{opacity:1;transform:scale(1);box-shadow:0 0 0 4px #fcd440;background:var(--bg,#f3faff)}
+.stages .stageBtn{flex:0 0 190px;margin:0 -40px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 14px;border-radius:22px;line-height:1.1;text-align:center;
+  background:var(--bg,#f3faff);opacity:0;transform:scale(.62);transition:transform .2s,opacity .2s,box-shadow .2s;position:relative;z-index:0}
+.stages .stageBtn .ico{font-size:84px;line-height:1.1}
+.stages .stageBtn small{font-size:14px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.stages .stageBtn .nm{font-size:21px;min-height:2.3em;display:flex;align-items:center}
+.stages .stageBtn.near{opacity:.65;transform:scale(.68);z-index:1} /* the levels just before and after, smaller at the sides */
+.stages .stageBtn[aria-pressed="true"]{opacity:1;transform:scale(1);z-index:2;box-shadow:0 0 0 5px #fcd440;background:var(--bg,#f3faff)}
 .carArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:40px;height:40px;border-radius:50%;border:3px solid #1f3a24;background:#fcd440;font:inherit;font-size:24px;font-weight:800;line-height:1;color:#1f3a24;cursor:pointer;display:grid;place-items:center;padding:0}
 #carL{left:0}#carR{right:0}.carArrow:disabled{opacity:.3}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
@@ -709,8 +710,8 @@ const renderMenu = () => {
   $('menuCode').textContent = net.code || '…';
   $('menuJoin').hidden = !!net.conn;
   $('stagesWrap').hidden = guest;
-  document.querySelectorAll('.stageBtn').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === net.stage));
-  const i = LEVELS.indexOf(net.stage); $('carL').disabled = i <= 0; $('carR').disabled = i >= LEVELS.length - 1;
+  const i = LEVELS.indexOf(net.stage);
+  document.querySelectorAll('.stageBtn').forEach(x => { x.setAttribute('aria-pressed', x.dataset.s === net.stage); x.classList.toggle('near', Math.abs(LEVELS.indexOf(x.dataset.s) - i) === 1); }); $('carL').disabled = i <= 0; $('carR').disabled = i >= LEVELS.length - 1;
   if (!guest) carCenter(false);
   const taken = net.conn ? net.friendColor : null;
   if (guest && taken && net.pickColor === taken) { net.pickColor = null; net.picked = false; } // same frog: the one who joined gets another
