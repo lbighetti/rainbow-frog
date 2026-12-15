@@ -152,10 +152,20 @@ const frogSvg = (open, body = '#6cc04a', belly = '#cdeea0') => `<svg xmlns="http
 <circle cx="25" cy="17" r="11" fill="${body}"/><circle cx="55" cy="17" r="11" fill="${body}"/>
 ${open === 'happy'
   ? '<path d="M19 20 Q25 12 31 20" fill="none" stroke-width="3.5"/><path d="M49 20 Q55 12 61 20" fill="none" stroke-width="3.5"/>'
+  : open === 'shock'
+  ? `<circle cx="25" cy="17" r="9.5" fill="#fff"/><circle cx="55" cy="17" r="9.5" fill="#fff"/><circle cx="25" cy="17" r="1.8" fill="${INK}" stroke="none"/><circle cx="55" cy="17" r="1.8" fill="${INK}" stroke="none"/>
+<path d="M70 8 Q75 16 70 19 Q65 16 70 8 Z" fill="#9ad7ff" stroke-width="2"/>`
+  : open === 'grit'
+  ? `<circle cx="25" cy="19" r="6.5" fill="#fff"/><circle cx="55" cy="19" r="6.5" fill="#fff"/><circle cx="27" cy="20" r="3.2" fill="${INK}" stroke="none"/><circle cx="53" cy="20" r="3.2" fill="${INK}" stroke="none"/>
+<path d="M15 9 L32 14" stroke-width="4"/><path d="M65 9 L48 14" stroke-width="4"/>`
   : `<circle cx="25" cy="18" r="7" fill="#fff"/><circle cx="55" cy="18" r="7" fill="#fff"/>
 <circle cx="27" cy="20" r="3" fill="${INK}" stroke="none"/><circle cx="57" cy="20" r="3" fill="${INK}" stroke="none"/>`}
 <ellipse cx="18" cy="38" rx="5" ry="3" fill="#f49ab0" stroke="none"/>
-${open === 'happy'
+${open === 'shock'
+  ? '<ellipse cx="40" cy="45" rx="5" ry="6.5" fill="#5b1a2a"/>'
+  : open === 'grit'
+  ? '<rect x="28" y="38" width="24" height="9" rx="3" fill="#fff"/><path d="M28 42.5 L52 42.5 M34 38 L34 47 M40 38 L40 47 M46 38 L46 47" stroke-width="1.6"/>'
+  : open === 'happy'
   ? '<ellipse cx="62" cy="38" rx="5" ry="3" fill="#f49ab0" stroke="none"/><path d="M23 34 Q40 41 57 34 Q55 55 40 55 Q25 55 23 34 Z" fill="#5b1a2a"/><ellipse cx="40" cy="50" rx="8" ry="3.5" fill="#f2708a" stroke="none"/>'
   : open
   ? '<path d="M27 36 Q40 42 53 36 Q51 52 40 52 Q29 52 27 36 Z" fill="#5b1a2a"/><ellipse cx="36" cy="48" rx="6" ry="2.5" fill="#f2708a" stroke="none"/>'
@@ -2059,38 +2069,95 @@ class Play extends Phaser.Scene {
     bb.innerHTML = '<span class="tongueBtn">👅</span>'; bb.setAttribute('aria-label', 'Tongue grapple');
     this.events.once('shutdown', () => { bb.innerHTML = bb.dataset.svg; bb.setAttribute('aria-label', 'Spit a rainbow'); });
     const b = this.box.body, C = this.crack, guest = !!net.conn && net.role === 'guest', coop = !!(net.conn && net.friendIn);
+    const kR = guest ? this.them : this.me, kL = guest ? this.me : this.them; // the right frog is you (the guest is on the left)
     this.cut = true; b.enable = false; this.frog.setVisible(false);
+    const cam = this.cameras.main; cam.stopFollow();
     const half = this.add.image(C.x - 16, C.top - 21, this.cliffPlat('crackHalf', 260, 120, 16, 26)).setOrigin(0, 0).setDepth(1);
-    const crack = this.add.graphics().setDepth(1.1), tg = this.add.graphics().setDepth(5.45);
-    const fL = this.add.image(190, -160, guest ? this.me : this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
-    const fR = this.add.image(470, -100, guest ? this.them : this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5).setFlipX(true);
-    const T = ms => reduce ? Math.min(ms, 60) : ms, thud = f => { this.dust.explode(8, f.x, C.top); this.cameras.main.shake(140, 0.006); };
+    const crack = this.add.graphics().setDepth(1.1), tg = this.add.graphics().setDepth(5.45), fx = this.add.graphics().setDepth(9);
+    const fL = this.add.image(190, -160, kL).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
+    const fR = this.add.image(470, -100, kR).setOrigin(0.5, 1).setScale(SCALE).setDepth(5).setFlipX(true);
+    const T = ms => reduce ? Math.min(ms, 60) : ms, at = (ms, fn) => this.time.delayedCall(T(ms), fn);
+    const thud = f => { this.dust.explode(8, f.x, C.top); cam.shake(140, 0.006); };
+    const look = (x, y, z, ms, ease = 'Sine.easeInOut') => { cam.pan(x, y, T(ms), ease, true); cam.zoomTo(z, T(ms), ease, true); };
+    // manga effects, drawn in the world around what the camera sees: black bars top and bottom, and focus lines
+    const st = { bars: 0, lines: null };
+    this.tweens.add({ targets: st, bars: 1, duration: T(500) });
+    const fxEv = this.time.addEvent({ delay: 70, loop: true, callback: () => {
+      const v = cam.worldView, z = cam.zoom; fx.clear();
+      if (st.lines) { const { x, y, r } = st.lines(), R = Math.hypot(v.width, v.height);
+        for (let k = 0; k < 34; k++) { const a = Math.random() * Math.PI * 2, r1 = r * (0.9 + Math.random() * 0.5), w = (0.01 + Math.random() * 0.02);
+          fx.fillStyle(0x1f2a33, 0.75).fillTriangle(x + Math.cos(a - w) * R, y + Math.sin(a - w) * R, x + Math.cos(a + w) * R, y + Math.sin(a + w) * R, x + Math.cos(a) * r1, y + Math.sin(a) * r1); } }
+      const h = 34 / z * st.bars; if (h > 0.5) fx.fillStyle(0x000000).fillRect(v.x - 10, v.y - 10, v.width + 20, h + 10).fillRect(v.x - 10, v.bottom - h, v.width + 20, h + 10);
+    } });
+    // a manga sound effect: big jagged letters that slam in, wobble, and fade
+    const sfx = (msg, x, y, size = 46, ang = -8, color = '#ffffff', stay = 700) => {
+      const t = this.add.text(x, y, msg, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color, stroke: '#1f2a33', strokeThickness: 9 }).setOrigin(0.5).setDepth(9.5).setAngle(ang).setScale(reduce ? 1 : 2.2);
+      if (!reduce) this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
+      this.tweens.add({ targets: t, alpha: 0, y: y - 20, delay: T(stay), duration: 350, onComplete: () => t.destroy() });
+      return t;
+    };
+    const bang = f => { const t = this.add.text(f.x, f.y - 92, '!!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#e8434a', stroke: '#ffffff', strokeThickness: 7 }).setOrigin(0.5).setDepth(9.4);
+      if (!reduce) this.tweens.add({ targets: t, y: t.y - 14, duration: 140, yoyo: true });
+      this.tweens.add({ targets: t, alpha: 0, delay: T(900), duration: 300, onComplete: () => t.destroy() }); };
+
+    // 1. the frogs land on the peak; the camera comes in close
+    cam.setZoom(1.25).centerOn(330, C.top - 110);
+    look(330, C.top - 80, 1.45, 1300);
     this.tweens.add({ targets: fL, y: C.top, duration: T(650), ease: 'Quad.in', onComplete: () => thud(fL) });
-    this.tweens.add({ targets: fR, y: C.top, duration: T(650), delay: T(200), ease: 'Quad.in', onComplete: () => { thud(fR); this.cameras.main.shake(260, 0.012); } });
-    this.time.delayedCall(T(1300), () => { // crrrack
+    this.tweens.add({ targets: fR, y: C.top, duration: T(650), delay: T(200), ease: 'Quad.in', onComplete: () => { thud(fR); cam.shake(260, 0.012); } });
+    // 2. KRAK! the rock splits under them
+    at(1500, () => {
       crack.lineStyle(6, 0x1f2a33).beginPath(); crack.moveTo(C.x + 4, C.top - 2); [[C.x - 8, C.top + 20], [C.x + 6, C.top + 44], [C.x - 6, C.top + 70], [C.x + 4, C.top + 100]].forEach(([x, y]) => crack.lineTo(x, y)); crack.strokePath();
-      this.dust.explode(10, C.x, C.top); this.cameras.main.shake(300, 0.01);
-      fR.setTexture(fR.texture.key + 'Open'); fL.setTexture(fL.texture.key + 'Open');
+      this.dust.explode(14, C.x, C.top); cam.shake(380, 0.014);
+      sfx('KRAK!!', C.x + 10, C.top - 150, 58, -10);
+      fR.setTexture(kR + 'Shock'); fL.setTexture(kL + 'Shock'); bang(fR); bang(fL);
+      st.lines = () => ({ x: C.x, y: C.top - 40, r: 170 }); at(450, () => { st.lines = null; });
+      cam.zoomTo(1.8, T(220), 'Back.easeOut', true);
     });
-    this.time.delayedCall(T(1900), () => { // the right half drops, with him on it
+    // 3. it starts to drop... and everything stops
+    at(2400, () => {
       crack.clear();
-      this.tweens.add({ targets: half, y: half.y + 700, x: half.x + 80, angle: 22, duration: T(1500), ease: 'Quad.in', onComplete: () => half.destroy() });
-      this.tweens.add({ targets: fR, y: fR.y + 700, x: fR.x + 80, angle: 30, duration: T(1500), ease: 'Quad.in' });
+      this.tweens.add({ targets: [half, fR], y: '+=55', x: '+=12', angle: 9, duration: T(300), ease: 'Quad.in' });
+      fL.setTexture(kL + 'Open'); this.tweens.add({ targets: fL, x: fL.x + 30, angle: 12, duration: T(250) }); // reaching out for the other frog
     });
-    this.time.delayedCall(T(2350), () => { // the tongue! it sticks to the edge of the half that's left
-      this.tweens.killTweensOf(fR);
+    at(2700, () => {
+      if (!reduce) cam.flash(160, 255, 255, 255);
+      look(fR.x - 10, fR.y - 60, 2.3, 350, 'Cubic.easeOut');
+      st.lines = () => ({ x: fR.x, y: fR.y - 40, r: 95 });
+      sfx('!?', fR.x + 60, fR.y - 120, 50, 12, '#fcd440', 900);
+      sfx('NOOO!', fR.x - 125, fR.y - 15, 34, -6, '#ffffff', 900); // the other frog shouts, just off screen
+    });
+    // the frog makes up its mind
+    at(3700, () => {
+      fR.setTexture(kR + 'Grit'); cam.zoomTo(2.6, T(160), 'Back.easeOut', true); cam.shake(160, 0.006);
+      const gl = this.add.text(fR.x - 20, fR.y - 64, '✦', { fontFamily: FONT, fontSize: '40px', color: '#ffffff', stroke: '#1f2a33', strokeThickness: 4 }).setOrigin(0.5).setDepth(9.4).setScale(0.1);
+      this.tweens.add({ targets: gl, scale: 1, angle: 90, duration: T(220), yoyo: true, onComplete: () => gl.destroy() });
+    });
+    // 4. the tongue! SHLURP: it sticks to the edge of the half that's left
+    at(4500, () => {
+      st.lines = null;
+      this.tweens.add({ targets: half, y: half.y + 700, x: half.x + 70, angle: 24, duration: T(1300), ease: 'Quad.in', onComplete: () => half.destroy() });
       const tip = { x: C.x - 14, y: C.top + 2 }, from = { x: fR.x, y: fR.y, a: fR.angle }, p = { k: 0 }, to = { x: C.x - 70, y: C.top };
       const draw = () => { tg.clear(); this.drawTongue(tg, fR.x - 14, fR.y - 26, tip.x, tip.y); };
-      draw(); this.say('👅!');
-      this.tweens.add({ targets: p, k: 1, delay: T(180), duration: T(520), ease: 'Sine.inOut', onUpdate: () => { fR.setPosition(from.x + (to.x - from.x) * p.k, from.y + (to.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 90).setAngle(from.a * (1 - p.k)); draw(); }, onComplete: () => {
-        tg.destroy(); thud(fR); fR.setTexture((guest ? this.them : this.me) + 'Happy'); fL.setTexture((guest ? this.me : this.them) + 'Happy');
-        this.say('Tongue grapple! Tap 👅 to grab rocks');
-        this.time.delayedCall(T(900), () => {
+      draw(); sfx('SHLURP!', tip.x - 30, tip.y - 70, 44, -12, '#f2678e', 600);
+      look(C.x - 50, C.top - 70, 1.7, 700);
+      this.tweens.add({ targets: p, k: 1, delay: T(260), duration: T(560), ease: 'Sine.inOut', onUpdate: () => { fR.setPosition(from.x + (to.x - from.x) * p.k, from.y + (to.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 90).setAngle(from.a * (1 - p.k)); draw(); }, onComplete: () => {
+        tg.destroy(); thud(fR); fR.setTexture(kR + 'Happy'); fL.setTexture(kL + 'Happy'); this.tweens.add({ targets: fL, x: 190, angle: 0, duration: T(250) });
+        sfx('PHEW!', (fL.x + fR.x) / 2, C.top - 140, 40, 6, '#6cc04a', 800);
+        // 5. back out to the game
+        at(1100, () => {
           const mine = guest ? fL : fR, other = guest ? fR : fL;
-          this.frog.setVisible(true); b.enable = true; b.reset(mine.x, C.top - 20); b.setVelocity(0, 0); this.facing = guest ? 1 : -1;
-          this.startPt = { x: mine.x, y: C.top - 60 }; this.checkpoint = { ...this.startPt };
-          mine.destroy(); if (coop) other.destroy(); else other.setTexture(this.them); // alone: your partner waits here, cheering you on
-          this.cut = false; $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2600);
+          look(mine.x + 110, cam.midPoint.y + 20, 1, 700);
+          this.tweens.add({ targets: st, bars: 0, duration: T(600) });
+          at(750, () => {
+            fxEv.remove(); fx.destroy();
+            this.frog.setVisible(true); b.enable = true; b.reset(mine.x, C.top - 20); b.setVelocity(0, 0); this.facing = guest ? 1 : -1;
+            this.startPt = { x: mine.x, y: C.top - 60 }; this.checkpoint = { ...this.startPt };
+            mine.destroy(); if (coop) other.destroy(); else other.setTexture(this.them); // alone: your partner waits here, cheering you on
+            cam.setZoom(1).startFollow(this.box, true, 0.1, 0.05, -110, 40);
+            this.cut = false; this.say('Tongue grapple! Tap 👅 to grab rocks');
+            $('bb').classList.add('hint'); setTimeout(() => $('bb').classList.remove('hint'), 2600);
+          });
         });
       } });
     });
@@ -4431,7 +4498,7 @@ class Climb extends Play {
   }
 }
 
-const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [[false, ''], [true, 'Open'], ['happy', 'Happy']].map(([mood, suffix]) => loadImg(uri(frogSvg(mood, body, belly))).then(img => ['frog_' + c + suffix, raster(img, 160, 140)])));
+const frogImgs = Object.entries(COLORS).flatMap(([c, [body, belly]]) => [[false, ''], [true, 'Open'], ['happy', 'Happy'], ['shock', 'Shock'], ['grit', 'Grit']].map(([mood, suffix]) => loadImg(uri(frogSvg(mood, body, belly))).then(img => ['frog_' + c + suffix, raster(img, 160, 140)])));
 // ?fps: a small frame-rate counter in the corner (frames per second, and the slowest frame in the last second)
 if (/[?&]fps/.test(location.search)) {
   const el = document.createElement('div');
