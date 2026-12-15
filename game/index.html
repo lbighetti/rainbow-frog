@@ -82,13 +82,13 @@ button,label,a,input,#lobby{touch-action:manipulation}
 .stages{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - 95px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .stages::-webkit-scrollbar{display:none}
 .stages .stageBtn{flex:0 0 190px;margin:0 -40px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 14px;border-radius:22px;line-height:1.1;text-align:center;
-  background:var(--bg,#f3faff);opacity:0;transform:scale(.62);transition:transform .2s,opacity .2s,box-shadow .2s;position:relative;z-index:0}
+  background:var(--bg,#f3faff);opacity:0;transform:scale(.62);transition:box-shadow .2s;position:relative;z-index:0;will-change:transform,opacity}
 .stages .stageBtn .ico{font-size:84px;line-height:1.1}
 .stages .stageBtn small{font-size:14px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
 .stages .stageBtn .nm{font-size:21px;min-height:2.3em;display:flex;align-items:center}
 .stages .stageBtn.near{opacity:.65;transform:scale(.68);z-index:1} /* the levels just before and after, smaller at the sides */
 .stages .stageBtn[aria-pressed="true"]{opacity:1;transform:scale(1);z-index:2;box-shadow:0 0 0 5px #fcd440;background:var(--bg,#f3faff)}
-.carArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:40px;height:40px;border-radius:50%;border:3px solid #1f3a24;background:#fcd440;font:inherit;font-size:24px;font-weight:800;line-height:1;color:#1f3a24;cursor:pointer;display:grid;place-items:center;padding:0}
+.carArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:40px;height:40px;border-radius:50%;border:3px solid #1f3a24;background:#fcd440;font:inherit;font-size:24px;font-weight:800;line-height:1;color:#1f3a24;cursor:pointer;display:grid;place-items:center;padding:0}
 #carL{left:0}#carR{right:0}.carArrow:disabled{opacity:.3}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
 body.nopower #bb{visibility:hidden}
@@ -712,7 +712,7 @@ const renderMenu = () => {
   $('stagesWrap').hidden = guest;
   const i = LEVELS.indexOf(net.stage);
   document.querySelectorAll('.stageBtn').forEach(x => { x.setAttribute('aria-pressed', x.dataset.s === net.stage); x.classList.toggle('near', Math.abs(LEVELS.indexOf(x.dataset.s) - i) === 1); }); $('carL').disabled = i <= 0; $('carR').disabled = i >= LEVELS.length - 1;
-  if (!guest) carCenter(false);
+  if (!guest) { carCenter(false); carPaint(); }
   const taken = net.conn ? net.friendColor : null;
   if (guest && taken && net.pickColor === taken) { net.pickColor = null; net.picked = false; } // same frog: the one who joined gets another
   if (!net.pickColor || !net.picked) { // until you tap a frog yourself: the host is green, whoever joins is orange (green if orange is taken)
@@ -775,7 +775,20 @@ const carCenter = smooth => { const c = $('stages'), b = c.querySelector('[data-
 document.querySelectorAll('.stageBtn').forEach(x => x.onclick = () => { pickStage(x.dataset.s); carCenter(true); });
 $('carL').onclick = () => { pickStage(LEVELS[Math.max(0, LEVELS.indexOf(net.stage) - 1)]); carCenter(true); };
 $('carR').onclick = () => { pickStage(LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(net.stage) + 1)]); carCenter(true); };
-let carT = 0; // swiping: whichever card stops in the middle is the level
+// while the strip moves, every card's size and fade follow its distance from the middle, so it slides under your finger
+const carPaint = () => {
+  const c = $('stages'), mid = c.scrollLeft + c.clientWidth / 2, cards = c.querySelectorAll('.stageBtn');
+  if (cards.length < 2) return;
+  const step = cards[1].offsetLeft - cards[0].offsetLeft || 110;
+  cards.forEach(b => {
+    const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) / step, k = Math.min(d, 1);
+    b.style.transform = 'scale(' + (1 - 0.32 * k - 0.06 * Math.max(0, Math.min(d - 1, 1))).toFixed(3) + ')';
+    b.style.opacity = (d <= 1 ? 1 - 0.35 * d : Math.max(0, 0.65 * (2 - d))).toFixed(3);
+    b.style.zIndex = d < 0.5 ? 3 : d < 1.5 ? 2 : 1;
+  });
+};
+let carRaf = 0, carT = 0; // swiping: whichever card stops in the middle is the level
+$('stages').addEventListener('scroll', () => { if (!carRaf) carRaf = requestAnimationFrame(() => { carRaf = 0; carPaint(); }); }, { passive: true });
 $('stages').addEventListener('scroll', () => { clearTimeout(carT); carT = setTimeout(() => {
   if (Date.now() < carBusy) return;
   const c = $('stages'), mid = c.scrollLeft + c.clientWidth / 2; let best = null, d0 = 1e9;
