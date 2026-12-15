@@ -2459,9 +2459,12 @@ class Play extends Phaser.Scene {
     if (this.driftT <= 0 && B.on && !B.dead) {
       this.driftT = 2000 + Math.random() * 1200;
       const r = Math.random(), kind = r < (this.hearts <= 1 ? 0.4 : this.hearts === 2 ? 0.18 : 0.07) ? 'heart' : r > 0.9 && !this.shield ? 'bubble' : 'fly';
-      const dir = Math.random() < 0.5 ? 1 : -1;
-      const img = this.add.image(dir > 0 ? 310 : VW + 40, SEA - 16, kind).setScale(kind === 'heart' ? 0.7 : kind === 'bubble' ? 0.6 : 0.5).setDepth(4.9);
-      this.drifters.push({ img, dir, speed: 60 + Math.random() * 40, kind, ph: Math.random() * 6 });
+      if (kind === 'fly') { /* no flies here: the rainbows never run out */ }
+      else {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const img = this.add.image(dir > 0 ? 310 : VW + 40, SEA - 16, kind).setScale(kind === 'heart' ? 0.7 : 0.6).setDepth(4.9);
+        this.drifters.push({ img, dir, speed: 60 + Math.random() * 40, kind, ph: Math.random() * 6 });
+      }
     }
     this.drifters = this.drifters.filter(d => {
       d.img.x += d.dir * d.speed * s; d.img.y = SEA - 16 + Math.sin(this.t / 260 + d.ph) * 10;
@@ -3870,8 +3873,9 @@ class Play extends Phaser.Scene {
   spit() {
     if (this.lvl === 'rock') { this.grapple(); return; } // in the mountains the button is your tongue
     if (!this.power) return;
-    if (this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
-    this.barfs--; this.updateHud();
+    const endless = this.lvl === 'shark'; // Tralalero: shoot as much as you like
+    if (!endless && this.barfs <= 0) { this.cameras.main.shake(120, 0.004); return; }
+    if (endless) { if (this.barfs < 3) { this.barfs = 3; this.updateHud(); } } else { this.barfs--; this.updateHud(); }
     if (this.lowG) { // space: a rainbow fart rocket
       const b = this.box.body;
       b.setVelocityY(Math.min(b.velocity.y, -V0 * 0.85)); b.setVelocityX(b.velocity.x + this.facing * 90); this.launchT = 250;
