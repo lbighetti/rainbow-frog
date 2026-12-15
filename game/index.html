@@ -2145,7 +2145,7 @@ class Play extends Phaser.Scene {
       const draw = () => { tg.clear(); this.drawTongue(tg, fR.x - 14, fR.y - 26, tip.x, tip.y); };
       draw(); sfx('SHLURP!', tip.x - 30, tip.y - 70, 44, -12, '#f2678e', 600);
       look(C.x - 50, C.top - 70, 1.7, 700);
-      this.tweens.add({ targets: p, k: 1, delay: T(260), duration: T(560), ease: 'Sine.inOut', onUpdate: () => { fR.setPosition(from.x + (to.x - from.x) * p.k, from.y + (to.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 90).setAngle(from.a * (1 - p.k)); draw(); }, onComplete: () => {
+      this.tweens.add({ targets: p, k: 1, delay: T(200), duration: T(320), ease: 'Cubic.easeIn', onUpdate: () => { fR.setPosition(from.x + (to.x - from.x) * p.k, from.y + (to.y - from.y) * p.k).setAngle(from.a * (1 - p.k)); draw(); }, onComplete: () => {
         tg.destroy(); thud(fR); fR.setTexture(kR + 'Happy'); fL.setTexture(kL + 'Happy'); this.tweens.add({ targets: fL, x: 190, angle: 0, duration: T(250) });
         sfx('PHEW!', (fL.x + fR.x) / 2, C.top - 140, 40, 6, '#6cc04a', 800);
         // 5. back out to the game
@@ -2281,10 +2281,12 @@ class Play extends Phaser.Scene {
     b.setGravityY(0);
     if (G0.t < 50) { b.setVelocity(0, 0); return true; } // the tongue flies out and sticks
     const sp = Math.min(1400, 700 + G0.t * 9); // then it snaps back like a sling
+    if (!G0.ux) { G0.ux = dx / d; G0.uy = dy / d; } // the sling's line: from you along the tongue
     b.setVelocity(dx / d * sp, dy / d * sp);
     this.sq = { x: 0.75, y: 1.3 };
     if (d < 40 || G0.t > 650 || b.blocked.up || (b.blocked.left && dx < 0) || (b.blocked.right && dx > 0)) {
-      b.setVelocity((G0.dir || Math.sign(dx) || 1) * 320, -V0 * 0.55); this.launchT = 120; this.grap = null; this.frog.setTexture(this.me); this.sq = { x: 1.25, y: 0.8 }; // flung up over the edge
+      const ux = G0.ux || dx / d, uy = G0.uy || dy / d, dir = G0.dir || Math.sign(ux) || 1; // let go: you keep flying along the tongue's line, no hop
+      b.setVelocity(dir * Math.max(Math.abs(ux) * 620, 220), Math.min(uy * 620, -60)); this.launchT = 120; this.grap = null; this.frog.setTexture(this.me); this.sq = { x: 1.25, y: 0.8 };
       this.dust.explode(6, G0.tx, G0.top);
     }
     return true;
@@ -5274,7 +5276,7 @@ class Croc extends Flight {
     this.standFrog.setVisible(false); this.mount(); this.introStarted = true; this.introDone = true;
     this.px = -140; this.py = net.role === 'guest' && net.conn ? 340 : 220;
     this.tweens.add({ targets: this, px: 210, duration: reduce ? 0 : 1100, ease: 'Sine.out', onComplete: () => { this.flying = true; } });
-    this.say(lvlName('croc'));
+    if (this.lvl === 'croc') this.say(lvlName('croc')); // (the Vaca fight comes through here too: it says its own name)
   }
 
   auth() { return !(net.role === 'guest' && net.conn && this.friend); } // who runs the boss
