@@ -23,6 +23,7 @@ The game is one file: `game/index.html` (Phaser 3 from a CDN, no build step).
   cd tests/coop && npm install && cd ../..
   node tests/coop/checkpoints.js        # level 13 in co-op: shared checkpoints, out of hearts
   node tests/coop/checkpoints-solo.js   # every checkpoint in every level, one player
+  node tests/coop/sewer-roach.js        # Sewers (rainbow wings, sinking crates) and the Giant Cockroach (x2 stomps, phases) in co-op
   ```
   `require('./coop')()` gives you `{ A, B, close }` (host and guest pages, both in the level) for new co-op checks. Menus want the phone upright, so the guest presses Go from script.
 - Emulation is Chrome, not real iPhone Safari. Safari-only behaviour (zooming into text boxes under 16px, ignoring `user-scalable=no`, double-tap zoom) can only be confirmed on the phones themselves.

@@ -4,7 +4,7 @@ const { PeerServer } = require('peer');
 const fs = require('fs'), path = require('path');
 const NM = path.join(__dirname, 'node_modules');
 const GAME = process.env.GAME || 'http://127.0.0.1:8000/';
-const STAGE = process.env.STAGE || '13';
+
 const phaser = fs.readFileSync(path.join(NM, 'phaser/dist/phaser.min.js'));
 const peerjs = fs.readFileSync(path.join(NM, 'peerjs/dist/peerjs.min.js'), 'utf8') + `
 ;(() => { const P = window.Peer; window.Peer = class extends P { constructor(id, o) { super(id, Object.assign({}, o, { host: '127.0.0.1', port: 9000, path: '/', secure: false })); window.__peerId = id; } }; })();`;
@@ -26,8 +26,9 @@ async function phone(br, name) {
   return pg;
 }
 
-module.exports = async function setup() {
-  const server = PeerServer({ port: 9000, path: '/', host: '127.0.0.1' });
+module.exports = async function setup(stage) {
+  const STAGE = stage || process.env.STAGE || '13';
+  if (!global.peerServer) global.peerServer = PeerServer({ port: 9000, path: '/', host: '127.0.0.1' }); // one for every game in this run
   const br = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }); // the system Chrome, like tests/phones.py (or CHROME=path)
   const A = await phone(br, 'iPhone 11 landscape'), B = await phone(br, 'iPhone 16e landscape');
   await A.goto(GAME + `?stage=${STAGE}&nopick&debug`);
@@ -39,7 +40,7 @@ module.exports = async function setup() {
   await B.evaluate(() => document.querySelector('#pickGo').click());
   await B.waitForFunction(st => window.scene && window.scene.lvl === st && window.scene.friend, STAGES_ID(STAGE), { timeout: 60000 });
   await A.waitForFunction(() => window.scene.friend && window.scene.friend.seen, null, { timeout: 60000 });
-  const close = async () => { await br.close(); process.exit(0); };
+  const close = async (exit = true) => { await br.close(); if (exit) process.exit(0); };
   return { A, B, br, close };
 };
-function STAGES_ID(s) { return { '13': 'space', '11': 'sewer', '9': 'w2-4' }[s] || s; }
+function STAGES_ID(s) { return { '13': 'space', '12': 'roach', '11': 'sewer', '9': 'w2-4' }[s] || s; }
