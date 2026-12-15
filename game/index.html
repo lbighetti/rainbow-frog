@@ -4533,13 +4533,13 @@ class Flight extends Play {
       g.lineStyle(4, 0x10122b).lineBetween(78, 50, 97, 57).lineBetween(138, 50, 119, 57);
     });
     // a five-pointed star for the checkpoint gates
-    this.bake('star5', 44, 44, g => {
+    ['star5', 'star5w'].forEach(key => this.bake(key, 44, 44, g => { // star5w: a white one, to tint any colour
       const pts = [];
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 20; pts.push(new Phaser.Geom.Point(22 + Math.cos(a) * r, 22 + Math.sin(a) * r)); }
       g.fillStyle(0x1f3a24).fillPoints(pts.map(p => new Phaser.Geom.Point(22 + (p.x - 22) * 1.18, 22 + (p.y - 22) * 1.18)), true);
-      g.fillStyle(0xfcd440).fillPoints(pts, true);
+      g.fillStyle(key === 'star5' ? 0xfcd440 : 0xffffff).fillPoints(pts, true);
       g.fillStyle(0xffffff, 0.7).fillCircle(18, 17, 3);
-    });
+    }));
   }
 
   // the unicorn with a frog on her back, facing right; the container's origin is at her feet
@@ -5052,7 +5052,7 @@ class Flight extends Play {
         if (cp.got || this.px < cp.x) return;
         cp.got = true; this.checkpoint = cp.x;
         this.hearts = Math.min(HEARTS, this.hearts + 1); this.updateHearts();
-        cp.stars.forEach(st => { st.setTint(0x9ff07a); this.sparks.explode(5, st.x, st.y); });
+        cp.stars.forEach((st, k) => { st.setTexture('star5w').setTint(RAINBOW[k % RAINBOW.length]).setAlpha(1); this.sparks.explode(5, st.x, st.y); }); // the column of stars turns into a rainbow
         this.say('Checkpoint! +1 ❤');
       });
     }
