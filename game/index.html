@@ -532,6 +532,9 @@ const hold = (id, key) => {
   b.addEventListener('contextmenu', e => e.preventDefault());
 };
 hold('bl', 'left'); hold('br', 'right'); hold('bj', 'jump'); hold('bb', 'barf');
+// iPhone Safari: two quick taps on a game button (jumping twice fast) still zoom the page, whatever touch-action says.
+// The controls only use pointer events, so cancel the touches themselves: no double-tap zoom, no text selection, no magnifier
+['bl', 'br', 'bj', 'bb', 'stick'].forEach(id => ['touchstart', 'touchend'].forEach(t => document.getElementById(id).addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false })));
 // the analog stick (every level on a touch screen): touch anywhere in the lower left and drag; it springs back when you let go
 const stick = { x: 0, y: 0, id: null, rest: () => {} };
 (() => {
