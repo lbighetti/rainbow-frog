@@ -2131,12 +2131,20 @@ class Play extends Phaser.Scene {
       if (live && !end && bx > this.beetleFrom) {
         if (R.warn > 0) {
           R.warn -= dt; R.img.setAngle(-20 + Math.sin(this.t / 40) * 6);
-          if (R.warn <= 0) {
-            R.img.setAngle(0);
-            const sx = R.x - 30, sy = 160, d = Math.hypot(bx - sx, by - 10 - sy) || 1, sp = 340;
-            this.beetles.push({ x: sx, y: sy, vx: (bx - sx) / d * sp, vy: (by - 10 - sy) / d * sp, img: this.add.image(sx, sy, 'rhino').setScale(0.7).setDepth(5.3), life: 6000, dead: false });
+          // the warning: a dotted red line along the route and a target where it's aimed. It follows you, then locks for the last moment
+          const sx = R.x - 30, sy = 160;
+          if (R.warn > 350 || !R.aim) R.aim = { x: bx, y: by - 10 };
+          const d = Math.hypot(R.aim.x - sx, R.aim.y - sy) || 1, ux = (R.aim.x - sx) / d, uy = (R.aim.y - sy) / d;
+          const locked = R.warn <= 350, a = locked ? 0.55 + 0.4 * Math.sin(this.t / 40) : 0.45;
+          for (let k = 1; k < 40; k++) { const px = sx + ux * k * 36, py = sy + uy * k * 36; if (py > SEA + 10 || px < v.x - 40) break; g.fillStyle(0xff4a3d, a).fillCircle(px, py, locked ? 5 : 4); }
+          g.lineStyle(4, 0xff4a3d, a).strokeCircle(R.aim.x, R.aim.y, 26).strokeCircle(R.aim.x, R.aim.y, 11);
+          g.lineBetween(R.aim.x - 36, R.aim.y, R.aim.x - 18, R.aim.y).lineBetween(R.aim.x + 18, R.aim.y, R.aim.x + 36, R.aim.y).lineBetween(R.aim.x, R.aim.y - 36, R.aim.x, R.aim.y - 18).lineBetween(R.aim.x, R.aim.y + 18, R.aim.x, R.aim.y + 36);
+          if (R.warn <= 0) { // off it goes, exactly along the line
+            R.img.setAngle(0); const sp = 340;
+            this.beetles.push({ x: sx, y: sy, vx: ux * sp, vy: uy * sp, img: this.add.image(sx, sy, 'rhino').setScale(0.7).setDepth(5.3), life: 6000, dead: false });
+            R.aim = null;
           }
-        } else if ((R.cd -= dt) <= 0) { R.cd = 3200 + Math.random() * 1600; R.warn = 650; const w = this.add.text(R.x - 10, 104, '!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#e5483b', stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5).setDepth(6); this.time.delayedCall(650, () => w.destroy()); }
+        } else if ((R.cd -= dt) <= 0) { R.cd = 3200 + Math.random() * 1600; R.warn = 1000; R.aim = null; const w = this.add.text(R.x - 10, 104, '!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#e5483b', stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5).setDepth(6); this.time.delayedCall(1000, () => w.destroy()); }
       }
     }
     this.beetles = this.beetles.filter(e => {
