@@ -607,7 +607,7 @@ const STAGES = {
   'croc': { name: 'Level 6', title: 'Bombardiro Crocodilo', next: 'w2-2' },
   'w2-2': { name: 'Level 7', title: 'Free Fall' },
   'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! 🌈 button: rainbow bridge' },
-  'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
+  'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Dodge his dive when the target is on you! When he is dizzy on the sea floor, shoot him with rainbows. Shoot the little rocket sharks too' },
   'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: "Don't fall in the toxic sewage! Ride the floating junk, the jets push it up. Dodge zombie piranhas and the rhino beetles the cockroach sends" },
   'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
   'space': { name: 'Level 13', title: 'Floating Islands', next: 'space2', power: true, help: 'Low gravity! 🌈 button: rainbow fart rocket (refills when you land). Watch where the meteors will fall, ride the slow asteroids' },
@@ -953,6 +953,7 @@ if (joinParam) join(joinParam);
 // seeded random so the level is the same every time
 let seed = 7;
 const GRAP_R = 380; // how far the tongue reaches (px)
+const SHARK_W = 1920; // Tralalero's sea: two screens wide
 const sharedT = () => (Date.now() % 1e8) / 1000;
 const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
@@ -1014,7 +1015,8 @@ class Play extends Phaser.Scene {
     P.world.setBounds(0, 0, this.W, this.LH + 300);
     P.world.setBoundsCollision(true, true, false, false);
     this.cameras.main.setBounds(0, -300, this.W, H + 300).startFollow(this.box, true, 0.1, 0.05, -110, 40).setDeadzone(60, 120); // scrolls up only when laddering high
-    if (this.lvl === 'shark' || this.lvl === 'roach') this.cameras.main.stopFollow().setBounds(0, 0, VW, VH).setScroll(0, 0); // one fixed screen
+    if (this.lvl === 'roach') this.cameras.main.stopFollow().setBounds(0, 0, VW, VH).setScroll(0, 0); // one fixed screen
+    if (this.lvl === 'shark') this.cameras.main.setBounds(0, 0, this.W, VH); // the sea: it follows you sideways
     if (this.LH > H) { const cam = this.cameras.main; cam.setBounds(0, 0, this.W, this.LH).setLerp(0.1, 0.12).setDeadzone(60, 80); cam.scrollY = Phaser.Math.Clamp(sp.y - VH * 0.6, 0, this.LH - VH); } // a tall level: follow up and down
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
@@ -1219,14 +1221,14 @@ class Play extends Phaser.Scene {
       this.addRoach(440);
       return;
     }
-    if (this.lvl === 'shark') { // Tralalero Tralala: one screen, three quarters water, a little island with a pond on the left
+    if (this.lvl === 'shark') { // Tralalero Tralala: a wide sea (two screens) with a little island and a pond on the left; the camera follows you
       const SEA = 170; this.seaTextures(); this.lakes = [];
       this.seaL = { x1: -300, x2: 1e6, y1: SEA, y2: this.LH - 30, sea: true };
       const sg = island(300, SEA - 40, 'land'); this.addColumn(sg, SEA + 10);
       this.startPt = { x: 110, y: SEA - 110 }; this.pondAt = { x: 150, y: SEA - 26 };
       this.pond(this.pondAt.x, this.pondAt.y, '');
       this.goal = this.add.zone(-9999, -9999, 10, 10); P.add.existing(this.goal, true); // the celebration happens once he's beaten
-      this.W = VW; this.lakes.push(this.seaL); this.addSea(VW, SEA);
+      this.W = SHARK_W; this.lakes.push(this.seaL); this.addSea(SHARK_W, SEA);
       bubble(250, SEA - 70); // a shield to start with, one per frog
       this.addShark(SEA, sg.top);
       return;
@@ -2539,8 +2541,8 @@ class Play extends Phaser.Scene {
     }
     this.boss = { kind: 'shark', name: 'Tralalero Tralala', ctn, body, sc: 0.72, headH: 122, floor, SEA, x: 760, A: 0, drops: [], minions: [], shoes: [], hp: 12, maxHp: 12, hurtT: 0, face: -1, state: 'wait', dead: false, on: false, t0: 0, dip: 0 };
     const st = { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 6 };
-    this.boss.barY = VH - 42; // at the bottom: he's up at the top of the screen
-    this.bossName = this.add.text(VW / 2, VH - 78, 'Tralalero Tralala', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setAlpha(0);
+    this.boss.barY = 92; // at the top: the fight goes all the way down to the sea floor
+    this.bossName = this.add.text(VW / 2, 56, 'Tralalero Tralala', st).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setAlpha(0);
     this.bossBar = this.add.graphics().setScrollFactor(0).setDepth(10).setAlpha(0);
     this.bossPips = [this.bossBar]; this.drawBossBar();
     this.suckG = this.add.graphics().setDepth(5.65);
@@ -2578,7 +2580,7 @@ class Play extends Phaser.Scene {
       if (kind === 'fly') { /* no flies here: the rainbows never run out */ }
       else {
         const dir = Math.random() < 0.5 ? 1 : -1;
-        const img = this.add.image(dir > 0 ? 310 : VW + 40, SEA - 16, kind).setScale(kind === 'heart' ? 0.7 : 0.6).setDepth(4.9);
+        const v0 = this.cameras.main.worldView, img = this.add.image(dir > 0 ? Math.max(340, v0.x - 40) : v0.right + 40, SEA - 16, kind).setScale(kind === 'heart' ? 0.7 : 0.6).setDepth(4.9);
         this.drifters.push({ img, dir, speed: 60 + Math.random() * 40, kind, ph: Math.random() * 6 });
       }
     }
@@ -2591,62 +2593,99 @@ class Play extends Phaser.Scene {
         else { this.barfs = Math.min(3, this.barfs + 1); this.updateHud(); }
         d.img.destroy(); return false;
       }
-      if (d.img.x < 280 || d.img.x > VW + 80) { d.img.destroy(); return false; }
+      if (d.img.x < 300 || d.img.x > this.W + 80) { d.img.destroy(); return false; }
       return true;
     });
     const g = this.suckG; g.clear();
+    // once you're in the sea there's no going back to the island: the fight is all in the water
+    if (this.wet) this.inSea = true;
+    if (this.inSea && (b.blocked.down || b.touching.down) && bx < 300) this.inSea = false; // back on the island after a knock-out: start again from there
+    if (this.inSea && bx < 335) { this.box.x = 335; if (b.velocity.x < 0) b.setVelocityX(0); }
     if (B.dead || !B.on) return;
     this.reviveStep(dt);
-    // his pattern, worked out from the clock so both screens agree: run along the water, then do something
-    const angry = B.hp <= B.maxHp / 2, tt = Math.max(0, t - B.t0);
-    const C = angry ? 4.4 : 5.2, walk = angry ? 2.0 : 2.6, n = Math.floor(tt / C), ph = tt - n * C, ap = ph - walk;
-    const kinds = angry ? ['dash', 'minions', 'suck', 'kick'] : ['suck', 'minions', 'suck', 'minions'], act = kinds[n % 4];
-    const speed = angry ? 150 : 120, lo = 420, hi = 880, span = hi - lo;
-    let walked = 0;
-    for (let k = 0; k <= n; k++) {
-      walked += (k < n ? walk : Math.min(ph, walk)) * speed;
-      if (kinds[k % 4] === 'dash') walked += (k < n ? 1.6 : Phaser.Math.Clamp(ap, 0, 1.6)) * 520;
+    // his pattern, worked out from the clock so both screens agree. He can't be hurt... until he dive-bombs:
+    // swim along the surface, do something (rocket sharks / suck / kick a trainer), then leap up out of sight, mark a frog,
+    // dive head first at that spot, hit the sea floor and sit there upside down, dizzy: now the rainbows hurt him
+    const angry = B.hp <= B.maxHp / 2, tt = Math.max(0, t - B.t0), BOT = this.LH - 44, Hb = B.body.displayHeight;
+    const SWIM = angry ? 2.0 : 2.4, ACT = 2.4, LEAP = 0.5, MARK = angry ? 1.2 : 1.5, DIVE = 0.45, STUN = angry ? 2.4 : 2.8, RISE = 0.8;
+    const C = SWIM + ACT + LEAP + MARK + DIVE + STUN + RISE, n = Math.floor(tt / C), ph = tt - n * C;
+    const kinds = angry ? ['minions', 'kick', 'suck'] : ['minions', 'suck'], act = kinds[n % kinds.length];
+    const R = k => { const v = Math.sin(k * 12.9898 + 7.3) * 43758.5453; return v - Math.floor(v); };
+    const lo = 420, hi = this.W - 140, P1 = SWIM, P2 = P1 + ACT, P3 = P2 + LEAP, P4 = P3 + MARK, P5 = P4 + DIVE, P6 = P5 + STUN;
+    if (B.cycN !== n) { B.cycN = n; B.startX = B.diveX != null ? B.diveX : B.x; B.goalX = lo + (hi - lo) * R(n); B.stunHits = 0; } // a new round, from where he came up
+    const ap = ph - P1; // time into his move
+    let x = B.x, y = SEA + 50, rot = 0, st;
+    if (ph < P1) { st = 'walk'; const k = ph / P1; x = B.startX + (B.goalX - B.startX) * (k * k * (3 - 2 * k)); }
+    else if (ph < P2) { x = B.goalX; st = act === 'suck' ? (ap < 0.4 ? 'dip' : ap < 1.9 ? 'suck' : ap < 2.2 ? 'rise' : 'rest') : act === 'minions' ? (ap < 0.8 ? 'signal' : 'shoot') : (ap < 0.6 ? 'windup' : 'kick'); }
+    else if (ph < P3) { st = 'leap'; x = B.goalX; const k = (ph - P2) / LEAP; y = SEA + 50 - (SEA + 50 + Hb + 200) * k * k; rot = Math.PI * k; }
+    else if (ph < P4) { st = 'mark'; x = B.goalX; y = -Hb - 300; }
+    else if (ph < P5) { st = 'dive'; }
+    else if (ph < P6) { st = 'stun'; }
+    else { st = 'up'; }
+    // the mark: one frog (in co-op the two take turns) gets a target that follows it, then it stops just before he dives
+    const fr = this.friend, duo = !!(fr && fr.seen && !fr.out), mineMark = !duo || ((n % 2 === 0) === (net.role !== 'guest'));
+    const clampX = v => Phaser.Math.Clamp(v, 360, this.W - 60);
+    if (st === 'mark' || st === 'dive') {
+      if (B.lockN !== n) {
+        B.markX = clampX(mineMark ? bx : (fr ? fr.x : B.goalX));
+        if (st === 'dive' || ph > P4 - 0.35) { // it stops here
+          B.lockN = n; B.diveX = B.markX;
+          if (mineMark) send({ t: 'sharkMark', n, x: Math.round(B.diveX) });
+        }
+      }
+      const mx0 = B.lockN === n ? B.diveX : B.markX, a = B.lockN === n ? 1 : 0.6 + 0.4 * Math.sin(this.t / 70);
+      g.lineStyle(4, 0xff4a3d, 0.5 * a); for (let yy = SEA; yy < BOT; yy += 26) g.lineBetween(mx0, yy, mx0, yy + 12); // where he'll come down
+      g.lineStyle(6, 0xff4a3d, a).strokeCircle(mx0, SEA, 30).strokeCircle(mx0, SEA, 12);
+      g.lineBetween(mx0 - 44, SEA, mx0 - 20, SEA).lineBetween(mx0 + 20, SEA, mx0 + 44, SEA);
+      if (st === 'mark' && B.markSaid !== n) { B.markSaid = n; if (mineMark) this.say('He\'s coming for you! Move! 🎯'); }
     }
-    const m = (walked + (hi - 760)) % (2 * span), x = m < span ? hi - m : lo + (m - span);
-    const moving = ph < walk || (act === 'dash' && ap < 1.6);
-    B.state = moving ? (ph >= walk ? 'dash' : 'walk')
-      : act === 'suck' ? (ap < 0.4 ? 'dip' : ap < 1.9 ? 'suck' : ap < 2.2 ? 'rise' : 'rest')
-      : act === 'minions' ? (ap < 0.8 ? 'signal' : 'shoot')
-      : act === 'kick' ? (ap < 0.6 ? 'windup' : 'kick') : 'rest';
-    if (moving) B.face = m < span ? -1 : 1;
-    else if (B.faceN !== n) { B.faceN = n; B.face = bx < x ? -1 : 1; } // turns to you before he does something
+    if (st === 'dive' || st === 'stun' || st === 'up') x = B.diveX != null ? B.diveX : B.goalX;
+    let headY = 0;
+    if (st === 'dive') { // head first, from the sky to the sea floor
+      const k = (ph - P4) / DIVE; headY = -200 + (BOT + 200) * k * k; rot = Math.PI; y = headY - Hb;
+      if (B.splashN !== n && headY > SEA) { B.splashN = n; this.splash(x, SEA, 1200); this.cameras.main.shake(150, 0.008); }
+    } else if (st === 'stun') { // stuck upside down, head in the sand, seeing stars
+      headY = BOT; rot = Math.PI + Math.sin(tt * 3) * 0.05; y = BOT - Hb;
+      if (B.thudN !== n) { B.thudN = n; this.cameras.main.shake(300, 0.014); this.sparks.explode(24, x, BOT); this.say('Bonk! Shoot him now! 🌈'); }
+    } else if (st === 'up') { const k = (ph - P6) / RISE; rot = Math.PI * (1 - k); y = (BOT - Hb) + (SEA + 50 - (BOT - Hb)) * (k * k * (3 - 2 * k)); }
+    B.state = st;
+    const moving = st === 'walk';
+    if (moving) B.face = B.goalX < B.startX ? -1 : 1;
+    else if (B.faceN !== n && st !== 'leap' && st !== 'mark' && st !== 'dive' && st !== 'stun' && st !== 'up') { B.faceN = n; B.face = bx < x ? -1 : 1; }
     B.x = x;
-    // he dips into the water to suck: mouth at the surface, head low enough to land on
-    const dip = B.state === 'dip' ? ap / 0.4 : B.state === 'suck' ? 1 : B.state === 'rise' ? 1 - (ap - 1.9) / 0.3 : 0;
-    const bob = moving ? Math.abs(Math.sin(tt * (B.state === 'dash' ? 18 : 10))) * 6 : 0;
-    B.ctn.setPosition(x + (B.state === 'signal' || B.state === 'windup' ? Math.sin(tt * 60) * 2 : 0), SEA + 50 + 40 * dip - bob).setScale(-B.face, 1);
-    B.ctn.setRotation(B.state === 'dash' ? -0.1 * B.face : moving ? Math.sin(tt * 10) * 0.04 : 0);
-    if (moving && Math.random() < (B.state === 'dash' ? 0.9 : 0.3)) this.drops.emitParticleAt(x - B.face * 40, SEA, B.state === 'dash' ? 2 : 1); // splashing along
-    if (B.state === 'signal' || B.state === 'windup') B.body.setTint(Math.floor(this.t / 80) % 2 ? 0xffe0a0 : 0xffffff);
+    const dip = st === 'dip' ? ap / 0.4 : st === 'suck' ? 1 : st === 'rise' ? 1 - (ap - 1.9) / 0.3 : 0;
+    const bob = moving ? Math.abs(Math.sin(tt * 10)) * 6 : 0;
+    if (st === 'walk' || st === 'dip' || st === 'suck' || st === 'rise' || st === 'rest' || st === 'signal' || st === 'shoot' || st === 'windup' || st === 'kick') y = SEA + 50 + 40 * dip - bob;
+    B.ctn.setPosition(x + (st === 'signal' || st === 'windup' ? Math.sin(tt * 60) * 2 : 0), y).setScale(-B.face, 1).setRotation(rot + (moving ? Math.sin(tt * 10) * 0.04 : 0));
+    if (moving && Math.random() < 0.3) this.drops.emitParticleAt(x - B.face * 40, SEA, 1); // splashing along
+    if (st === 'signal' || st === 'windup') B.body.setTint(Math.floor(this.t / 80) % 2 ? 0xffe0a0 : 0xffffff);
     else if (B.hurtT > 0) B.body.setTint(Math.floor(this.t / 70) % 2 ? 0xff9a9a : 0xffffff);
     else if (angry) B.body.setTint(0xffc8b0); else B.body.clearTint();
     B.hurtT -= dt;
-    const cy = B.ctn.y, mx = x + B.face * 84, my = cy - 92; // his mouth
-    // the little rocket sharks: out of his mouth, after the frog; a rainbow sends one back at him
-    if (B.state === 'shoot' && B.shotN !== n) {
+    // dizzy stars round his head while he's stunned
+    if (!B.stars) B.stars = [0, 1, 2].map(() => this.add.text(0, 0, '⭐', { fontSize: '26px' }).setOrigin(0.5).setDepth(5.7).setVisible(false));
+    B.stars.forEach((sImg, k) => { const on = st === 'stun', a = this.t / 260 + k * Math.PI * 2 / 3; sImg.setVisible(on); if (on) sImg.setPosition(x + Math.cos(a) * 60, BOT - 46 + Math.sin(a) * 14).setScale(0.8 + 0.25 * Math.sin(a)); });
+    const cy = B.ctn.y, mx = x + B.face * 84, my = cy - 92; // his mouth (when he's the right way up)
+    // the little rocket sharks: out of his mouth, after the frog; shoot them with a rainbow
+    if (st === 'shoot' && B.shotN !== n) {
       B.shotN = n;
       for (let i = 0; i < (angry ? 3 : 2); i++) this.time.delayedCall(i * 280, () => {
         if (B.dead || !B.on) return;
         const sx = B.x + B.face * 84, sy = B.ctn.y - 92;
-        B.minions.push({ img: this.add.image(sx, sy, 'miniShark').setDepth(4.8), x: sx, y: sy, a: B.face < 0 ? Math.PI : 0, v: 230, life: 4500, back: false });
+        B.minions.push({ img: this.add.image(sx, sy, 'miniShark').setDepth(4.8), x: sx, y: sy, a: B.face < 0 ? Math.PI : 0, v: 230, life: 5500, back: false });
         this.sparks.explode(6, sx, sy);
       });
     }
-    // angry: he kicks off a trainer and it bounces around the arena
-    if (B.state === 'kick' && B.kickN !== n) {
+    // angry: he kicks off a trainer and it bounces around the sea
+    if (st === 'kick' && B.kickN !== n) {
       B.kickN = n;
       B.shoes.push({ img: this.add.image(x - B.face * 30, SEA - 30, 'shoeShot').setDepth(4.8), x: x - B.face * 30, y: SEA - 30, vx: (bx < x ? -1 : 1) * 330, vy: -560, life: 6000 });
       this.cameras.main.shake(120, 0.006);
     }
-    // the suck: water streams into his mouth and pulls you in (swim or sprint away, or land on his head)
-    if (B.state === 'suck') {
+    // the suck: water streams into his mouth and pulls you in (swim away!)
+    if (st === 'suck') {
       for (let i = 0; i < 14; i++) {
-        const k = (this.t / 700 + i * 0.37) % 1, a = (i / 13 - 0.5) * Math.PI * 0.9, r = 320 * (1 - k); // dots of water streaming in from in front of him
+        const k = (this.t / 700 + i * 0.37) % 1, a = (i / 13 - 0.5) * Math.PI * 0.9, r = 320 * (1 - k);
         g.fillStyle(0xffffff, 0.75 * k).fillCircle(mx + B.face * Math.cos(a) * r, my + 30 + Math.sin(a) * r * 0.6, 3 + 3 * k);
       }
       const ddx = mx - bx, ddy = my - by, d = Math.hypot(ddx, ddy) || 1;
@@ -2656,15 +2695,10 @@ class Play extends Phaser.Scene {
         if (d < 46 && this.inv <= 0) this.hurt(mx);
       }
     }
-    if (B.state === 'dash' && this.wet && Math.abs(bx - x) < 170 && by < SEA + 90) this.box.x += B.face * 300 * s; // his wave pushes you along
-    // you vs him: land on his head = a hit; his body or legs = a hurt
-    if (!this.done && !this.cut && !this.downed && !this.out) {
-      const top = cy - 128, dx = bx - x;
-      if (Math.abs(dx) < 85 && b.bottom > top + 6 && by - 17 < cy - 66) {
-        const fromAbove = b.velocity.y > -150 && (b.bottom < top + 36 || b.prev.y + b.height < top + 14);
-        if (fromAbove) { const big = B.hurtT <= 0; b.setMaxVelocity(RUN + 80, Math.max(MAX_FALL, V0 * 1.35)); b.setVelocityY(-V0 * (big ? 1.3 : 0.95)); this.sq = { x: 1.3, y: 0.75 }; this.inv = Math.max(this.inv, 300); this.wet = false; if (big) { this.launchT = 700; this.hitBoss(true); } }
-        else this.hurt(x);
-      } else if (Math.abs(dx) < 50 && b.bottom > cy - 66 && by - 17 < cy) this.hurt(x); // his legs and trainers
+    // touching him hurts (not while he's dizzy on the sea floor); the dive is the big one: get out from under it!
+    if (!this.done && !this.cut && !this.downed && !this.out && st !== 'stun' && st !== 'mark') {
+      if (st === 'dive' || st === 'up') { if (Math.abs(bx - x) < 52 && by > cy - 10 && by < cy + Hb + 15) this.hurt(x); } // upside down: from his feet (cy) down to his head
+      else if (Math.abs(bx - x) < 75 && by > cy - 140 && by < cy + 10) this.hurt(x);
     }
     B.minions = B.minions.filter(mn => {
       mn.life -= dt;
@@ -2683,7 +2717,7 @@ class Play extends Phaser.Scene {
     B.shoes = B.shoes.filter(sh => {
       sh.life -= dt; sh.vy += 900 * s; sh.x += sh.vx * s; sh.y += sh.vy * s;
       if (sh.y > SEA - 14 && sh.vy > 0) { sh.y = SEA - 14; sh.vy = -Math.max(520, sh.vy * 0.9); this.splash(sh.x, SEA, 220); } // skips off the water
-      if (sh.x < 320 && sh.vx < 0) sh.vx = -sh.vx; if (sh.x > VW - 20 && sh.vx > 0) sh.vx = -sh.vx;
+      if (sh.x < 340 && sh.vx < 0) sh.vx = -sh.vx; if (sh.x > this.W - 20 && sh.vx > 0) sh.vx = -sh.vx;
       sh.img.setPosition(sh.x, sh.y).setAngle(sh.img.angle + sh.vx * 1.2 * s).setAlpha(sh.life < 600 ? sh.life / 600 : 1);
       if (!this.done && !this.downed && !this.out && Math.abs(sh.x - bx) < 38 && Math.abs(sh.y - by) < 34) this.hurt(sh.x);
       if (sh.life <= 0) { sh.img.destroy(); return false; }
@@ -2839,7 +2873,7 @@ class Play extends Phaser.Scene {
   hitBoss(mine) {
     const B = this.boss; if (!B || B.dead || B.hurtT > 0) return;
     if (mine) send({ t: 'bossHit' });
-    B.hp--; B.hurtT = 1200;
+    B.hp--; B.hurtT = B.kind === 'shark' ? 300 : 1200;
     this.drawBossBar();
     this.sparks.explode(20, B.x, B.ctn.y - (B.headH || 155)); this.cameras.main.shake(160, 0.006);
     if (!reduce) this.tweens.add({ targets: B.body, scaleY: { from: (B.sc || 0.6) * 0.75, to: B.sc || 0.6 }, duration: 260, ease: 'Back.out' });
@@ -2847,7 +2881,7 @@ class Play extends Phaser.Scene {
   }
 
   beatBoss() {
-    const B = this.boss; B.dead = true; B.body.clearTint(); this.clearShots(B); if (this.suckG) this.suckG.clear();
+    const B = this.boss; B.dead = true; B.body.clearTint(); this.clearShots(B); if (this.suckG) this.suckG.clear(); if (B.stars) B.stars.forEach(st => st.destroy());
     this.tweens.add({ targets: [this.bossName, ...this.bossPips], alpha: 0, duration: 400 });
     this.tweens.add({ targets: B.ctn, y: B.floor + 600, angle: 540, duration: reduce ? 0 : 1300, ease: 'Quad.in', onComplete: () => B.ctn.destroy() });
     this.sparks.explode(40, B.x, B.floor - 80);
@@ -2861,7 +2895,7 @@ class Play extends Phaser.Scene {
   // Tralalero is beaten: a geyser bursts out of the sea under you and throws you flying, splat into a mud puddle on the island.
   // All muddy: next stop, the shower (and the cockroach in the drain)
   geyserEnd() {
-    const b = this.box.body, SEA = this.seaL.y1, gx = Phaser.Math.Clamp(this.box.x, 380, VW - 80), g = this.add.graphics().setDepth(4.9);
+    const b = this.box.body, SEA = this.seaL.y1, gx = Phaser.Math.Clamp(this.box.x, 380, this.W - 80), g = this.add.graphics().setDepth(4.9);
     this.cut = true; this.shield = false;
     // the puddle: mud poured over the finish pond
     const pond = this.add.graphics().setDepth(3.5), px = this.pondAt.x, py = this.pondAt.y;
@@ -3377,6 +3411,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'tng') this.fTongue = { x: m.x, y: m.y, until: this.t + 500 };
     else if (m.t === 'brk' && this.breakers) { const k = this.breakers[m.i]; if (k && (!k.t0 || m.t0 < k.t0)) k.t0 = m.t0; }
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
+    else if (m.t === 'sharkMark' && this.boss && this.boss.kind === 'shark') { const B = this.boss; B.lockN = m.n; B.diveX = m.x; }
     else if (m.t === 'sharkGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0; // both screens run his pattern from the same moment
     else if (m.t === 'home') { this.friendHome = true; this.tryWin(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
@@ -3900,8 +3935,13 @@ class Play extends Phaser.Scene {
       const B = this.boss;
       if (B && B.kind === 'shark') {
         const mn = B.minions.find(q => !q.back && Math.abs(hx - q.x) < 44 && Math.abs(hy - q.y) < 34);
-        if (mn) { mn.back = true; mn.v = 440; mn.life = 3000; mn.a += Math.PI; this.sparks.explode(12, hx, hy); sh.img.destroy(); return false; } // sent back at him
-        if (!B.dead && Math.abs(hx - B.x) < 85 && hy > B.ctn.y - 145 && hy < B.ctn.y - 50) { sh.dead = true; sh.vx *= -0.35; sh.vy = -320; sh.life = 700; this.sparks.explode(6, hx, hy); return true; } // boing
+        if (mn) { mn.img.destroy(); B.minions = B.minions.filter(q => q !== mn); this.sparks.explode(16, hx, hy); sh.img.destroy(); return false; } // pop!
+        if (!B.dead && B.state === 'stun' && Math.abs(hx - B.x) < 80 && hy > B.ctn.y - 10 && hy < B.ctn.y + B.body.displayHeight + 10) { // dizzy: it hurts!
+          if (sh.mine && (B.stunHits || 0) < 4 && B.hurtT <= 0) { B.stunHits = (B.stunHits || 0) + 1; this.hitBoss(true); }
+          this.sparks.explode(12, hx, hy); sh.img.destroy(); return false;
+        }
+        const top = B.state === 'stun' || B.state === 'up' || B.state === 'dive' ? B.ctn.y - 10 : B.ctn.y - 145, bot = B.state === 'stun' || B.state === 'up' || B.state === 'dive' ? B.ctn.y + B.body.displayHeight : B.ctn.y - 20;
+        if (!B.dead && B.state !== 'mark' && Math.abs(hx - B.x) < 85 && hy > top && hy < bot) { sh.dead = true; sh.vx *= -0.35; sh.vy = -320; sh.life = 700; this.sparks.explode(6, hx, hy); return true; } // boing: he can't be hurt now
       }
       const f = this.fishes.find(q => Math.abs(hx - q.x) < 36 * q.sc && Math.abs(hy - q.y) < 32 * q.sc);
       if (f) { sh.dead = true; sh.vx *= -0.35; sh.vy = -320; sh.life = 700; f.sc = 1.9; this.sparks.explode(8, hx, hy); return true; } // boing: it doesn't work on them
