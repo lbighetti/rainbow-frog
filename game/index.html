@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rainbow Frog</title>
-<meta name="claude:search" content="A small browser platformer for touch screens and keyboards. A green cartoon frog hops along a floor of fluffy clouds and spits rainbows that become bridges over the gaps. Collect flies to refill rainbows and reach the home pond.">
+<meta name="claude:search" content="A small platformer for phones. A green cartoon frog hops along a floor of fluffy clouds and spits rainbows that become bridges over the gaps. Collect flies to refill rainbows and reach the home pond.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light}
@@ -121,7 +121,7 @@ body.flight .pad.l,body.flight #bj{visibility:hidden}
 <div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
 <div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
 <div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
-<header><h1>Rainbow Frog</h1><p>A/D or arrows to move, W or Up to jump, Space to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
+<header><h1>Rainbow Frog</h1><p>Stick to move, jump button to jump, 🌈 button to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
 <div id="game">
 <div id="waitTurn" role="status" hidden></div><div id="hud" hidden><span id="hudCode"></span><span id="hudMsg" role="status"></span></div>
 <div id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle"><div class="card">
@@ -590,14 +590,14 @@ const net = { peer: null, conn: null, role: 'solo', scene: null, code: '',
   stage: /rock|pedra|stone|mountain|^16$/.test(stageParam) ? 'rock' : /space2|ride|^14$/.test(stageParam) ? 'space2' : /vaca|saturn|cow|^15$/.test(stageParam) ? 'vaca' : /^space$|asteroid|^13$/.test(stageParam) ? 'space' : /sewer|esgoto|^11$/.test(stageParam) ? 'sewer' : /roach|barata|^12$/.test(stageParam) ? 'roach' : /shark|trala|^10$/.test(stageParam) ? 'shark' : /^w?2-[1-4]$/.test(stageParam) ? 'w2-' + stageParam.slice(-1) : /^(flight|night)$/.test(stageParam) ? 'w2-1' : /croc|bomb|^6$/.test(stageParam) ? 'croc' : /^(2|jump1?|climb)$/.test(stageParam) ? 'climb' : /boss/.test(stageParam) ? 'w1-boss' : /^(w?1-)?[23]$/.test(stageParam) && stageParam !== '2' ? 'w1-3' : /storm/.test(stageParam) ? 'w1-3' : 'w1-1' };
 // World 1 has three stages; Jump 1 (the upright climb) is the bonus stage after them
 const STAGES = {
-  'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'A/D or arrows to move, W or Up to jump. Find the unicorn!' },
-  'w1-3': { name: 'Level 2', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Jump on the bees, watch the storm clouds! Space spits a rainbow bridge' },
+  'w1-1': { name: 'Level 1', title: 'Rainbow Power', next: 'w1-3', power: false, help: 'Stick to move, jump button to jump. Find the unicorn!' },
+  'w1-3': { name: 'Level 2', title: 'Storm Skies', next: 'w1-boss', power: true, help: 'Jump on the bees, watch the storm clouds! 🌈 button: rainbow bridge' },
   'w1-boss': { name: 'Level 3', title: 'Tung Tung Tung Sahur', next: 'climb', power: true, help: 'Jump on his head! Watch out for the club' },
   'climb': { name: 'Level 4', title: 'Jump' },
   'w2-1': { name: 'Level 5', title: 'Night Flight', next: 'croc' },
   'croc': { name: 'Level 6', title: 'Bombardiro Crocodilo', next: 'w2-2' },
   'w2-2': { name: 'Level 7', title: 'Free Fall' },
-  'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! Space spits a rainbow bridge' },
+  'w2-3': { name: 'Level 8', title: 'Run!', next: 'w2-4', power: true, help: 'Run from the house! 🌈 button: rainbow bridge' },
   'shark': { name: 'Level 10', title: 'Tralalero Tralala', next: 'sewer', power: true, help: 'Leap out of the water onto his head! Spit a rainbow at the little sharks to send them back' },
   'sewer': { name: 'Level 11', title: 'Sewers', next: 'roach', power: true, help: "Don't fall in the toxic sewage! Ride the floating junk, the jets push it up. Dodge zombie piranhas and the rhino beetles the cockroach sends" },
   'roach': { name: 'Level 12', title: 'Giant Cockroach', next: 'space', power: true, help: 'Jump on his belly when he falls on his back! Jump over the flush' },
@@ -605,7 +605,7 @@ const STAGES = {
   'space2': { name: 'Level 14', title: 'Space Ride', next: 'vaca' },
   'vaca': { name: 'Level 15', title: 'Vaca Saturno Saturnita', next: 'rock' },
   'rock': { name: 'Level 16', title: 'Rocky Mountains', next: 'w1-1', power: true, help: '👅 button: tongue grapple! Grab the edge of any rock near you. Cross the rainbow bridge fast, the lava will make you rocks' },
-  'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick (keys: hold W). Jump underwater: sprint. Hide from pufferfish on lily pads. Space: rainbow shot' },
+  'w2-4': { name: 'Level 9', title: 'Lily Pad Sea', next: 'shark', power: true, help: 'Swim with the stick. Jump button underwater: sprint. Hide from pufferfish on lily pads. 🌈 button: rainbow shot' },
 };
 const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space', 'space2', 'vaca', 'rock'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
@@ -896,7 +896,7 @@ class Play extends Phaser.Scene {
     const st = STAGES[this.lvl] || STAGES['w1-1'];
     document.querySelector('header p').textContent = st.help;
     const nx = STAGES[st.next];
-    this.stageInfo = { win: this.lvl === 'w1-boss' || this.lvl === 'shark' || this.lvl === 'roach' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap or press Space for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
+    this.stageInfo = { win: this.lvl === 'w1-boss' || this.lvl === 'shark' || this.lvl === 'roach' ? ['You won!', 'You both won!'] : this.lvl === 'w2-3' ? ['Escaped!', 'You both escaped!'] : ['Home!', 'Both frogs home!'], next: st.next, prompt: 'Tap for ' + (nx ? nx.name + ': ' + nx.title : lvlName('climb')) };
     if (this.lvl === 'rock') Object.assign(this.stageInfo, { win: ['Over the mountains! 🏔️', 'Both over the mountains! 🏔️'], prompt: 'You finished the game! 🎉\nTap to play again from ' + lvlName('w1-1') });
     this.power = st.power; document.body.classList.toggle('nopower', !this.power);
     this.setColor(true);
@@ -4141,8 +4141,8 @@ class Climb extends Play {
     $('game').classList.add('climb'); document.body.classList.add('upright'); dialogs();
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
     this.cameras.main.setSize(CW, CH);
-    document.querySelector('header p').textContent = 'Sky Climb: A/D or arrows to steer, Space for a rainbow rocket. Avoid storm clouds!';
-    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'w2-1', prompt: 'Tap or press Space for ' + lvlName('w2-1') };
+    document.querySelector('header p').textContent = 'Sky Climb: steer with the stick, 🌈 button for a rainbow rocket. Avoid storm clouds!';
+    this.stageInfo = { win: ['You reached the top!', 'Both frogs at the top!'], next: 'w2-1', prompt: 'Tap for ' + lvlName('w2-1') };
     this.stageId = 'climb'; this.power = true; document.body.classList.remove('nopower');
     this.setColor(true);
     this.home = false; this.friendHome = false; this.friend = null; this.sendT = 0;
@@ -4536,7 +4536,7 @@ class Flight extends Play {
     if (this.scale.width !== VW) this.scale.setGameSize(VW, VH);
     this.cameras.main.setSize(VW, VH);
     stick.rest();
-    document.querySelector('header p').textContent = 'Night Flight: stick or WASD to fly, 🌈 or Space to shoot rainbows';
+    document.querySelector('header p').textContent = 'Night Flight: fly with the stick, hold 🌈 to shoot rainbows';
     this.stageId = 'w2-1'; this.lvl = 'w2-1'; this.power = true; document.body.classList.remove('nopower');
     this.stageInfo = { win: ['Home!', 'Both frogs home!'], next: 'croc', prompt: 'Tap for ' + lvlName('croc') };
     this.setColor(true);
@@ -5208,7 +5208,7 @@ class Croc extends Flight {
   init() { seed = 33; this.arena = true; }
   create() {
     super.create();
-    document.querySelector('header p').textContent = 'Bombardiro Crocodilo: stick or WASD to fly, 🌈 or Space to shoot. Watch for his warnings!';
+    document.querySelector('header p').textContent = 'Bombardiro Crocodilo: fly with the stick, hold 🌈 to shoot. Watch for his warnings!';
     this.stageId = 'croc'; this.lvl = 'croc';
     this.stageInfo = { win: ['You beat Bombardiro Crocodilo!', 'You both beat him!'], next: 'w2-2', prompt: 'Tap for ' + lvlName('w2-2') };
     [this.hud, this.flyCount, this.miniG, this.miniMe].forEach(o => o && o.setVisible(false));
@@ -5481,7 +5481,7 @@ class Fall extends Climb {
     $('game').classList.add('climb'); document.body.classList.add('upright'); dialogs();
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
     this.cameras.main.setSize(CW, CH);
-    document.querySelector('header p').textContent = 'Free Fall: A/D or arrows to steer, Space for a rainbow dive through the clouds';
+    document.querySelector('header p').textContent = 'Free Fall: steer with the stick, 🌈 button for a rainbow dive through the clouds';
     this.stageInfo = { win: ['Down on the ground!', 'Both frogs down!'], next: 'w2-3', prompt: 'Tap for ' + lvlName('w2-3') };
     this.stageId = 'w2-2'; this.lvl = 'w2-2'; this.power = true; document.body.classList.remove('nopower');
     this.setColor(true);
