@@ -1897,22 +1897,28 @@ class Play extends Phaser.Scene {
       this.add.ellipse(lx, 58, 130, 16, 0xfff3b0, 0.8).setDepth(0.95);
     });
   }
-  // the shower: a cockroach climbs out of the drain and pulls the frog down into the sewer
+  // the shower: a cockroach climbs out of the drain and pulls the frog down into the sewer.
+  // Told like a manga, the same way as the mountains: black bars, the camera moving in, focus lines, sound effects, a freeze
   showerIntro() {
-    const cam = this.cameras.main, b = this.box.body, L = [], D = 30;
+    const cam = this.cameras.main, b = this.box.body, D = 30, T = ms => reduce ? Math.min(ms, 60) : ms, at = (ms, fn) => this.time.delayedCall(T(ms), fn);
     this.cut = true; b.enable = false; this.frog.setVisible(false); this.shieldImg.setVisible(false);
-    const add = o => { o.setScrollFactor(0).setDepth(D); L.push(o); return o; };
+    // the whole bathroom sits in one container, so "the camera" can move in on any spot by scaling it
+    const view = this.add.container(0, 0).setScrollFactor(0).setDepth(D), L = [view];
+    const add = o => { view.add(o); return o; };
+    const zoom = { z: 1, x: VW / 2, y: VH / 2 }, applyZoom = () => view.setScale(zoom.z).setPosition(VW / 2 - zoom.x * zoom.z, VH / 2 - zoom.y * zoom.z);
+    const look = (x, y, z, ms, ease = 'Sine.easeInOut') => this.tweens.add({ targets: zoom, x, y, z, duration: T(ms), ease, onUpdate: applyZoom });
+    const scr = (x, y) => ({ x: view.x + x * zoom.z, y: view.y + y * zoom.z }); // a spot in the bathroom, on the screen
     const g = add(this.add.graphics());
-    g.fillStyle(0xdff1f7).fillRect(0, 0, VW, VH);
-    g.lineStyle(2, 0xb5d3df); for (let x = 0; x <= VW; x += 60) g.lineBetween(x, 0, x, VH - 90); for (let y = 0; y <= VH - 90; y += 60) g.lineBetween(0, y, VW, y);
-    g.fillStyle(0x9fc3d1).fillRect(0, VH - 90, VW, 90);
+    g.fillStyle(0xdff1f7).fillRect(-200, -200, VW + 400, VH + 200);
+    g.lineStyle(2, 0xb5d3df); for (let x = 0; x <= VW; x += 60) g.lineBetween(x, -200, x, VH - 90); for (let y = 0; y <= VH - 90; y += 60) g.lineBetween(-200, y, VW + 200, y);
+    g.fillStyle(0x9fc3d1).fillRect(-200, VH - 90, VW + 400, 290);
     g.fillStyle(0x3b4a52).fillEllipse(VW / 2, VH - 56, 110, 24); g.fillStyle(0x6a7f8a).fillEllipse(VW / 2, VH - 58, 98, 18);
     g.lineStyle(3, 0x3b4a52); for (let k = -3; k <= 3; k++) g.lineBetween(VW / 2 + k * 12, VH - 66, VW / 2 + k * 12, VH - 50);
-    g.fillStyle(0x6a7a82).fillRect(VW / 2 + 60, 0, 14, 100); g.fillStyle(0x3b4a52).fillRoundedRect(VW / 2 - 20, 92, 120, 26, 12); g.fillStyle(0xaab8c0).fillRoundedRect(VW / 2 - 16, 95, 112, 18, 9);
+    g.fillStyle(0x6a7a82).fillRect(VW / 2 + 60, -200, 14, 300); g.fillStyle(0x3b4a52).fillRoundedRect(VW / 2 - 20, 92, 120, 26, 12); g.fillStyle(0xaab8c0).fillRoundedRect(VW / 2 - 16, 95, 112, 18, 9);
     const drops = add(this.add.particles(0, 0, 'dust', { x: { min: VW / 2 - 10, max: VW / 2 + 90 }, y: 118, speedY: { min: 520, max: 720 }, speedX: { min: -30, max: 10 }, lifespan: 650, scale: { start: 0.28, end: 0.2 }, tint: 0x8fd3ff, frequency: 16 }));
-    const coop = !!(net.conn && net.friendIn);
-    const frogs = [add(this.add.image(VW / 2 + (coop ? -60 : 0), VH - 70, this.me).setOrigin(0.5, 1).setScale(SCALE * 1.5))];
-    if (coop) frogs.push(add(this.add.image(VW / 2 + 70, VH - 70, this.them).setOrigin(0.5, 1).setScale(SCALE * 1.5).setFlipX(true)));
+    const coop = !!(net.conn && net.friendIn), keys = coop ? [this.me, this.them] : [this.me];
+    const frogs = keys.map((k, i) => add(this.add.image(VW / 2 + (coop ? (i ? 95 : -95) : -85), VH - 70, k).setOrigin(0.5, 1).setScale(SCALE * 1.5).setFlipX(i === 1)));
+    const face = mood => frogs.forEach((f, i) => f.setTexture(keys[i] + mood));
     const soap = add(this.add.graphics());
     for (let k = 0; k < 7; k++) soap.fillStyle(0xffffff, 0.9).fillCircle(VW / 2 - 70 + rnd(0, 140), VH - 170 + rnd(-30, 30), rnd(6, 13));
     frogs.forEach((f, k) => { if (!reduce) this.tweens.add({ targets: f, angle: { from: -6, to: 6 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: k * 200 }); });
@@ -1920,30 +1926,67 @@ class Play extends Phaser.Scene {
     const mud = add(this.add.graphics());
     frogs.forEach(f => { f.setTint(MUD); for (let k = 0; k < 6; k++) mud.fillStyle(k % 2 ? 0x6b4a2a : 0x7d5a36).fillCircle(f.x + rnd(-40, 40), f.y - rnd(15, 80), rnd(7, 13)); });
     const wash = { k: 0 };
-    this.tweens.add({ targets: wash, k: 1, delay: reduce ? 0 : 200, duration: reduce ? 0 : 1200, onUpdate: () => { frogs.forEach(f => f.setTint(mudTint(1 - wash.k))); mud.setAlpha(1 - wash.k); } });
+    this.tweens.add({ targets: wash, k: 1, delay: T(200), duration: T(1400), onUpdate: () => { frogs.forEach(f => f.setTint(mudTint(1 - wash.k))); mud.setAlpha(1 - wash.k); }, onComplete: () => face('Happy') });
     const ant = add(this.add.graphics());
     let antT = -1;
-    const wiggle = this.time.addEvent({ delay: 30, loop: true, callback: () => {
-      if (antT < 0) return; antT += 0.03; const h = Math.min(1, antT) * 46;
-      ant.clear().lineStyle(4, 0x1f1208);
-      [-10, 10].forEach((o, k) => { ant.beginPath(); ant.moveTo(VW / 2 + o, VH - 58); ant.lineTo(VW / 2 + o * 2 + Math.sin(antT * 9 + k) * 8, VH - 58 - h); ant.strokePath(); });
+    // manga bits, in screen space on top: bars, focus lines, sound effects
+    const fx = this.add.graphics().setScrollFactor(0).setDepth(D + 2); L.push(fx);
+    const st = { bars: 0, lines: null };
+    this.tweens.add({ targets: st, bars: 1, duration: T(500) });
+    const tick = this.time.addEvent({ delay: 30, loop: true, callback: () => {
+      if (antT >= 0) { antT += 0.03; const h = Math.min(1, antT) * 46; ant.clear().lineStyle(4, 0x1f1208);
+        [-10, 10].forEach((o, k) => { ant.beginPath(); ant.moveTo(VW / 2 + o, VH - 58); ant.lineTo(VW / 2 + o * 2 + Math.sin(antT * 9 + k) * 8, VH - 58 - h); ant.strokePath(); }); }
+      if ((this.t / 30 | 0) % 2) return; // the lines flicker at about 15 frames a second, like a manga page
+      fx.clear();
+      if (st.lines) { const c = st.lines(), p = scr(c.x, c.y), R = 1100;
+        for (let k = 0; k < 34; k++) { const a = Math.random() * Math.PI * 2, r1 = c.r * (0.9 + Math.random() * 0.5), w = 0.01 + Math.random() * 0.02;
+          fx.fillStyle(0x1f2a33, 0.75).fillTriangle(p.x + Math.cos(a - w) * R, p.y + Math.sin(a - w) * R, p.x + Math.cos(a + w) * R, p.y + Math.sin(a + w) * R, p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1); } }
+      const h = 34 * st.bars; if (h > 0.5) fx.fillStyle(0x000000).fillRect(0, 0, VW, h).fillRect(0, VH - h, VW, h);
     } });
-    this.time.delayedCall(reduce ? 100 : 1500, () => { antT = 0; });
-    this.time.delayedCall(reduce ? 200 : 2600, () => {
+    const sfx = (msg, x, y, size = 46, ang = -8, color = '#ffffff', stay = 700) => {
+      const t = this.add.text(x, y, msg, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color, stroke: '#1f2a33', strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 3).setAngle(ang).setScale(reduce ? 1 : 2.2);
+      if (!reduce) this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
+      this.tweens.add({ targets: t, alpha: 0, y: y - 20, delay: T(stay), duration: 350, onComplete: () => t.destroy() });
+    };
+
+    // 1. a nice warm shower
+    sfx('♪ splish splash ♪', VW / 2 + 160, 170, 30, -6, '#3f8fe0', 1300);
+    look(VW / 2, VH / 2 - 10, 1.15, 1500);
+    // 2. something wiggles in the drain... the camera goes down to look
+    at(2000, () => { antT = 0; look(VW / 2, VH - 90, 2.0, 900); });
+    at(2600, () => { sfx('...?', VW / 2 + 150, VH / 2 - 60, 40, 8, '#ffffff', 700); });
+    // 3. the frogs see it
+    at(3400, () => {
+      frogs.forEach(f => { this.tweens.killTweensOf(f); f.setAngle(0); }); face('Shock');
+      look(VW / 2, VH - 150, 1.7, 200, 'Back.easeOut'); this.cameras.main.shake(200, 0.006);
+      at(220, () => frogs.forEach(f => { const p = scr(f.x, f.y - 120); sfx('!!', p.x, Math.max(70, p.y), 44, 0, '#e8434a', 700); }));
+    });
+    // 4. SKREEE! it bursts out... freeze
+    let r;
+    at(4200, () => {
       ant.clear(); antT = -1;
-      const r = add(this.add.image(VW / 2, VH - 50, 'roach').setScale(0.9).setAngle(-90));
-      frogs.forEach(f => { this.tweens.killTweensOf(f); f.setAngle(0).setTexture(f.texture.key + 'Open'); });
-      this.tweens.add({ targets: r, y: VH - 150, duration: reduce ? 0 : 260, ease: 'Quad.out', onComplete: () => {
-        this.time.delayedCall(reduce ? 0 : 250, () => { // grabs everyone and down the drain they go
-          this.tweens.add({ targets: [r, ...frogs], x: VW / 2, y: VH - 56, scale: 0.04, angle: 540, duration: reduce ? 0 : 750, ease: 'Quad.in' });
-          this.time.delayedCall(reduce ? 0 : 800, () => cam.fadeOut(reduce ? 0 : 300, 0, 0, 0));
-          this.time.delayedCall(reduce ? 50 : 1200, () => {
-            wiggle.remove(); drops.stop(); L.forEach(o => o.destroy());
-            this.frog.setVisible(true); b.enable = true; b.reset(this.startPt.x + (net.role === 'guest' ? 60 : 0), this.startPt.y - 260); b.setVelocity(0, 0);
-            this.cut = false; cam.fadeIn(reduce ? 0 : 400, 0, 0, 0); this.splash(this.startPt.x, this.startPt.y, 300);
-          });
-        });
+      r = add(this.add.image(VW / 2, VH - 50, 'roach').setScale(0.9).setAngle(-90));
+      this.tweens.add({ targets: r, y: VH - 160, scale: 1.1, duration: T(220), ease: 'Quad.out', onComplete: () => {
+        if (!reduce) cam.flash(160, 255, 255, 255);
+        cam.shake(260, 0.012);
+        look(VW / 2 - (coop ? 0 : 40), VH - 150, 2.2, 300, 'Cubic.easeOut'); // the cockroach and the frog's face, close up
+        st.lines = () => ({ x: VW / 2, y: VH - 170, r: 70 });
+        sfx('SKREEEE!!', VW / 2, 90, 54, -10, '#fcd440', 1000);
       } });
+    });
+    at(5500, () => { st.lines = null; look(VW / 2, VH - 120, 1.6, 300); face('Open'); sfx('NOOOO!', VW / 2 - 230, VH / 2 + 40, 36, 6, '#ffffff', 700); });
+    // 5. it grabs everyone and down the drain they go: GLUG GLUG
+    at(5900, () => {
+      sfx('GRAB!', VW / 2 + 170, 120, 44, 10, '#ffffff', 500);
+      this.tweens.add({ targets: [r, ...frogs], x: VW / 2, y: VH - 56, scale: 0.04, angle: 540, duration: T(800), ease: 'Quad.in' });
+      look(VW / 2, VH - 70, 2.4, 800, 'Quad.in');
+      at(700, () => sfx('GLUG GLUG…', VW / 2, VH / 2 + 30, 40, -4, '#6b8e23', 700));
+      at(1100, () => cam.fadeOut(T(350), 0, 0, 0));
+      at(1600, () => {
+        tick.remove(); drops.stop(); L.forEach(o => o.destroy());
+        this.frog.setVisible(true); b.enable = true; b.reset(this.startPt.x + (net.role === 'guest' ? 60 : 0), this.startPt.y - 260); b.setVelocity(0, 0);
+        this.cut = false; cam.fadeIn(T(400), 0, 0, 0); this.splash(this.startPt.x, this.startPt.y, 300);
+      });
     });
   }
   // the toxic river: jets under the lift rafts, zombie piranhas, the fleeing cockroach and his rhino beetles
