@@ -3713,7 +3713,10 @@ class Play extends Phaser.Scene {
     if (m.t === 's' && net.dropIn && this.box && this.box.body) { net.dropIn = false; this.box.body.reset(m.x, m.b - 17); } // dropped in: next to the host's frog
     if (m.t === 's' && m.p && !this.power && this.unicorn && !this.unicorn.met) this.meetUnicorn(false); // your partner already has the rainbow power
     if (m.t === 's' && fr) {
-      if (m.h && fr.img.texture.key !== this.them + 'Happy') fr.img.setTexture(this.them + 'Happy');
+      // smiles while your partner celebrates their win, and goes back to a normal face once they're playing again
+      // (just after a level starts their phone can still be on the last win screen: that smile must not stick)
+      if (m.h && !fr.won) { fr.won = true; fr.img.setTexture(this.them + 'Happy'); }
+      else if (!m.h && fr.won) { fr.won = false; if (fr.img.texture.key === this.them + 'Happy') fr.img.setTexture(this.them); }
       Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh, w: m.w });
       if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
