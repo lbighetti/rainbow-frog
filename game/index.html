@@ -1006,7 +1006,7 @@ class Play extends Phaser.Scene {
 
     let c;
     if (this.lvl === 'rock') { // the Rocky Mountains, after falling from space: grey cliffs in the clouds, lava, a rainbow bridge. The power: a tongue grapple
-      this.theme = 'rock'; this.rockTextures(); this.hooks = []; this.bridges = []; this.lavas = []; this.obs = []; this.LAVA = 470;
+      this.theme = 'rock'; this.rockTextures(); this.hooks = []; this.bridges = []; this.lavas = []; this.obs = []; this.vents = null; this.LAVA = 470;
       const cliff = (w, top, kind = 'cliff') => island(w, top, kind);
       const hook = (hx, top) => { const img = this.add.image(hx, top, 'hookRock').setOrigin(0.5, 0.25).setDepth(1.2); const z = this.add.zone(hx, top + 4, 74, 20); this.ground.add(z); Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); this.hooks.push({ x: hx, y: top, img }); };
       const lava = (x1, x2) => this.lavas.push([x1, x2]);
@@ -2125,6 +2125,26 @@ class Play extends Phaser.Scene {
     if (live && b.bottom > this.LAVA + 6 && this.lavas.some(([x1, x2]) => bx > x1 && bx < x2)) {
       this.fire.explode(20, bx, this.LAVA); this.say('Hot hot hot! 🔥'); this.hurt(bx, true);
     }
+    // lava balls: a spot in the lava bubbles and glows, then shoots a ball of magma up and it falls back. Dodge it!
+    // Same clock on both screens, so in co-op you both see the same balls
+    if (!this.vents) { this.vents = []; let n = 0; this.lavas.forEach(([x1, x2]) => { for (let vx = x1 + 150; vx < x2 - 60; vx += 280 + (n * 97) % 90) { const q = n++ * 0.6180339887 % 1; this.vents.push({ x: vx, per: 3.4 + q * 1.4, ph: q * 7, H: 210 + ((n * 53) % 120), img: null }); } }); }
+    const T = sharedT(), view = this.cameras.main.worldView, WARN = 0.9, FLY = 1.5;
+    this.vents.forEach(v => {
+      const k = ((T + v.ph) % v.per) - (v.per - WARN - FLY); // < 0: quiet, 0..WARN: warning, then flying
+      const near = v.x > view.x - 100 && v.x < view.x + VW + 100;
+      if (!near || k < 0) { if (v.img) v.img.setVisible(false); v.up = false; return; }
+      if (k < WARN) { // the warning: the lava bubbles and glows where the ball will come out
+        const a = k / WARN; g.fillStyle(0xfcd440, 0.25 + 0.5 * a).fillEllipse(v.x, this.LAVA + 4, 50 + 30 * a, 14 + 6 * a);
+        if (Math.random() < 0.3) this.fire.explode(1, v.x + (Math.random() - 0.5) * 40, this.LAVA);
+        if (v.img) v.img.setVisible(false); v.up = false; return;
+      }
+      const f = (k - WARN) / FLY, y = this.LAVA + 20 - (v.H + 20) * 4 * f * (1 - f);
+      if (!v.img) v.img = this.add.image(v.x, y, 'magma').setDepth(5.5);
+      if (!v.up) { v.up = true; this.fire.explode(10, v.x, this.LAVA); }
+      v.img.setVisible(true).setPosition(v.x, y).setAngle(f * 540);
+      if (Math.random() < 0.4) this.fire.explode(1, v.x, y + 10);
+      if (live && Math.abs(bx - v.x) < 32 && Math.abs((b.top + b.bottom) / 2 - y) < 40) { this.fire.explode(14, v.x, y); this.say('Ouch, hot! 🔥'); this.hurt(v.x); }
+    });
     if (Math.random() < 0.08) { const L = this.lavas[Math.floor(Math.random() * this.lavas.length)], v = this.cameras.main.worldView, x = Phaser.Math.Clamp(v.x + Math.random() * VW, L[0], L[1]); if (x > L[0] && x < L[1]) this.fire.explode(3, x, this.LAVA); }
     // tongues: yours, and your partner's
     if (this.grap) { const m = this.mouth(); this.drawTongue(g, m.x, m.y, this.grap.tx, this.grap.ty); }
