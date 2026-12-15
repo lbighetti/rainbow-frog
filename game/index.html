@@ -1017,6 +1017,10 @@ class Play extends Phaser.Scene {
     this.cameras.main.setBounds(0, -300, this.W, H + 300).startFollow(this.box, true, 0.1, 0.05, -110, 40).setDeadzone(60, 120); // scrolls up only when laddering high
     if (this.lvl === 'roach') this.cameras.main.stopFollow().setBounds(0, 0, VW, VH).setScroll(0, 0); // one fixed screen
     if (this.lvl === 'shark') this.cameras.main.setBounds(0, 0, this.W, VH); // the sea: it follows you sideways
+    if (this.lvl === 'sewer') { // the river stays in view: the camera only moves sideways, and you bonk your head on the ceiling
+      this.cameras.main.setBounds(0, 0, this.W, VH);
+      P.world.setBounds(0, 62, this.W, this.LH + 238); P.world.setBoundsCollision(true, true, true, false);
+    }
     if (this.LH > H) { const cam = this.cameras.main; cam.setBounds(0, 0, this.W, this.LH).setLerp(0.1, 0.12).setDeadzone(60, 80); cam.scrollY = Phaser.Math.Clamp(sp.y - VH * 0.6, 0, this.LH - VH); } // a tall level: follow up and down
 
     this.dust = this.add.particles(0, 0, 'dust', { speed: { min: 30, max: 120 }, angle: { min: 200, max: 340 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, lifespan: 420, gravityY: -40, emitting: false }).setDepth(6);
@@ -1966,10 +1970,20 @@ class Play extends Phaser.Scene {
     const W = this.W, LH = this.LH;
     this.add.rectangle(0, 0, VW, VH, 0x161b22).setOrigin(0).setScrollFactor(0).setDepth(-10);
     this.strip(-200, -100, W + 400, LH + 200, 'sewerBg', -9).forEach(t => t.setScrollFactor(arena ? 1 : 0.6, 1));
-    const g = this.add.graphics().setDepth(-8);
-    for (let px = 200; px < W; px += 700) { // pipes along the wall
-      g.fillStyle(0x1f1208).fillRect(px - 4, 150, 300, 30); g.fillStyle(0x6a7a82).fillRect(px, 154, 292, 22); g.fillStyle(0x8fa0a8).fillRect(px, 156, 292, 5);
-      g.fillStyle(0x1f1208).fillRect(px + 296, 140, 20, 50);
+    // drain pipes coming down from the ceiling, dim like the wall (upright, so nobody takes them for something to stand on),
+    // each dripping a little sludge
+    const g = this.add.graphics().setDepth(-8).setAlpha(0.55);
+    this.pipeDrips = [];
+    for (let px = 260; px < W; px += 640) {
+      const len = 110 + (px * 7 % 90);
+      g.fillStyle(0x0e1116).fillRect(px - 15, 56, 30, len); g.fillStyle(0x4a5660).fillRect(px - 11, 56, 22, len); g.fillStyle(0x66737d).fillRect(px - 8, 56, 5, len);
+      g.fillStyle(0x0e1116).fillRoundedRect(px - 21, 56 + len - 6, 42, 16, 5); g.fillStyle(0x3a444c).fillRoundedRect(px - 17, 56 + len - 3, 34, 10, 4); // the open end
+      g.fillStyle(0x4a5660).fillRect(px - 19, 90, 38, 8); // a bracket holding it to the wall
+      this.pipeDrips.push({ x: px, y: 56 + len + 8 });
+    }
+    if (!arena) {
+      const drip = this.add.particles(0, 0, 'dust', { speedY: { min: 120, max: 200 }, gravityY: 500, scale: { start: 0.22, end: 0.12 }, alpha: { start: 0.7, end: 0 }, tint: [0x9ccc65, 0x6b8e23], lifespan: 900, emitting: false }).setDepth(-7.5);
+      this.time.addEvent({ delay: 450, loop: true, callback: () => { const d = this.pipeDrips[Math.floor(Math.random() * this.pipeDrips.length)]; if (d) drip.emitParticleAt(d.x + (Math.random() - 0.5) * 10, d.y, 1); } });
     }
     // the ceiling
     this.strip(-200, 0, W + 400, 60, 'sewerBg', 0.9).forEach(t => t.setTint(0x8a8f99));
