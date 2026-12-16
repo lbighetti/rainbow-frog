@@ -91,6 +91,7 @@ button,label,a,input,#lobby{touch-action:manipulation}
 #carL{left:0}#carR{right:0}.carArrow:disabled{opacity:.3}
 .world{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.world span{width:100%;font-size:14px} /* one row per world */
 body.nopower #bb{visibility:hidden}
+#skipCut{position:fixed;right:18px;top:96px;z-index:30;display:none;font:800 20px 'Baloo 2',sans-serif;color:#1f3a24;background:#fff8e6;border:4px solid #1f3a24;border-radius:18px;padding:6px 16px;touch-action:manipulation}#skipCut.show{display:block}
 .stageBtn{font:inherit;font-weight:800;font-size:15px;color:#1f3a24;border:3px solid #1f3a24;border-radius:12px;background:#f3faff;padding:5px 12px;cursor:pointer}
 .stageBtn[aria-pressed="true"]{background:#fcd440}
 .stageBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:2px}
@@ -142,6 +143,7 @@ body.flight .pad.l,body.flight #bj{visibility:hidden}
 <button id="bl" aria-label="Move left"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button id="br" aria-label="Move right"><svg viewBox="0 0 24 24" fill="none" stroke="#1f3a24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
+<button id="skipCut" aria-label="Skip the cutscene">Skip ⏩</button>
 <div id="stick" aria-hidden="true"><div id="stickBase"><div id="stickKnob"></div></div></div>
 <div class="pad r">
 <button id="bb" aria-label="Spit a rainbow"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M3 18a9 9 0 0 1 18 0" stroke="#e8434a"/><path d="M6 18a6 6 0 0 1 12 0" stroke="#fcd440"/><path d="M9 18a3 3 0 0 1 6 0" stroke="#3f8fe0"/></svg></button>
@@ -865,6 +867,7 @@ const attach = conn => {
   conn.on('data', m => {
     net.lastMsg = Date.now();
     if (m.t === 'ping') return;
+    if (m.t === 'skipCut') { skipNow(false); return; } // your partner skipped the cutscene: skip it here too
     if (LOBBY_MSG.has(m.t)) onLobby(m);
     else if (menuOpen()) { if (m.t === 'stage') net.stage = m.s; } // in the menu: just follow which stage they're on
     else if (net.scene) net.scene.onNet(m);
@@ -2005,7 +2008,7 @@ class Play extends Phaser.Scene {
   // Told like a manga, the same way as the mountains: black bars, the camera moving in, focus lines, sound effects, a freeze
   showerIntro() {
     const cam = this.cameras.main, b = this.box.body, D = 30, T = ms => reduce ? Math.min(ms, 60) : ms, at = (ms, fn) => this.time.delayedCall(T(ms), fn);
-    this.cut = true; b.enable = false; this.frog.setVisible(false); this.shieldImg.setVisible(false);
+    this.cut = true; this.cutCopies = true; b.enable = false; this.frog.setVisible(false); this.shieldImg.setVisible(false);
     // the whole bathroom sits in one container, so "the camera" can move in on any spot by scaling it
     const view = this.add.container(0, 0).setScrollFactor(0).setDepth(D), L = [view];
     const add = o => { view.add(o); return o; };
@@ -2310,7 +2313,7 @@ class Play extends Phaser.Scene {
     if (want && !this.floatOn) { this.floatOn = true; this.sparks.explode(10, this.box.x, b.bottom - 30); }
     else if (!want) this.floatOn = false;
     if (this.floatOn) {
-      this.wingE = Math.max(0, this.wingE - s / 1.3); // a full bar floats you for about 1.3 seconds
+      this.wingE = Math.max(0, this.wingE - s / 3.5); // a full bar floats you for about 3.5 seconds
       b.setGravityY(G * 0.2);
       if (b.velocity.y > 60) b.setVelocityY(toward(b.velocity.y, 60, 2400 * s));
       if (Math.abs(b.velocity.x) > 230) b.setVelocityX(Math.sign(b.velocity.x) * 230); // a gentle glide, not a rocket
@@ -2329,7 +2332,7 @@ class Play extends Phaser.Scene {
   // She circles the frogs, beams rainbow butterfly wings onto their backs, they try a little flutter, and off she goes
   wingsIntro() {
     const b = this.box.body, cam = this.cameras.main, T = ms => reduce ? Math.min(ms, 60) : ms, at = (ms, fn) => this.time.delayedCall(T(ms), fn);
-    this.cut = true; b.setVelocityX(0); this.facing = 1;
+    this.cut = true; this.cutCopies = false; b.setVelocityX(0); this.facing = 1; // the real frogs act in this one
     const fx = this.box.x, fb = b.bottom, lx = fx + 190; // the manhole is up and to the right
     const fr = () => this.friend && this.friend.seen && !this.friend.out ? this.friend : null;
     const word = (msg, x, y, size, color = '#ffffff', stay = 900, ang = -6) => {
@@ -2473,7 +2476,7 @@ class Play extends Phaser.Scene {
     this.events.once('shutdown', () => { bb.innerHTML = bb.dataset.svg; bb.setAttribute('aria-label', 'Spit a rainbow'); });
     const b = this.box.body, C = this.crack, guest = !!net.conn && net.role === 'guest', coop = !!(net.conn && net.friendIn);
     const kR = guest ? this.them : this.me, kL = guest ? this.me : this.them; // the right frog is you (the guest is on the left)
-    this.cut = true; b.enable = false; this.frog.setVisible(false);
+    this.cut = true; this.cutCopies = true; b.enable = false; this.frog.setVisible(false);
     const cam = this.cameras.main; cam.stopFollow();
     const half = this.add.image(C.x - 16, C.top - 21, this.cliffPlat('crackHalf', 260, 120, 16, 26)).setOrigin(0, 0).setDepth(1);
     const crack = this.add.graphics().setDepth(1.1), tg = this.add.graphics().setDepth(5.45), fx = this.add.graphics().setDepth(9);
@@ -3362,7 +3365,7 @@ class Play extends Phaser.Scene {
     if (this.hearts <= 0) { this.backToCheckpoint(this.friend && this.friend.out); return; } // alone, or both out: back to the checkpoint
     if (fell) {
       if (this.power) this.barfs = Math.max(this.barfs, 2);
-      if (this.wings) this.wingE = Math.max(this.wingE, 0.5);
+      if (this.wings) this.wingE = Math.max(this.wingE, 0.75);
       cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
       const at = this.aheadOfHouse(this.checkpoint); b.reset(at.x, at.y); this.inv = 800; this.houseBackOff();
     } else {
@@ -3722,7 +3725,7 @@ class Play extends Phaser.Scene {
     this.sparks.explode(10, fly.x, fly.y);
     fly.destroy();
     if (this.power) this.barfs = Math.min(5, this.barfs + 1);
-    if (this.wingSetup) { this.wingE = Math.min(1, this.wingE + 0.34); this.wingPop = 1; }
+    if (this.wingSetup) { this.wingE = Math.min(1, this.wingE + 0.5); this.wingPop = 1; }
     this.updateHud();
   }
 
@@ -4670,6 +4673,11 @@ class Play extends Phaser.Scene {
     fr.x += (fr.tx - fr.x) * k; fr.b += (fr.tb - fr.b) * k;
     fr.img.setPosition(fr.x, fr.b).setScale(SCALE * fr.sx, SCALE * fr.sy).setRotation(fr.r).setFlipX(fr.f < 0);
     fr.label.setPosition(fr.x, fr.b - 62);
+    // cutscenes that draw both frogs themselves: hide your partner's live frog meanwhile, or it shows twice
+    if (!this.cut) this.cutCopies = false;
+    const hide = !!(this.cut && this.cutCopies);
+    if (hide !== !!fr.hidByCut) { fr.hidByCut = hide; [fr.img, fr.label].forEach(o => o.setVisible(!hide)); }
+    if (hide) { if (fr.bub) fr.bub.setVisible(false); if (fr.wing) fr.wing.setVisible(false); }
     if (fr.bub) fr.bub.setVisible(!!fr.sh).setPosition(fr.x, fr.b - 28).setRotation(this.t / 900).setScale(0.76);
     if (this.wingSetup) { if (!fr.wing) fr.wing = this.add.image(0, 0, 'bfWings').setDepth(4.89); this.placeWings(fr.wing, fr.x, fr.b, fr.r, !!fr.w && fr.img.visible && !fr.out); }
     // off screen: an arrow at the edge pointing to the friend, with their name under it
@@ -6599,6 +6607,18 @@ class Vaca extends Croc {
 
 Object.assign(Vaca.prototype, SurfRider, SpaceRocks);
 
+// ---------- skip a cutscene: fast-forward it (every step still happens, in order, so both phones end up the same) ----------
+const cutOn = sc => !!sc && sc.scene && sc.scene.isActive() && !sc.done && (sc.cut || sc.arriving || (sc.introStarted === true && !sc.introDone));
+const ffwd = (sc, on) => { if (!sc || !sc.time) return; const k = on ? 14 : 1; sc.time.timeScale = k; sc.tweens.timeScale = k; sc.ffwd = on; };
+let skipAsk = 0; // when a skip was asked for (by you or your partner): a cutscene starting in the next few seconds is skipped too
+const skipNow = mine => { skipAsk = Date.now(); if (mine) send({ t: 'skipCut' }); if (cutOn(net.scene)) ffwd(net.scene, true); $('skipCut').classList.remove('show'); };
+$('skipCut').addEventListener('click', () => skipNow(true));
+setInterval(() => {
+  const sc = net.scene, on = cutOn(sc);
+  if (sc && sc.ffwd && !on) ffwd(sc, false); // the cutscene is over: back to normal speed
+  if (on && !sc.ffwd && Date.now() - skipAsk < 4000) ffwd(sc, true);
+  $('skipCut').classList.toggle('show', on && !sc.ffwd);
+}, 150);
 const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['shark', sharkSvg, 290, 235], ['vaca', vacaSvg, 240, 252], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
 Promise.all([document.fonts.load('800 40px "Baloo 2"').catch(() => {}), loadImg(uri(flySvg)), ...extraImgs, ...frogImgs]).then(([, fl, ...frogs]) => {
   window.GAME = new Phaser.Game({
