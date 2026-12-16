@@ -3305,7 +3305,7 @@ class Play extends Phaser.Scene {
         this.tweens.add({ targets: pr, head: 1, duration: 380, ease: 'Sine.inOut', onUpdate: draw, onComplete: () => {
           this.sparks.explode(30, p2.x, p2.y);
           if (tg.mine) { this.frog.setTexture(this.me + 'Happy'); this.sq = { x: 0.8, y: 1.25 }; }
-          else if (tg.img.active) { tg.img.setTexture(this.them + 'Happy'); this.time.delayedCall(900, () => tg.img.active && tg.img.setTexture(this.them)); }
+          else this.express(tg.img, 'Happy', 900);
           this.tweens.add({ targets: pr, tail: 1, delay: 200, duration: 300, onUpdate: draw, onComplete: () => g.destroy() });
         } });
       });
@@ -3714,9 +3714,8 @@ class Play extends Phaser.Scene {
     if (m.t === 's' && m.p && !this.power && this.unicorn && !this.unicorn.met) this.meetUnicorn(false); // your partner already has the rainbow power
     if (m.t === 's' && fr) {
       // smiles while your partner celebrates their win, and goes back to a normal face once they're playing again
-      // (just after a level starts their phone can still be on the last win screen: that smile must not stick)
-      if (m.h && !fr.won) { fr.won = true; fr.img.setTexture(this.them + 'Happy'); }
-      else if (!m.h && fr.won) { fr.won = false; if (fr.img.texture.key === this.them + 'Happy') fr.img.setTexture(this.them); }
+      // (just after a level starts their phone can still be on the last win screen: that smile must not stick); faces() draws it
+      fr.won = !!m.h;
       Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh, w: m.w });
       if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
@@ -4178,8 +4177,7 @@ class Play extends Phaser.Scene {
     this.wet = false; this.thrownT = 800; this.launchT = 200;
     b.setVelocity(FALL_V.x, FALL_V.y);
     this.splash(this.box.x, L.y1, 500);
-    this.frog.setTexture(this.me + 'Open'); this.sq = { x: 1.25, y: 0.8 };
-    this.time.delayedCall(700, () => { if (this.frog.texture.key === this.me + 'Open') this.frog.setTexture(this.me); });
+    this.express(this.frog, 'Open', 700); this.sq = { x: 1.25, y: 0.8 };
   }
 
   seaStep(dt, onGround) {
@@ -4329,6 +4327,36 @@ class Play extends Phaser.Scene {
     this.time.addEvent({ delay: 520, loop: true, callback: launch });
   }
 
+  // a short expression on your frog or your partner's (spit, a unicorn beam...): faces() puts the right face back after ms
+  express(img, mood, ms) {
+    if (!img || !img.active) return;
+    const key = (img === this.frog ? this.me : this.them) + mood;
+    if (!img.faceUntil) img.faceBack = img.texture.key; // the face to go back to (a smile on the win screen stays a smile)
+    img.setTexture(key); img.faceKey = key; img.faceUntil = this.time.now + ms;
+  }
+
+  // every frame the faces follow the game state, so a smile (or any other face) can't get stuck when a timer
+  // that should have put it back never runs. Your frog keeps a special face only while celebrating or busy:
+  // won, in a cutscene, arriving on the unicorn, hanging on the tongue, rainbow rocket or dive, or a short expression.
+  // Your partner's frog smiles only while their phone says they won (fr.won), apart from short expressions.
+  faces() {
+    const f = this.frog, now = this.time.now;
+    if (f && f.active && f.faceUntil && now >= f.faceUntil) { // a short expression is over
+      if (f.texture.key === f.faceKey && this.textures.exists(f.faceBack)) f.setTexture(f.faceBack);
+      f.faceUntil = 0;
+    }
+    if (f && f.active && f.texture.key !== this.me) {
+      const busy = this.done || this.cut || this.arriving || this.grap || this.rocketT > 0 || this.diveT > 0 || f.faceUntil;
+      if (!busy) f.setTexture(this.me);
+    }
+    const fr = this.friend;
+    if (fr && fr.img && fr.img.active && now >= (fr.img.faceUntil || 0)) {
+      fr.img.faceUntil = 0;
+      const want = this.them + (fr.won ? 'Happy' : '');
+      if (fr.img.texture.key !== want) fr.img.setTexture(want);
+    }
+  }
+
   setColor(quiet) {
     this.me = 'frog_' + (net.color || 'green');
     this.them = 'frog_' + (net.friendColor || (net.color === 'orange' ? 'green' : 'orange'));
@@ -4378,8 +4406,7 @@ class Play extends Phaser.Scene {
     if (this.lvl === 'w2-4' || this.lvl === 'shark') {
       const m = { t: 'bolt', x: Math.round(this.box.x + this.facing * 26), y: Math.round(this.box.body.bottom - 22), d: this.facing };
       send(m); this.rainbowShot(m, true);
-      this.sq = { x: 1.18, y: 0.86 }; this.frog.setTexture(this.me + 'Open');
-      this.time.delayedCall(160, () => { if (this.frog.texture.key === this.me + 'Open') this.frog.setTexture(this.me); });
+      this.sq = { x: 1.18, y: 0.86 }; this.express(this.frog, 'Open', 160);
       return;
     }
     const b = this.box.body, dir = this.facing;
@@ -4406,11 +4433,7 @@ class Play extends Phaser.Scene {
   }
 
   spitFx(cx, bottom, dir, img, air) {
-    if (img) {
-      const base = img === this.frog ? this.me : this.them;
-      img.setTexture(base + 'Open');
-      this.time.delayedCall(260, () => img.active && img.setTexture(base));
-    }
+    if (img) this.express(img, 'Open', 260);
     // mid-air: a quick, short spit that lands a little below and ahead of you (catch it as you fall, or ladder up)
     const AIR_DROP = 60;
     const y = bottom + 16 + (air ? AIR_DROP : 0), x = air ? cx - dir * 46 : cx + dir * 18;
@@ -4569,6 +4592,7 @@ class Play extends Phaser.Scene {
   place(time, dt) {
     const b = this.box.body, f = this.frog;
     if (!b) return;
+    this.faces();
     if (this.miniMe) {
       this.miniMe.setTexture(this.me).x = this.miniAt(this.box.x);
       const fr = this.friend;
