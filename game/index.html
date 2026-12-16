@@ -960,9 +960,16 @@ const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2
 class Play extends Phaser.Scene {
   constructor(key = 'play') { super(key); }
   init(data) { seed = 7; this.lvl = (data && data.lvl) || this.lvl || 'w1-1'; this.stageId = this.lvl; }
+  // The scene object lives on between stages and restarts (only create() runs again), so clear every
+  // knocked-out / out-for-a-moment state here: a new stage always starts with your frog standing up.
+  resetRespawnState() {
+    this.downed = false; this.reviveT = 0; this.helpT = 0; this.reviveG = null;
+    this.out = false; this.outT = 0; this.outText = null; this.wipedAt = 0; this.wiping = false;
+    this.safe = null; this.safeI = -1; this.spin = 0; this.drinkR = 0; this.sipY = 0; this.hopY = 0; this.launchT = 0; this.thrownT = 0; this.inv = 0;
+  }
   create() {
     const P = this.physics;
-    net.scene = this;
+    net.scene = this; this.resetRespawnState();
     if (location.search.includes('debug')) { window.scene = this; window.stickS = stick; window.inputS = input; window.goStageS = goStage; window.sendS = send; } // for automated tests
     $('game').classList.remove('climb'); document.body.classList.remove('upright'); dialogs();
     if (this.scale.width !== VW) this.scale.setGameSize(VW, VH);
@@ -3198,6 +3205,10 @@ class Play extends Phaser.Scene {
 
   beatBoss() {
     const B = this.boss; B.dead = true; B.body.clearTint(); this.clearShots(B); if (this.suckG) this.suckG.clear(); if (B.stars) B.stars.forEach(st => st.destroy());
+    // knocked out when he went down: get up (the fight is over, nobody needs to stand by you now)
+    if (this.downed) { this.downed = false; this.reviveT = 0; this.hearts = Math.max(1, this.hearts); this.updateHearts(); this.frog.setTexture(this.me); send({ t: 'up' }); }
+    if (this.friend) this.friend.down = false;
+    this.helpT = 0; if (this.reviveG) this.reviveG.clear();
     this.tweens.add({ targets: [this.bossName, ...this.bossPips], alpha: 0, duration: 400 });
     this.tweens.add({ targets: B.ctn, y: B.floor + 600, angle: 540, duration: reduce ? 0 : 1300, ease: 'Quad.in', onComplete: () => B.ctn.destroy() });
     this.sparks.explode(40, B.x, B.floor - 80);
@@ -3353,7 +3364,7 @@ class Play extends Phaser.Scene {
       if (this.power) this.barfs = Math.max(this.barfs, 2);
       if (this.wings) this.wingE = Math.max(this.wingE, 0.5);
       cam.flash(150, 255, 255, 255); cam.shake(160, 0.006);
-      b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 800;
+      const at = this.aheadOfHouse(this.checkpoint); b.reset(at.x, at.y); this.inv = 800; this.houseBackOff();
     } else {
       cam.shake(160, 0.006); this.inv = 1400;
       b.setVelocity(Math.sign(this.box.x - fromX || 1) * 280, -420);
@@ -3373,8 +3384,32 @@ class Play extends Phaser.Scene {
     this.respawnFlies(); send({ t: 'flies' });
     this.say(both ? 'Both out! ' + (this.safe ? 'Back to the checkpoint!' : 'Back to the start!') : this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
     cam.flash(300, 255, 255, 255);
-    b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 1200;
+    b.reset(this.checkpoint.x, this.checkpoint.y); this.inv = 1200; this.houseBackOff();
     this.updateHud(); this.updateHearts();
+  }
+
+  // a spot on solid ground at x (or on the last cloud before it): where a fall puts you back
+  groundAt(x) {
+    const g = this.segs.find(q => x >= q.x && x <= q.x + q.w) || this.segs.reduce((a, q) => q.x + q.w <= x && (!a || q.x > a.x) ? q : a, null) || this.segs[0];
+    const m = Math.min(40, g.w / 2);
+    return { x: Phaser.Math.Clamp(x, g.x + m, g.x + g.w - m), y: g.top - 60 };
+  }
+  // World 2-3: a frog came back at x: the house goes to a fair distance behind it (not on top of it, and not so far
+  // behind that the screen, which follows the house, would leave the frog off its right edge), and the screen jumps there too
+  houseBackOff(x = this.box.x) {
+    const H0 = this.house;
+    if (!H0 || !H0.on || H0.falling) return;
+    if (H0.x > x - 300 || H0.x < x - 700) H0.x = x - 420;
+    this.cameras.main.scrollX = H0.x - 160;
+  }
+  // World 2-3: a frog that comes back (after a fall, or next to the partner) never lands in or right in front of the house:
+  // it comes back on the first cloud well ahead of it. The house is a bit different on each phone, so this keeps a margin
+  aheadOfHouse(p) {
+    const H0 = this.house;
+    if (!H0 || !H0.on || H0.falling || p.x >= H0.x + 300) return p;
+    const want = H0.x + 320, g = this.segs.find(q => q.x + q.w - 40 >= want);
+    if (g) { const x = Math.max(g.x + 40, want); if (x < H0.x + 700) return { x, y: g.top - 60 }; } // (still on the screen)
+    return p; // no cloud close enough ahead: the house backs off instead (houseBackOff)
   }
 
   // co-op: your frog is out. The camera rides along with your partner, and in 3 seconds you pop back in next to them.
@@ -3396,7 +3431,9 @@ class Play extends Phaser.Scene {
     if (this.outT > 0) return;
     this.endOut();
     this.hearts = HEARTS; this.barfs = Math.max(this.barfs, this.power ? 2 : 0);
-    this.box.body.reset(fr.x, fr.b - 40); this.inv = 1500;
+    const at = this.aheadOfHouse({ x: fr.x, y: fr.b - 40 });
+    this.box.body.reset(at.x, at.y); this.inv = 1500; this.houseBackOff();
+    this.checkpoint = this.groundAt(at.x); // a fall from here puts you back by your partner, not where you were before
     this.sparks.explode(20, fr.x, fr.b - 20);
     send({ t: 'back' });
     this.updateHud(); this.updateHearts();
@@ -3736,6 +3773,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'obs' && this.obs) { for (let i = 0; i <= m.i; i++) this.spitRock(i); }
     else if (m.t === 'tng') this.fTongue = { x: m.x, y: m.y, until: this.t + 500 };
     else if (m.t === 'cp') { const c = this.cps && this.cps[m.i]; if (c && c.z) this.reachCheckpoint(c, false); }
+    else if (m.t === 'ccp') { const c = this.cps && this.cps[m.i]; if (c && c.p) this.reachCheckpoint(c, false); } // the climb and the fall
     else if (m.t === 'brk' && this.breakers) { const k = this.breakers[m.i]; if (k && (!k.t0 || m.t0 < k.t0)) k.t0 = m.t0; }
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkMark' && this.boss && this.boss.kind === 'shark') { const B = this.boss; B.lockN = m.n; B.diveX = m.x; }
@@ -4466,6 +4504,8 @@ class Play extends Phaser.Scene {
   win() {
     if (this.done) return;
     this.done = true;
+    if (this.downed) { this.downed = false; this.reviveT = 0; send({ t: 'up' }); } // never celebrate (or start the next stage) lying down
+    if (this.out) { this.endOut(); send({ t: 'back' }); }
     if (this.lvl === 'space') { this.surfAway(); return; }
     this.box.body.setVelocity(0, 0).setGravityY(0);
     if (this.waitText) this.waitText.destroy();
@@ -4661,7 +4701,7 @@ class Climb extends Play {
   init() { seed = 11; }
   create() {
     const P = this.physics;
-    net.scene = this;
+    net.scene = this; this.resetRespawnState();
     if (location.search.includes('debug')) window.scene = this;
     $('game').classList.add('climb'); document.body.classList.add('upright'); dialogs();
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
@@ -4875,11 +4915,15 @@ class Climb extends Play {
   }
 
   // landing on a checkpoint cloud: +1 rainbow and +1 heart, and the restart point when out of hearts
-  reachCheckpoint(c) {
+  // (your partner's checkpoints count for you too: the restart point is the furthest one either of you reached)
+  reachCheckpoint(c, mine = true) {
     if (c.got) return;
-    c.got = true; this.safe = { x: c.p.x - 70, top: c.p.top };
+    const i = this.cps.indexOf(c);
+    if (i > this.safeI) { this.safeI = i; this.safe = { x: c.p.x - 70, top: c.p.top }; }
+    if (!mine) return; // you still get the heart when you get there yourself
+    c.got = true; send({ t: 'ccp', i });
     this.sparks.explode(18, c.p.x, c.p.top - 20);
-    if (this.hearts < HEARTS) {
+    if (this.hearts < HEARTS && !this.out) {
       this.hearts++; this.updateHearts();
       const got = this.heartIcons[this.hearts - 1];
       if (got && !reduce) this.tweens.add({ targets: got, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
@@ -4903,19 +4947,53 @@ class Climb extends Play {
     if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
     const cam = this.cameras.main;
     if (this.hearts <= 0) {
-      this.hearts = HEARTS; this.barfs = 0; this.rocketT = 0; this.inv = 1200;
-      this.respawnFlies(); send({ t: 'flies' });
-      const sf = this.safe || { x: CW / 2, top: 470 };
-      this.box.body.reset(sf.x, sf.top - 50); this.box.body.setVelocityY(-BOUNCE);
-      this.bestY = sf.top - 50; this.anchor = sf.top; cam.scrollY = sf.top - (CH - 220); cam.flash(300, 255, 255, 255);
-      this.frog.setTexture(this.me);
-      this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
-      this.updateHud(); this.updateHearts();
+      if (!this.coopOut()) this.backToCheckpoint(!!(this.friend && this.friend.out)); // alone, or both out
       return true;
     }
     cam.shake(160, 0.006);
     this.updateHearts();
     return false;
+  }
+
+  // out of hearts: back to the furthest checkpoint either of you reached (or the start), fresh hearts
+  toCheckpoint() {
+    const cam = this.cameras.main;
+    this.hearts = HEARTS; this.barfs = 0; this.rocketT = 0; this.inv = 1200;
+    this.respawnFlies(); send({ t: 'flies' });
+    const sf = this.safe || { x: CW / 2, top: 470 };
+    this.box.body.reset(sf.x, sf.top - 50); this.box.body.setVelocityY(-BOUNCE);
+    this.bestY = sf.top - 50; this.anchor = sf.top; cam.scrollY = sf.top - (CH - 220); cam.flash(300, 255, 255, 255);
+    this.frog.setTexture(this.me);
+    this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
+    this.updateHud(); this.updateHearts();
+  }
+  // both out in co-op (or your partner left while you were out): both back to the checkpoint
+  backToCheckpoint(both) {
+    if (both) { send({ t: 'wipe' }); this.wipedAt = Date.now(); const fr = this.friend; if (fr) { fr.out = false; fr.img.setVisible(true); fr.label.setVisible(true); } }
+    this.endOut(); this.toCheckpoint();
+  }
+  // co-op: out of hearts while your partner is still going? You're out for 3 seconds, riding along with them, then back in next to them
+  coopOut() {
+    const fr = this.friend;
+    if (!net.conn || !fr || !fr.seen || fr.out || this.home) return false;
+    this.rocketT = 0; this.diveT = 0; this.spin = 0; this.frog.setTexture(this.me);
+    this.goOut(); this.outText.setY(190);
+    return true;
+  }
+  outStep(dt) {
+    const fr = this.friend, b = this.box.body;
+    if (!fr || !fr.seen) { this.backToCheckpoint(false); return; } // your partner left: back on your own
+    b.reset(fr.x, fr.b - 17); this.anchor = fr.b; // the camera rides along with your partner
+    this.outT -= dt;
+    this.outText.setText('Back in ' + Math.max(1, Math.ceil(this.outT / 1000)) + '…');
+    if (this.outT > 0) return;
+    this.endOut();
+    this.hearts = HEARTS; this.inv = 1500;
+    b.reset(fr.x, fr.b - 40); b.setVelocity(0, this.stageId === 'climb' ? -BOUNCE : 0);
+    this.bestY = this.box.y; this.anchor = fr.b;
+    this.sparks.explode(20, fr.x, fr.b - 20);
+    send({ t: 'back' });
+    this.updateHud(); this.updateHearts();
   }
 
   zap() { // storm cloud or lightning
@@ -4997,6 +5075,7 @@ class Climb extends Play {
     const k0 = this.keys, skill = input.barfHit || Phaser.Input.Keyboard.JustDown(k0.SPACE) || Phaser.Input.Keyboard.JustDown(k0.X);
     input.jumpHit = input.barfHit = false;
     if (this.done || this.arriving) return;
+    if (this.out) { this.outStep(dt); return; } // co-op: out for a moment
 
     // steering: always in the air, so a quick, floaty feel
     const k = this.keys;
@@ -5055,7 +5134,7 @@ class Flight extends Play {
   constructor(key = 'flight') { super(key); }
   init() { seed = 21; }
   create() {
-    net.scene = this;
+    net.scene = this; this.resetRespawnState();
     if (location.search.includes('debug')) window.scene = this;
     $('game').classList.remove('climb'); document.body.classList.remove('upright'); document.body.classList.add('flight'); dialogs();
     if (this.scale.width !== VW) this.scale.setGameSize(VW, VH);
@@ -5342,13 +5421,13 @@ class Flight extends Play {
   hitbox() { return { x1: this.px - 50 * FL.S, x2: this.px + 50 * FL.S, y1: this.py - 108 * FL.S, y2: this.py - 20 * FL.S, cx: this.px, cy: this.py - 64 * FL.S }; }
 
   hurtFly(fromY) {
-    if (this.inv > 0 || this.landing || this.done) return;
+    if (this.inv > 0 || this.landing || this.done || this.out || !this.mounted) return; // (out: nothing can hit you until you're back)
     if (this.shieldPop(this.px, this.py - 60)) { this.vx = -200; return; }
     this.hearts--; this.updateHearts(); this.inv = 1600;
     this.vx = -260; this.vy = fromY < this.py - 60 ? 280 : -280;
     this.cameras.main.shake(180, 0.008);
     this.sparks.explode(14, this.px, this.py - 60);
-    if (this.hearts <= 0) this.time.delayedCall(250, () => this.backToCheckpoint());
+    if (this.hearts <= 0) this.time.delayedCall(250, () => { if (this.hearts <= 0 && !this.out) this.backToCheckpoint(); }); // (unless a wipe got here first)
   }
 
   // co-op: out of hearts while your partner still flies? you're out for 3 seconds, then back next to them.
@@ -5356,8 +5435,20 @@ class Flight extends Play {
   backToCheckpoint() {
     const fr = this.friend;
     if (net.conn && fr && fr.seen && fr.m && !fr.out && !this.landing) { this.goOut(); return; }
-    if (fr && fr.out) send({ t: 'out' }); // your partner is out too: both back to the checkpoint
+    if (fr && fr.out) { this.teamWipe(); return; } // your partner is out too: both back to the checkpoint
     this.checkpointReset();
+  }
+  // both out: both frogs back to the furthest checkpoint either of you passed, and nobody is out any more
+  teamWipe() {
+    if (this.friend) this.friend.out = false;
+    this.wipedAt = Date.now(); send({ t: 'wipe', cp: this.checkpoint || 0 });
+    this.endOut(false); this.checkpointReset();
+  }
+  // where to come back in next to your partner: on the screen, even if they're at its edge
+  besidePartner() {
+    const fr = this.friend, x0 = this.arena ? 0 : this.scrollX;
+    const x = fr && fr.m ? fr.x : x0 + 220, y = fr && fr.m ? fr.b : 260;
+    return { x: Phaser.Math.Clamp(x, x0 + 120, x0 + VW - 140), y: Phaser.Math.Clamp(y, 150, VH - 40) };
   }
   goOut() {
     this.out = true; this.outT = 3000; this.shield = false; this.flying = false; this.mounted = false; this.rider.ctn.setVisible(false);
@@ -5375,7 +5466,7 @@ class Flight extends Play {
     if (!this.out) return;
     this.out = false; if (this.outText) { this.outText.destroy(); this.outText = null; }
     if (!respawn) { this.rider.ctn.setVisible(true); this.mount(); this.flying = !this.landing; return; }
-    const fr = this.friend, x = fr ? fr.x : this.scrollX + 220, y = fr ? fr.b : 260;
+    const { x, y } = this.besidePartner();
     this.rider.ctn.setPosition(x, y); this.mount(); this.px = x; this.py = y;
     this.flying = !this.landing; this.hearts = HEARTS; this.updateHearts(); this.inv = 2000;
     this.sparks.explode(20, x, y - 60);
@@ -5522,8 +5613,14 @@ class Flight extends Play {
     else if (m.t === 'ast' && this.srocks) this.addSrock(m);
     else if (m.t === 'home') { this.friendHome = true; if (this.done && this.updateWin) this.updateWin(); if (this.home && !this.done) this.nextIfBoth(); }
     else if (m.t === 'restart' && this.done) this.scene.restart();
-    else if (m.t === 'out') { if (fr) fr.out = true; if (this.out) { this.endOut(false); this.checkpointReset(); } } // both out: back to the checkpoint together
+    else if (m.t === 'out') { if (fr) fr.out = true; if (this.out) this.teamWipe(); } // both out: back to the checkpoint together
     else if (m.t === 'back') { if (fr) fr.out = false; }
+    else if (m.t === 'fcp') this.checkpoint = Math.max(this.checkpoint || 0, m.x);
+    else if (m.t === 'wipe') { // your partner says you're both out: back to the checkpoint (once, even if you both said it)
+      if (fr) fr.out = false;
+      const further = (m.cp || 0) > (this.checkpoint || 0); if (further) this.checkpoint = m.cp;
+      if (further || Date.now() - (this.wipedAt || 0) > 1500) { this.wipedAt = Date.now(); this.endOut(false); this.checkpointReset(); }
+    }
     else if (m.t === 'stage') { if (m.s !== net.stage || Date.now() - (net.started || 0) > 6000) goStage(m.s); } // both tapped 'next': don't restart the level (and cut its cutscene) when the other tap arrives
   }
 
@@ -5540,7 +5637,7 @@ class Flight extends Play {
     // the camera glides right by itself; it stops at the home island
     const STOP = FL.HX - 560;
     if ((this.flying || this.out) && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
-    if (this.out && this.scene.key === 'flight') this.outStep(dt);
+    if (this.out && !this.arena) this.outStep(dt); // (the boss fights run their own, after the boss moves)
     cam.scrollX = this.scrollX;
     this.starsBg.tilePositionX = this.scrollX * 0.03;
     this.sky.forEach(c => { c.x -= c.speed * s; if (c.x - this.scrollX * c.sf < -320) c.x += VW + 1100; });
@@ -5681,7 +5778,7 @@ class Flight extends Play {
       });
       this.cps.forEach(cp => {
         if (cp.got || this.px < cp.x) return;
-        cp.got = true; this.checkpoint = cp.x;
+        cp.got = true; this.checkpoint = Math.max(this.checkpoint || 0, cp.x); send({ t: 'fcp', x: cp.x }); // checkpoints count for both of you
         this.hearts = Math.min(HEARTS, this.hearts + 1); this.updateHearts();
         cp.stars.forEach((st, k) => { st.setTexture('star5w').setTint(RAINBOW[k % RAINBOW.length]).setAlpha(1); this.sparks.explode(5, st.x, st.y); }); // the column of stars turns into a rainbow
         this.say('Checkpoint! +1 ❤');
@@ -5946,6 +6043,7 @@ class Croc extends Flight {
   backToCheckpoint() {
     const fr = this.friend;
     if (this.boss && (this.boss.st === 'dead' || this.boss.st === 'gone')) { this.hearts = HEARTS; this.updateHearts(); return; }
+    if (this.wiping) return;
     if (fr && fr.seen && fr.m && !fr.out && net.conn) { this.goOut(); return; }
     if (fr && fr.out) send({ t: 'bwipe' });
     this.wipe(fr && fr.out ? 'Both out! Try again!' : 'Try again!');
@@ -5975,7 +6073,7 @@ class Croc extends Flight {
     if (!this.out) return;
     this.out = false; if (this.outText) { this.outText.destroy(); this.outText = null; }
     if (!respawn) return;
-    const fr = this.friend, x = fr ? fr.x : 210, y = fr ? fr.b : 260;
+    const { x, y } = this.besidePartner();
     this.rider.ctn.setPosition(x, y); this.mount(); this.px = x; this.py = y;
     this.flying = !this.landing; this.hearts = HEARTS; this.updateHearts(); this.inv = 2000;
     this.sparks.explode(20, x, y - 60);
@@ -6003,7 +6101,7 @@ class Fall extends Climb {
   init() { seed = 31; }
   create() {
     const P = this.physics;
-    net.scene = this;
+    net.scene = this; this.resetRespawnState();
     if (location.search.includes('debug')) window.scene = this;
     $('game').classList.add('climb'); document.body.classList.add('upright'); dialogs();
     if (this.scale.width !== CW) this.scale.setGameSize(CW, CH);
@@ -6160,25 +6258,16 @@ class Fall extends Climb {
     this.tweens.add({ targets: this, spin: Math.PI, duration: reduce ? 0 : 160 }); // head first
   }
 
-  loseHeart() {
-    this.hearts--;
-    const lost = this.heartIcons[this.hearts];
-    if (lost && !reduce) this.tweens.add({ targets: lost, scale: { from: 1.7, to: 1 }, duration: 320, ease: 'Back.out' });
+  toCheckpoint() {
     const cam = this.cameras.main;
-    if (this.hearts <= 0) {
-      this.hearts = HEARTS; this.barfs = 3; this.diveT = 0; this.spin = 0; this.inv = 1200;
-      this.respawnFlies(); send({ t: 'flies' });
-      const sf = this.safe || { x: CW / 2 - 90, top: 300 };
-      this.box.body.reset(sf.x, sf.top - 50); this.box.body.setVelocity(0, 0);
-      cam.scrollY = sf.top - 50 - CH * 0.32; cam.flash(300, 255, 255, 255);
-      this.frog.setTexture(this.me);
-      this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
-      this.updateHud(); this.updateHearts();
-      return true;
-    }
-    cam.shake(160, 0.006);
-    this.updateHearts();
-    return false;
+    this.hearts = HEARTS; this.barfs = 3; this.diveT = 0; this.spin = 0; this.inv = 1200;
+    this.respawnFlies(); send({ t: 'flies' });
+    const sf = this.safe || { x: CW / 2 - 90, top: 300 };
+    this.box.body.reset(sf.x, sf.top - 50); this.box.body.setVelocity(0, 0);
+    cam.scrollY = sf.top - 50 - CH * 0.32; cam.flash(300, 255, 255, 255);
+    this.frog.setTexture(this.me);
+    this.say(this.safe ? 'Back to the checkpoint!' : 'Back to the start!');
+    this.updateHud(); this.updateHearts();
   }
 
   // the camera keeps the frog high on the screen, so you can see what's coming below
@@ -6219,6 +6308,7 @@ class Fall extends Climb {
     const k = this.keys, skill = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
     input.jumpHit = input.barfHit = false;
     if (this.done) return;
+    if (this.out) { this.outStep(dt); return; } // co-op: out for a moment
 
     // steering: always in the air
     const left = input.left || stick.x < -0.3 || k.LEFT.isDown || k.A.isDown, right = input.right || stick.x > 0.3 || k.RIGHT.isDown || k.D.isDown;
