@@ -1323,7 +1323,7 @@ class Play extends Phaser.Scene {
       water(1240, { pads: 1, fish: 1, flies: 2 }); hint(x - 620, SEA - 250, 'Hide from pufferfish\non a lily pad!');
       land(300, 720, 'cp'); land(220, 620); land(220, 520);
       high(550, 430, 60, 450, { fall: true }); this.fly(x - 280, 380);
-      gap(20); high(520, 640, 20, 460, { fall: true });
+      high(520, 640, 40, 440, { fall: true }); // right up against the upper lake: no crack between them to get stuck in
       water(1860, { pads: 2, fish: 2, bees: 1, flies: 3, spikes: 2 });
       land(440, 770, 'cp');
       water(560, { fish: 1, flies: 1 }); tree(560, 770); water(560, { flies: 1, bees: 1, spikes: 1 });
@@ -1337,7 +1337,7 @@ class Play extends Phaser.Scene {
       high(1360, 520, 60, 1240, { fish: true, pad: true }); // a wide quiet lake halfway up, with its own pufferfish
       c = land(320, 480); this.addCrab(c, 0.3, 50); this.addCrab(c, 0.72, 50);
       high(580, 380, 50, 490, { fall: true });
-      gap(20); high(540, 620, 20, 480, { fall: true });
+      high(540, 620, 40, 460, { fall: true });
       water(1860, { pads: 2, fish: 2, flies: 2, spikes: 2 });
       land(640, 760, 'home');
       this.lakes.push(this.seaL); this.addSea(x + 40, SEA); this.finishFalls();
