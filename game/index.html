@@ -969,6 +969,9 @@ class Play extends Phaser.Scene {
     this.downed = false; this.reviveT = 0; this.helpT = 0; this.reviveG = null;
     this.out = false; this.outT = 0; this.outText = null; this.wipedAt = 0; this.wiping = false;
     this.safe = null; this.safeI = -1; this.spin = 0; this.drinkR = 0; this.sipY = 0; this.hopY = 0; this.launchT = 0; this.thrownT = 0; this.inv = 0;
+    // and normal speed: a level that changed (or restarted) while a skipped cutscene was fast-forwarding would
+    // otherwise play its own opening cutscene fast-forwarded on this phone only
+    this.ffwd = false; this.time.timeScale = 1; this.tweens.timeScale = 1;
   }
   create() {
     const P = this.physics;
