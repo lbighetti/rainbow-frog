@@ -3738,11 +3738,12 @@ class Play extends Phaser.Scene {
 
   // the other player's frog: drawn where their messages say, smoothed between updates
   addFriend() {
-    const img = this.add.image(120, 334, this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(4.9);
+    // hidden until their first update says where they are (or it stands at a made-up spot until their phone catches up)
+    const img = this.add.image(120, 334, this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(4.9).setVisible(false);
     this.friend = { img, x: 120, b: 334, tx: 120, tb: 334, sx: 1, sy: 1, r: 0, f: 1, seen: false };
     // the partner's name, small and see-through, above their frog and next to the off-screen arrow
     const style = { fontFamily: FONT, fontSize: '20px', fontStyle: '800', color: INK, stroke: '#ffffff', strokeThickness: 5 };
-    this.friend.label = this.add.text(120, 270, net.friendName || '', style).setOrigin(0.5, 1).setAlpha(0.7).setDepth(4.95);
+    this.friend.label = this.add.text(120, 270, net.friendName || '', style).setOrigin(0.5, 1).setAlpha(0.7).setDepth(4.95).setVisible(false);
     this.friend.arrowLabel = this.add.text(0, 0, net.friendName || '', style).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10).setVisible(false);
     this.friend.bub = this.textures.exists('bubble') ? this.add.image(0, 0, 'bubble').setDepth(5.4).setVisible(false) : null;
   }
@@ -3756,6 +3757,9 @@ class Play extends Phaser.Scene {
   }
 
   onNet(m) {
+    // an update your partner sent from the level before (their phone hadn't switched yet): it's in that level's
+    // coordinates (and a flying level's update means something else), so it would draw their frog in the wrong place
+    if (m.t === 's' && m.l && m.l !== this.stageId) return;
     const fr = this.friend;
     if (m.t === 's' && net.dropIn && this.box && this.box.body) { net.dropIn = false; this.box.body.reset(m.x, m.b - 17); } // dropped in: next to the host's frog
     if (m.t === 's' && m.p && !this.power && this.unicorn && !this.unicorn.met) this.meetUnicorn(false); // your partner already has the rainbow power
@@ -3764,7 +3768,7 @@ class Play extends Phaser.Scene {
       // (just after a level starts their phone can still be on the last win screen: that smile must not stick); faces() draws it
       fr.won = !!m.h;
       Object.assign(fr, { tx: m.x, tb: m.b, sx: m.sx, sy: m.sy, r: m.r, f: m.f, k: m.k, sh: m.sh, w: m.w });
-      if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; }
+      if (!fr.seen) { fr.x = m.x; fr.b = m.b; fr.seen = true; [fr.img, fr.label].forEach(o => o.setVisible(!fr.out)); }
     } else if (m.t === 'spit') this.spitFx(m.x, m.b, m.d, fr && fr.img, m.a);
     else if (m.t === 'eat') { const f = this.flyList[m.i]; if (f && f.active) { this.sparks.explode(10, f.x, f.y); f.destroy(); } }
     else if (m.t === 'flies') this.respawnFlies();
@@ -4671,7 +4675,7 @@ class Play extends Phaser.Scene {
     if (this.sendT <= 0) { // about 20 updates a second
       this.sendT = 50;
       const r2 = v => Math.round(v * 100) / 100;
-      send({ t: 's', p: this.power ? 1 : 0, x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean + (this.downed ? -1.55 * this.facing : 0)), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0, sh: this.shield ? 1 : 0, w: this.floatOn || this.wingShow ? 1 : 0 });
+      send({ t: 's', l: this.stageId, p: this.power ? 1 : 0, x: Math.round(f.x), b: Math.round(f.y), sx: r2(sx), sy: r2(sy), r: r2(this.lean + (this.downed ? -1.55 * this.facing : 0)), f: this.facing, h: this.done ? 1 : 0, k: this.rocketT > 0 ? 1 : 0, sh: this.shield ? 1 : 0, w: this.floatOn || this.wingShow ? 1 : 0 });
     }
     const fr = this.friend;
     if (!fr || !fr.seen) return;
@@ -5602,7 +5606,7 @@ class Flight extends Play {
   addFriend() {
     const r = this.makeRider(this.them, 4.8); r.ctn.setVisible(false);
     const label = this.add.text(0, 0, net.friendName || '', { fontFamily: FONT, fontSize: '20px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 5 }).setOrigin(0.5, 1).setAlpha(0.8).setDepth(4.95);
-    const stand = this.add.image(net.role === 'guest' ? 230 : 150, 400, this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(4.9);
+    const stand = this.add.image(net.role === 'guest' ? 230 : 150, 400, this.them).setOrigin(0.5, 1).setScale(SCALE).setDepth(4.9).setVisible(false); // shown once their updates say so
     this.friend = { r, label, stand, x: 0, b: 0, tx: 0, tb: 0, rot: 0, m: 0, seen: false };
   }
 
@@ -5616,6 +5620,7 @@ class Flight extends Play {
 
   onNet(m) {
     if (m.t === 'bub') { this.takeBubble(m.i, false); return; }
+    if (m.t === 's' && m.l && m.l !== this.stageId) return; // (from the level before: see Play.onNet)
     const fr = this.friend;
     if (m.t === 's') net.dropIn = false; // flying: everyone flies along together anyway
     if (m.t === 's' && fr) {
@@ -5810,7 +5815,7 @@ class Flight extends Play {
       if (this.sendT <= 0) {
         this.sendT = 50;
         const sf = this.standFrog; // the whole cutscene too: her coming down, you hopping on and off
-        send({ t: 's', x: Math.round(c.x), b: Math.round(c.y), r: Math.round(c.rotation * 100) / 100, m: this.mounted || this.leaving ? 1 : 0, i: this.inv > 0 ? 1 : 0,
+        send({ t: 's', l: this.stageId, x: Math.round(c.x), b: Math.round(c.y), r: Math.round(c.rotation * 100) / 100, m: this.mounted || this.leaving ? 1 : 0, i: this.inv > 0 ? 1 : 0,
           v: c.visible ? 1 : 0, fm: this.rider.frog.visible ? 1 : 0, sc: c.scaleX < 0 ? -1 : 1, sv: sf.visible ? 1 : 0, sx: Math.round(sf.x), sy: Math.round(sf.y), sh: sf.texture.key.endsWith('Happy') ? 1 : 0, sd: this.shield && this.mounted ? 1 : 0 });
       }
     }
