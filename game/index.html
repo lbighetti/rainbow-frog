@@ -6610,13 +6610,13 @@ Object.assign(Vaca.prototype, SurfRider, SpaceRocks);
 // ---------- skip a cutscene: fast-forward it (every step still happens, in order, so both phones end up the same) ----------
 const cutOn = sc => !!sc && sc.scene && sc.scene.isActive() && !sc.done && (sc.cut || sc.arriving || (sc.introStarted === true && !sc.introDone));
 const ffwd = (sc, on) => { if (!sc || !sc.time) return; const k = on ? 14 : 1; sc.time.timeScale = k; sc.tweens.timeScale = k; sc.ffwd = on; };
-let skipAsk = 0; // when a skip was asked for (by you or your partner): a cutscene starting in the next few seconds is skipped too
-const skipNow = mine => { skipAsk = Date.now(); if (mine) send({ t: 'skipCut' }); if (cutOn(net.scene)) ffwd(net.scene, true); $('skipCut').classList.remove('show'); };
+let skipAsk = 0, skipStage = null; // a skip covers the cutscenes that follow in the next 20 s of the same level (the sewer has two in a row)
+const skipNow = mine => { skipAsk = Date.now(); skipStage = net.scene && net.scene.stageId; if (mine) send({ t: 'skipCut' }); if (cutOn(net.scene)) ffwd(net.scene, true); $('skipCut').classList.remove('show'); };
 $('skipCut').addEventListener('click', () => skipNow(true));
 setInterval(() => {
   const sc = net.scene, on = cutOn(sc);
   if (sc && sc.ffwd && !on) ffwd(sc, false); // the cutscene is over: back to normal speed
-  if (on && !sc.ffwd && Date.now() - skipAsk < 4000) ffwd(sc, true);
+  if (on && !sc.ffwd && Date.now() - skipAsk < 20000 && sc.stageId === skipStage) ffwd(sc, true);
   $('skipCut').classList.toggle('show', on && !sc.ffwd);
 }, 150);
 const extraImgs = [['bee', beeSvg, 120, 144], ['beeWing', beeWingSvg, 60, 48], ['unicorn', unicornSvg, 280, 240], ['uniWing', uniWingSvg, 120, 80], ['tung', tungSvg, 128, 248], ['shark', sharkSvg, 290, 235], ['vaca', vacaSvg, 240, 252], ['tungBat', tungBatSvg, 40, 160], ['croc', crocSvg, 440, 352], ['crocOut', crocOutSvg, 440, 352]].map(([k, svg, w, h]) => loadImg(uri(svg)).then(img => [k, raster(img, w, h)]));
