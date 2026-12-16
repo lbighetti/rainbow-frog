@@ -3440,7 +3440,11 @@ class Play extends Phaser.Scene {
     // your partner is over a gap (mid-jump, or falling): come back on the last cloud before them instead,
     // or you'd drop straight into the gap and lose a heart the moment you're back
     const over = q => fr.x >= q.x - 10 && fr.x <= q.x + q.w + 10;
-    const solid = this.segs.some(over) || (this.movers || []).some(over) || (this.lakes || []).some(L => fr.x > L.x1 && fr.x < L.x2);
+    // (also something to stand on: a piece of junk that isn't sunk, a little rock or a black lava rock in the mountains.
+    // And never right by a black hole: it would pull you straight in)
+    const solid = !(this.holes || []).some(h => Math.hypot(h.x - fr.x, h.y - fr.b) < 230)
+      && (this.segs.some(over) || (this.movers || []).some(m => m.img.alpha > 0.5 && over(m)) || (this.lakes || []).some(L => fr.x > L.x1 && fr.x < L.x2)
+        || (this.obs || []).some(o => o.on && over(o)) || (this.hooks || []).some(h => Math.abs(fr.x - h.x) < 40));
     const at = this.aheadOfHouse(solid ? { x: fr.x, y: fr.b - 40 } : this.groundAt(fr.x));
     this.box.body.reset(at.x, at.y); this.inv = 1500; this.houseBackOff();
     this.checkpoint = this.groundAt(at.x); // a fall from here puts you back by your partner, not where you were before
