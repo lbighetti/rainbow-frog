@@ -4687,7 +4687,7 @@ class Play extends Phaser.Scene {
     // cutscenes that draw both frogs themselves: hide your partner's live frog meanwhile, or it shows twice
     if (!this.cut) this.cutCopies = false;
     const hide = !!(this.cut && this.cutCopies);
-    if (hide !== !!fr.hidByCut) { fr.hidByCut = hide; [fr.img, fr.label].forEach(o => o.setVisible(!hide)); }
+    if (hide !== !!fr.hidByCut) { fr.hidByCut = hide; [fr.img, fr.label].forEach(o => o.setVisible(!hide && !fr.out)); } // still hidden if they're out
     if (hide) { if (fr.bub) fr.bub.setVisible(false); if (fr.wing) fr.wing.setVisible(false); }
     if (fr.bub) fr.bub.setVisible(!!fr.sh).setPosition(fr.x, fr.b - 28).setRotation(this.t / 900).setScale(0.76);
     if (this.wingSetup) { if (!fr.wing) fr.wing = this.add.image(0, 0, 'bfWings').setDepth(4.89); this.placeWings(fr.wing, fr.x, fr.b, fr.r, !!fr.w && fr.img.visible && !fr.out); }
