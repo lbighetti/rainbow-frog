@@ -1176,10 +1176,10 @@ class Play extends Phaser.Scene {
       gap(240); c = rock(260, 390);
       circle(150, 150, 320, 7, 0.4); gap(40);
       c = rock(520, 410, 'cp'); bubble(c.x + 260, c.top - 90); this.holeFrom = c.x;
-      gap(200); hole(x - 100, 220); c = rock(260, 380); orbit(c.x + 130, c.top - 110, 70, 1.7);
-      lineX(320, 150, 320, 6); hole(x - 230, 160); gap(50); c = rock(240, 400);
-      gap(230); hole(x - 115, 250); c = rock(220, 340);
-      diag(300, 150, 400, 280, 6.5); gap(60); c = rock(260, 360); fly(c.x + 130, 250); hole(c.x + 360, 200);
+      gap(260); hole(x - 130, 510); c = rock(260, 380); orbit(c.x + 130, c.top - 110, 70, 1.7);
+      lineX(320, 150, 320, 6); hole(x - 230, 510); gap(50); c = rock(240, 400);
+      gap(260); hole(x - 130, 510); c = rock(220, 340);
+      diag(300, 150, 400, 280, 6.5); gap(60); c = rock(260, 360); fly(c.x + 130, 250); hole(c.x + 390, 510);
       gap(230); c = rock(240, 320); orbit(c.x + 120, c.top - 110, 70, -1.6);
       lineY(150, 260, 420, 5); gap(80);
       c = rock(420, 400, 'cp'); fly(c.x + 200, 300);
@@ -1790,9 +1790,9 @@ class Play extends Phaser.Scene {
       for (let k = 0; k < 5; k++) { g.lineStyle(4, [0x8b5bd6, 0x3f8fe0, 0xe8434a, 0xfcd440, 0x5cc35b][k], 0.6); g.beginPath(); g.arc(h.x, h.y, 26 + k * 16, t * (2 + k * 0.4) + k, t * (2 + k * 0.4) + k + 2.4); g.strokePath(); }
       g.fillStyle(0x000000).fillCircle(h.x, h.y, 26); g.lineStyle(3, 0xffffff, 0.5).strokeCircle(h.x, h.y, 28);
       const dx = h.x - bx, dy = h.y - (by - 10), d = Math.hypot(dx, dy) || 1;
-      if (!live || d > 290) return;
-      const k = 1 - d / 290;
-      this.box.x += dx / d * (0.3 + k) * 300 * s; this.box.y += dy / d * (0.3 + k) * 300 * s; // a real pull, but you can still run or rocket out
+      if (!live || d > 200) return; // they sit low in the gaps: a tug as you jump over, strong only if you fall in
+      const k = 1 - d / 200;
+      this.box.x += dx / d * (0.1 + k) * 230 * s; this.box.y += dy / d * (0.1 + k) * 230 * s; // a real pull, but you can still run or rocket out
       if (b.velocity.y > 0) b.setVelocityY(b.velocity.y * (1 - Math.min(1, 3 * k * s)));
       if (d < 38 && this.inv <= 0) { this.hurt(h.x); b.setVelocity(-Math.sign(dx || 1) * 320, -V0 * 0.9); this.inv = Math.max(this.inv, 1400); }
     });
@@ -5479,7 +5479,7 @@ class Flight extends Play {
   dropFriend() {
     const fr = this.friend;
     if (!fr) return;
-    fr.r.ctn.destroy(); fr.label.destroy(); fr.stand.destroy(); this.arrow.clear(); this.miniFriend.setVisible(false);
+    fr.r.ctn.destroy(); fr.label.destroy(); fr.stand.destroy(); if (fr.bub) fr.bub.destroy(); this.arrow.clear(); this.miniFriend.setVisible(false);
     this.friend = null;
     if (this.done && this.updateWin) this.updateWin();
   }
@@ -5489,7 +5489,7 @@ class Flight extends Play {
     const fr = this.friend;
     if (m.t === 's') net.dropIn = false; // flying: everyone flies along together anyway
     if (m.t === 's' && fr) {
-      Object.assign(fr, { tx: m.x, tb: m.b, rot: m.r, m: m.m, hurt: m.i, v: m.v, fm: m.fm, sc: m.sc, sv: m.sv, sx: m.sx, sy: m.sy, sh: m.sh });
+      Object.assign(fr, { tx: m.x, tb: m.b, rot: m.r, m: m.m, hurt: m.i, v: m.v, fm: m.fm, sc: m.sc, sv: m.sv, sx: m.sx, sy: m.sy, sh: m.sh, sd: m.sd });
       if (!fr.seen || Math.abs(m.x - fr.x) > 400) { fr.x = m.x; fr.b = m.b; }
       fr.seen = true;
     } else if (m.t === 'shot') this.ghostBolts.push({ img: this.add.image(m.x, m.y, 'rbBolt').setDepth(4.65).setAlpha(0.85) });
@@ -5606,8 +5606,8 @@ class Flight extends Play {
         for (let k = 0; k < 5; k++) { g.lineStyle(4, RAINBOW[k + 1], 0.6); g.beginPath(); g.arc(e.x, e.y, 26 + k * 16, this.t / 400 * (1 + k * 0.2) + k, this.t / 400 * (1 + k * 0.2) + k + 2.4); g.strokePath(); }
         g.fillStyle(0x000000).fillCircle(e.x, e.y, 26); g.lineStyle(3, 0xffffff, 0.5).strokeCircle(e.x, e.y, 28);
         const dx = e.x - hb.cx, dy = e.y - hb.cy, d = Math.hypot(dx, dy) || 1;
-        if (this.mounted && this.flying && !this.out && d < 250) {
-          const k = 1 - d / 250; this.px += dx / d * (0.3 + k) * 220 * dt / 1000; this.py += dy / d * (0.3 + k) * 220 * dt / 1000;
+        if (this.mounted && this.flying && !this.out && d < 190) { // fly wide around it and it barely pulls
+          const k = 1 - d / 190; this.px += dx / d * (0.1 + k) * 190 * dt / 1000; this.py += dy / d * (0.1 + k) * 190 * dt / 1000;
           if (d < 40) { this.hurtFly(e.y); this.vx = -dx / d * 650; this.vy = -dy / d * 650; }
         }
       } else {
@@ -5675,7 +5675,7 @@ class Flight extends Play {
         this.sendT = 50;
         const sf = this.standFrog; // the whole cutscene too: her coming down, you hopping on and off
         send({ t: 's', x: Math.round(c.x), b: Math.round(c.y), r: Math.round(c.rotation * 100) / 100, m: this.mounted || this.leaving ? 1 : 0, i: this.inv > 0 ? 1 : 0,
-          v: c.visible ? 1 : 0, fm: this.rider.frog.visible ? 1 : 0, sc: c.scaleX < 0 ? -1 : 1, sv: sf.visible ? 1 : 0, sx: Math.round(sf.x), sy: Math.round(sf.y), sh: sf.texture.key.endsWith('Happy') ? 1 : 0 });
+          v: c.visible ? 1 : 0, fm: this.rider.frog.visible ? 1 : 0, sc: c.scaleX < 0 ? -1 : 1, sv: sf.visible ? 1 : 0, sx: Math.round(sf.x), sy: Math.round(sf.y), sh: sf.texture.key.endsWith('Happy') ? 1 : 0, sd: this.shield && this.mounted ? 1 : 0 });
       }
     }
     if (fr && fr.seen) {
@@ -5685,6 +5685,8 @@ class Flight extends Play {
       fr.r.ctn.setVisible(shown).setPosition(fr.x, fr.b).setRotation(fr.rot || 0).setAlpha(fr.hurt ? (Math.floor(this.t / 90) % 2 ? 0.35 : 1) : 1);
       if (fr.sc) fr.r.ctn.scaleX = fr.sc * FL.S;
       fr.r.frog.setVisible(fr.fm === undefined ? true : !!fr.fm);
+      if (!fr.bub) fr.bub = this.add.image(0, 0, 'bubble').setDepth(5.5);
+      fr.bub.setVisible(shown && !!fr.sd && !!fr.m).setPosition(fr.x, fr.b - 64 * FL.S).setRotation(this.t / 900); // your partner's shield
       if (fr.sv !== undefined) { fr.stand.setVisible(!!fr.sv).setTexture(this.them + (fr.sh ? 'Happy' : '')); if (fr.sv) fr.stand.setPosition(fr.sx, fr.sy); }
       if (fr.m) { if (fr.sv === undefined) fr.stand.setVisible(false); if (Math.random() < 0.35 && !reduce) this.flyGas.emitParticleAt(fr.x - 44 * FL.S, fr.b - 46 * FL.S, 1); }
       fr.label.setVisible(!!fr.m).setPosition(fr.x, fr.b - 116 * FL.S);
