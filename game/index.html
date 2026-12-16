@@ -1570,6 +1570,9 @@ class Play extends Phaser.Scene {
   bossIntro(mine) {
     const B = this.boss; if (B.on || B.intro) return;
     B.intro = true; if (mine) send({ t: 'bossIn' });
+    // still out (your partner walked into the arena while you were out): back in now, next to them, so you hop
+    // over to your own lily pad with the cutscene instead of popping back in on their pad in the middle of it
+    if (this.out) { this.outT = 0; this.outStep(0); }
     const cam = this.cameras.main, b = this.box.body;
     this.cut = true; b.setVelocityX(0);
     // the frog hops over to a lily pad (a partner gets the other pad), hops happily, then has a drink
@@ -3434,7 +3437,11 @@ class Play extends Phaser.Scene {
     if (this.outT > 0) return;
     this.endOut();
     this.hearts = HEARTS; this.barfs = Math.max(this.barfs, this.power ? 2 : 0);
-    const at = this.aheadOfHouse({ x: fr.x, y: fr.b - 40 });
+    // your partner is over a gap (mid-jump, or falling): come back on the last cloud before them instead,
+    // or you'd drop straight into the gap and lose a heart the moment you're back
+    const over = q => fr.x >= q.x - 10 && fr.x <= q.x + q.w + 10;
+    const solid = this.segs.some(over) || (this.movers || []).some(over) || (this.lakes || []).some(L => fr.x > L.x1 && fr.x < L.x2);
+    const at = this.aheadOfHouse(solid ? { x: fr.x, y: fr.b - 40 } : this.groundAt(fr.x));
     this.box.body.reset(at.x, at.y); this.inv = 1500; this.houseBackOff();
     this.checkpoint = this.groundAt(at.x); // a fall from here puts you back by your partner, not where you were before
     this.sparks.explode(20, fr.x, fr.b - 20);
