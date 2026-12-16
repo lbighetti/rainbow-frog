@@ -3165,6 +3165,7 @@ class Play extends Phaser.Scene {
     this.clearShots(B);
     this.hearts = HEARTS; this.barfs = 3; this.shield = false; this.updateHearts(); this.updateHud();
     const b = this.box.body; b.reset(this.pondAt.x + (net.role === 'guest' ? 64 : -66), B.floor - 12); b.setVelocity(0, 0); this.inv = 1500;
+    this.inSea = false; this.wet = false; // Tralalero: back on the island, so the wall at the sea's edge mustn't push you straight back into the sea
     this.frog.setTexture(this.me);
     this.cameras.main.flash(300, 255, 255, 255); this.say('Try again!');
   }
