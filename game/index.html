@@ -98,6 +98,8 @@ body.nopower #bb{visibility:hidden}
 .stageBtn:focus-visible{outline:3px solid #3f8fe0;outline-offset:2px}
 #turn,#turnUp,#turnClimb{display:none;position:fixed;inset:0;z-index:20;background:#1f3a24;color:#e9f9d9;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
 #turn p,#turnUp p,#turnClimb p{margin:0;font-size:26px;font-weight:800;line-height:1.2}
+.turnTap{margin-top:6px;background:none;border:2px solid #e9f9d9;color:#e9f9d9;border-radius:999px;padding:10px 18px;font:inherit;font-size:17px;font-weight:800}
+body.skip-turn #turn,body.skip-turnUp #turnUp,body.skip-turnClimb #turnClimb{display:none!important} /* the phone didn't turn in 3 s (rotation lock?): carry on as it is */
 #turn svg,#turnUp svg,#turnClimb svg{width:120px;height:120px;animation:tilt 1.8s ease-in-out infinite}
 #turnUp svg,#turnClimb svg{animation-name:tiltUp}
 @keyframes tilt{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
@@ -129,9 +131,9 @@ body.flight .pad.l,body.flight #bj{visibility:hidden}
 <body>
 <div id="title" role="dialog" aria-modal="true" aria-label="Rainbow Frog"><div id="hero" role="img" aria-label="Rainbow Frog: the frog barfs a rainbow into a pond, the unicorn rockets up on a rainbow fart"></div><button class="btn" id="titlePlay">Play</button><p id="credits">A game by Mikkel Pessoa Bighetti (son)<br>&amp; Leandro Moraes Bighetti (dad).<br>For everyone!</p></div>
 <div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="card"><h2 id="pickTitle">Choose your frog</h2><div class="lobbyRow"><span>Your code <b id="menuCode">…</b></span><form id="menuJoin"><label for="menuJoinCode">Join a friend</label><input id="menuJoinCode" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Join</button></form></div><p id="menuNet" role="status"></p><p id="pickText"></p><label class="name">Your name <span>(optional)</span><input id="pickName" maxlength="12" autocomplete="nickname" spellcheck="false"></label><h3 id="levelTitle">Choose a level</h3><div class="carWrap" id="stagesWrap"><button class="carArrow" id="carL" type="button" aria-label="Previous level">‹</button><div class="stages" id="stages" role="group" aria-label="Level"></div><button class="carArrow" id="carR" type="button" aria-label="Next level">›</button></div><div class="frogs" id="frogs"></div><button class="btn" id="pickGo" disabled>Go!</button></div></div>
-<div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p></div>
-<div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p></div>
-<div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p></div>
+<div id="turnUp" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone upright<br>to choose and type 🐸</p><button class="turnTap" type="button">Screen won’t turn? Tap here</button></div>
+<div id="turnClimb" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Stage 2: turn your phone upright<br>to climb 🐸☁️</p><button class="turnTap" type="button">Screen won’t turn? Tap here</button></div>
+<div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#e9f9d9" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="6"/><circle cx="32" cy="50" r="2.5" fill="#e9f9d9" stroke="none"/></svg><p>Turn your phone sideways<br>to play 🐸🌈</p><button class="turnTap" type="button">Screen won’t turn? Tap here</button></div>
 <header><h1>Rainbow Frog</h1><p>Stick to move, jump button to jump, 🌈 button to spit a rainbow</p><div class="net"><span id="netStatus" role="status"></span><span class="code" id="myCode" hidden><span class="lbl">Your code</span> <b id="codeVal"></b></span><button class="btn" id="joinBtn">Join</button></div></header>
 <div id="game">
 <div id="waitTurn" role="status" hidden></div><div id="hud" hidden><span id="hudCode"></span><span id="hudMsg" role="status"></span></div>
@@ -662,8 +664,24 @@ setInterval(() => {
   if (w.textContent !== msg) w.textContent = msg;
   w.hidden = !msg;
 }, 200);
-if (screen.orientation) screen.orientation.addEventListener('change', orient);
-addEventListener('orientationchange', () => setTimeout(orient, 50));
+// rotation lock: a web page can't see it. So a turn screen gives up after 3 s and lets you play the way the phone is
+// (it comes back if you turn the phone later); and its button asks Android to turn the game itself (full screen + lock)
+const TURN_IDS = ['turn', 'turnUp', 'turnClimb'], turnSince = {};
+setInterval(() => TURN_IDS.forEach(id => {
+  const e = $(id), up = e && getComputedStyle(e).display !== 'none';
+  if (!up) { turnSince[id] = 0; return; }
+  turnSince[id] = turnSince[id] || Date.now();
+  if (Date.now() - turnSince[id] > 3000) { document.body.classList.add('skip-' + id); turnSince[id] = 0; }
+}), 250);
+const clearTurnSkips = () => TURN_IDS.forEach(id => document.body.classList.remove('skip-' + id));
+document.querySelectorAll('.turnTap').forEach(btn => btn.addEventListener('click', async e => {
+  e.stopPropagation();
+  const want = btn.parentElement.id === 'turn' ? 'landscape' : 'portrait';
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock(want); }
+  catch (err) { document.body.classList.add('skip-' + btn.parentElement.id); } // can't (iPhone): just carry on
+}));
+if (screen.orientation) screen.orientation.addEventListener('change', () => { clearTurnSkips(); orient(); });
+addEventListener('orientationchange', () => { clearTurnSkips(); setTimeout(orient, 50); });
 // while typing (keyboard up) never show the turn-upright screen
 addEventListener('focusin', e => { if (e.target.matches('input')) document.body.classList.add('typing'); });
 addEventListener('focusout', e => { if (e.target.matches('input')) document.body.classList.remove('typing'); });
