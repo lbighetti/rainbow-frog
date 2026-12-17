@@ -1019,9 +1019,15 @@ class Play extends Phaser.Scene {
     b.setMaxVelocity(RUN + 80, MAX_FALL).setCollideWorldBounds(true);
     if (this.lowG) b.setMaxVelocity(RUN + 80, MAX_FALL * 0.7);
     this.frog = this.add.image(120, 300, this.me).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
-    P.add.collider(this.box, this.ground);
+    // while the tongue slings you (and until your feet are above the rock you're heading for) you pass through rocks, so slinging from underneath doesn't bonk your head
+    const notSlinging = () => { const b = this.box.body;
+      if (this.grap && !this.grap.miss) return false;
+      if (this.slingTop != null) { if (b.velocity.y < 0 && b.bottom > this.slingTop + 2) return false; this.slingTop = null; }
+      return true; };
+    this.slingTop = null;
+    P.add.collider(this.box, this.ground, null, notSlinging);
     P.add.collider(this.box, this.rainbows);
-    P.add.collider(this.box, this.moving);
+    P.add.collider(this.box, this.moving, null, notSlinging);
     P.add.overlap(this.box, this.flies, (f, fly) => this.eat(fly));
     P.add.overlap(this.box, this.goal, () => this.reachHome());
     this.cps.forEach((c, i) => { c.i = i; if (!c.z.body) P.add.existing(c.z, true); P.add.overlap(this.box, c.z, () => this.reachCheckpoint(c)); }); // the zone needs a body to be touched
@@ -2701,7 +2707,7 @@ class Play extends Phaser.Scene {
     this.sq = { x: 0.75, y: 1.3 };
     if (d < 40 || G0.t > 650 || b.blocked.up || (b.blocked.left && dx < 0) || (b.blocked.right && dx > 0)) {
       const ux = G0.ux || dx / d, uy = G0.uy || dy / d, dir = G0.dir || Math.sign(ux) || 1; // let go: you keep flying along the tongue's line, no hop
-      b.setVelocity(dir * Math.max(Math.abs(ux) * 620, 220), Math.min(uy * 620, -60)); this.launchT = 120; this.grap = null; this.frog.setTexture(this.me); this.sq = { x: 1.25, y: 0.8 };
+      b.setVelocity(dir * Math.max(Math.abs(ux) * 620, 220), Math.min(uy * 620, -60)); this.launchT = 120; this.slingTop = G0.top; this.grap = null; this.frog.setTexture(this.me); this.sq = { x: 1.25, y: 0.8 };
       this.dust.explode(6, G0.tx, G0.top);
     }
     return true;
