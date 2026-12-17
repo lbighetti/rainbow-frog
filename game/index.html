@@ -956,7 +956,7 @@ if (joinParam) join(joinParam);
 
 // seeded random so the level is the same every time
 let seed = 7;
-const BRK = { A: 1.2, B: 2.3, S: 2.6, F: 1.3 }; // the meteor island cutscene (seconds after stepping on it): left tip hit, right tip hit, shatter, fall
+const BRK = { F: 1.3 }; // the meteor island: how long (s) the pieces take to drift apart into the path
 const GRAP_R = 380; // how far the tongue reaches (px)
 const SHARK_W = 1920; // Tralalero's sea: two screens wide
 const sharedT = () => (Date.now() % 1e8) / 1000;
@@ -1165,15 +1165,15 @@ class Play extends Phaser.Scene {
       // The pieces drift into a path across the gap: parkour to the end.
       const breaker = (top, far = 1000) => {
         const xa = x, N = 5, pw = 100, offs = [0, -30, 20, -45, 5], whole = island(N * pw, top, 'rock');
-        const brk = { xa, top, w: N * pw, t0: 0, i: this.breakers.length, whole, movers: [], hitA: false, hitB: false, shat: false, over: false };
+        const brk = { xa, top, w: N * pw, t0: 0, i: this.breakers.length, whole, movers: [], cracked: false, hitB: false, shatT: 0, started: false, over: false };
         this.breakers.push(brk);
         for (let k = 0; k < N; k++) {
           brk.movers.push(this.movers.length);
           this.addMover(pw, t => {
             const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N), ty = top + 110 + offs[k];
-            if (!brk.t0 || t < brk.t0 + BRK.A) return { x: x0, top, a: 0 }; // still one island
-            if (t < brk.t0 + BRK.S) return { x: x0 + (k === 0 && t > brk.t0 + BRK.A ? -6 : 0) + (k === N - 1 && t > brk.t0 + BRK.B ? 6 : 0), top, a: 1 }; // cracked, tips knocked off
-            const q = Phaser.Math.Clamp((t - brk.t0 - BRK.S) / BRK.F, 0, 1), e = 1 - Math.pow(1 - q, 3);
+            if (!brk.cracked) return { x: x0, top, a: 0 }; // still one island
+            if (!brk.shatT || t < brk.shatT) return { x: x0 + (k === 0 ? -6 : 0) + (k === N - 1 && brk.hitB ? 6 : 0), top, a: 1 }; // cracked, tips knocked off
+            const q = Phaser.Math.Clamp((t - brk.shatT) / BRK.F, 0, 1), e = 1 - Math.pow(1 - q, 3);
             return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 40 + Math.sin(t * 1.5 + k) * 5 * q, a: 1 };
           }, (key, w, i) => this.chunkTex(key, w, i));
           this.movers[this.movers.length - 1].z.body.enable = false; // the pieces only become solid when the island shatters
@@ -1440,12 +1440,14 @@ class Play extends Phaser.Scene {
       this.meadow = sg;
     } else if (sg.kind === 'lake') this.addLake(sg, z, this.nextLake);
     else if (sg.kind === 'home' && this.theme === 'space') {
-      const ax = sg.x + w - 60, ay = sg.top - 30;
-      this.surf = this.add.image(ax, ay, 'surfRock').setDepth(4.8);
-      if (!reduce) this.tweens.add({ targets: this.surf, y: ay - 10, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      this.pondAt = { x: ax, y: ay - 20 };
-      this.add.text(ax, ay - 120, 'Jump on! 🏄', { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 6 }).setOrigin(0.5).setDepth(3);
-      this.goal = this.add.zone(ax, ay - 40, 200, 110); this.physics.add.existing(this.goal, true);
+      // one surf asteroid per frog, the same as the ones you ride in the Space Ride
+      const two = !!net.conn, ax = sg.x + w - (two ? 150 : 90), ay = sg.top + 6, xs = two ? [ax - 75, ax + 75] : [ax];
+      this.surfs = xs.map((x0, i) => { const r = this.add.image(x0, ay, 'surfRock').setOrigin(0.5, 1).setFlipX(true).setScale(0.62 * FL.S).setDepth(4.8);
+        if (!reduce) this.tweens.add({ targets: r, y: ay - 10, duration: 900, delay: i * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); return r; });
+      this.surf = this.surfs[0];
+      this.pondAt = { x: ax, y: ay - 40 };
+      this.add.text(ax, ay - 150, 'Jump on! 🏄', { fontFamily: FONT, fontSize: '24px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 6 }).setOrigin(0.5).setDepth(3);
+      this.goal = this.add.zone(ax, ay - 60, two ? 280 : 200, 120); this.physics.add.existing(this.goal, true);
     } else if (sg.kind === 'home') {
       const px = sg.x + w - 190, py = sg.top + 14;
       this.pondAt = { x: px, y: py };
@@ -1733,9 +1735,8 @@ class Play extends Phaser.Scene {
     });
     this.bake('surfRock', 230, 120, g => { // the special asteroid: a big flat-topped rock with a rainbow glow
       RAINBOW.forEach((c, k) => g.fillStyle(c, 0.35).fillEllipse(115, 62, 220 - k * 8, 104 - k * 6));
-      g.fillStyle(0x1f1a33).fillEllipse(115, 64, 186, 80); g.fillStyle(0x8a8378).fillEllipse(115, 64, 178, 72);
-      g.fillStyle(0x6d675e).fillCircle(70, 72, 12).fillCircle(140, 82, 9).fillCircle(168, 62, 7); g.fillStyle(0xb0a99c).fillEllipse(115, 36, 150, 14);
-      g.fillStyle(0xffffff, 0.8).fillCircle(60, 44, 4).fillCircle(172, 46, 3);
+      this.drawAsteroid(g, 115, 40, 90, 64, 3, true); // the same cartoon rock as the floating ones
+      g.fillStyle(0xffffff, 0.8).fillCircle(56, 46, 4).fillCircle(176, 48, 3);
     });
     this.bake('meteor', 90, 60, g => {
       [[0xfcd440, 46], [0xf6913a, 36], [0xe8434a, 26]].forEach(([c, l], k) => g.fillStyle(c, 0.85).fillTriangle(60, 30 - 14 + k * 4, 60, 30 + 14 - k * 4, 60 - l - 20, 30));
@@ -1763,19 +1764,38 @@ class Play extends Phaser.Scene {
       g.fillStyle(0x1f1a33).fillRoundedRect(-4, -2, w + 8, 14, 6); g.fillStyle(0xb3add0).fillRoundedRect(0, 1, w, 8, 4); // the flat top you walk on
     });
   }
-  rockTex(key, w, i) {
-    return this.bake(key, w + 16, 80, g => {
-      g.translateCanvas(8, 0);
-      g.fillStyle(0x1f1a33).fillEllipse(w / 2, 50, w + 6, 44); g.fillStyle(0x8a8378).fillEllipse(w / 2, 50, w, 38);
-      g.fillStyle(0x6d675e).fillCircle(w * 0.3, 52, 7).fillCircle(w * 0.65, 58, 5).fillCircle(w * 0.8, 46, 4);
-      g.fillStyle(0xb0a99c).fillEllipse(w / 2, 36, w * 0.8, 8);
-    });
+  // a cartoon space rock, low-poly: facets lit from the top left, darker underneath, a few craters, a dark outline.
+  // flat = a platform (a flat top at y = top that you stand on); otherwise a lumpy round rock
+  drawAsteroid(g, cx, cy, rx, ry, seed, flat) {
+    const h = n => { const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const pts = [], N = flat ? 9 : 11;
+    if (flat) { // the top: nearly flat, the sides and bottom: a lumpy half
+      pts.push({ x: cx - rx, y: cy + 2 }, { x: cx - rx * 0.45, y: cy - 2 + h(1) * 3 }, { x: cx + rx * 0.1, y: cy - 1 }, { x: cx + rx * 0.6, y: cy - 2 + h(2) * 3 }, { x: cx + rx, y: cy + 3 });
+      for (let k = 1; k < N; k++) { const a = k / N * Math.PI, j = 0.82 + h(k + 3) * 0.24; pts.push({ x: cx + Math.cos(a) * rx * (k === 1 || k === N - 1 ? 0.97 : j), y: cy + Math.sin(a) * ry * j }); }
+    } else for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, j = 0.8 + h(k + 3) * 0.28; pts.push({ x: cx + Math.cos(a) * rx * j, y: cy + Math.sin(a) * ry * j }); }
+    // cartoon shading: a dark rim, a mid-tone body, and lit planes up and to the left (each a smaller copy of the outline)
+    const shrink = (k, ox, oy) => pts.map((q, n) => ({ x: ox + (q.x - ox) * k * (0.94 + h(n + 70) * 0.1), y: oy + (q.y - oy) * k * (0.94 + h(n + 80) * 0.1) }));
+    g.fillStyle(0x241d33).fillPoints(pts.map(q => ({ x: q.x + (q.x - cx) * 0.05, y: q.y + (q.y - cy) * 0.06 + 3 })), true); // the outline and a little shadow
+    g.fillStyle(0x463e5e).fillPoints(pts, true);
+    const lx = cx - rx * 0.12, ly = flat ? cy + ry * 0.2 : cy - ry * 0.1;
+    g.fillStyle(0x6c6488).fillPoints(shrink(0.82, lx - rx * 0.04, ly - ry * 0.06), true);
+    g.fillStyle(0x958db0).fillPoints(shrink(0.56, lx - rx * 0.14, ly - ry * 0.14), true);
+    g.fillStyle(0xc4bed9).fillPoints(shrink(0.26, lx - rx * 0.26, ly - ry * 0.2), true);
+    if (flat) { g.fillStyle(0xcfc9de).fillRoundedRect(cx - rx * 0.86, cy - 1, rx * 1.72, 6, 3); g.fillStyle(0x8e86a4).fillRect(cx - rx * 0.86, cy + 5, rx * 1.72, 2); } // the top you stand on
+    const nc = flat ? 3 : 3; // craters: a dark pit with a light lower rim
+    for (let k = 0; k < nc; k++) {
+      const ax = flat ? cx + (k - 1) * rx * 0.48 + (h(k + 40) - 0.5) * rx * 0.2 : cx + (h(k + 40) - 0.5) * rx * 0.9, ay = flat ? cy + ry * (0.28 + h(k + 50) * 0.22) * (k === 1 ? 1.4 : 1) : cy + (h(k + 50) - 0.5) * ry * 0.9;
+      const r = (flat ? ry * 0.16 : rx * 0.16) * (0.7 + h(k + 60) * 0.6);
+      g.fillStyle(0x9a93b0).fillEllipse(ax + r * 0.12, ay + r * 0.18, r * 2.2, r * 1.7);
+      g.fillStyle(0x3b3350).fillEllipse(ax, ay, r * 2, r * 1.5);
+    }
+    g.lineStyle(4, 0x241d33).strokePoints(pts, true);
   }
-  astTex() { // a grey space rock
-    if (!this.textures.exists('astRock')) this.bake('astRock', 100, 100, g => {
-      g.fillStyle(0x1f1a33).fillCircle(50, 50, 44); g.fillStyle(0x8a8378).fillCircle(50, 50, 40);
-      g.fillStyle(0x6d675e).fillCircle(36, 40, 10).fillCircle(62, 62, 8).fillCircle(64, 34, 6); g.fillStyle(0xb0a99c).fillCircle(34, 37, 4).fillCircle(60, 59, 3);
-    });
+  rockTex(key, w, i) { // the floating asteroids you ride
+    return this.bake(key, w + 16, 130, g => this.drawAsteroid(g, w / 2 + 8, 34, w / 2 + 2, Math.max(72, w * 0.5), i + 1, true));
+  }
+  astTex() { // a grey space rock (to shoot, and far off in the background)
+    if (!this.textures.exists('astRock')) this.bake('astRock', 100, 100, g => this.drawAsteroid(g, 50, 50, 42, 40, 7, false));
   }
   spaceBack() {
     this.add.rectangle(0, 0, VW, VH, 0x0b1030).setOrigin(0).setScrollFactor(0).setDepth(-10);
@@ -1832,55 +1852,13 @@ class Play extends Phaser.Scene {
     });
     // meteors (from the first space checkpoint on): a streak warns where one will fly, then it comes
     const mg = this.metG; mg.clear();
-    // the meteor island: step on it and the cutscene plays on both phones from the same moment (see BRK)
+    // the meteor island: whoever steps on it first starts the cutscene, on both phones
     this.breakers.forEach(k => {
-      const cx = k.xa + k.w / 2, mine = !this.out && !this.done;
       if (!k.t0) {
         if (live && (b.blocked.down || b.touching.down) && bx > k.xa + 20 && bx < k.xa + k.w - 20 && Math.abs(b.bottom - (k.top + 3)) < 14) { k.t0 = t; send({ t: 'brk', i: k.i, t0: t }); }
         return;
       }
-      if (k.over) return;
-      const e = t - k.t0, side = net.role === 'guest' && net.conn ? 1 : -1;
-      if (!k.started) { // both frogs onto the island, side by side, and hands off the controls
-        k.started = true; this.brkCut = true; this.grap = null;
-        if (mine) { b.reset(cx + side * 70, k.top - 40); this.facing = -side; }
-        this.movers.forEach((m, i) => { if (k.movers.includes(i)) m.z.body.enable = false; });
-      }
-      if (mine && e < BRK.S) { const hx = cx + side * 70; if (Math.abs(this.box.x - hx) > 4 || b.bottom > k.top + 10) b.reset(hx, k.top - 40); b.setVelocityX(0); }
-      // the two meteors: a target on each tip, then the hit
-      const strike = (at, tipX, from, key) => {
-        const q = (e - (at - 0.9)) / 0.9; if (q < 0 || q >= 1) return;
-        this.target(mg, tipX, k.top - 6, 50, 0.5 + 0.4 * Math.sin(this.t / 50));
-        if (!k[key]) k[key] = this.add.image(0, 0, 'meteor').setScale(1.8).setDepth(5.8).setRotation(Math.atan2(620, -from * 380));
-        k[key].setPosition(tipX + from * 380 * (1 - q), k.top - 20 - 620 * (1 - q)); if (Math.random() < 0.8) this.sparks.emitParticleAt(k[key].x, k[key].y - 30, 2);
-      };
-      const boom = (tipX, dir) => {
-        this.cameras.main.shake(320, 0.012); this.sparks.explode(30, tipX, k.top); this.dust.explode(16, tipX, k.top);
-        const c = this.add.circle(tipX, k.top, 34, 0xfcd440, 0.9).setDepth(5.9); this.tweens.add({ targets: c, scale: 3.4, alpha: 0, duration: 420, onComplete: () => c.destroy() });
-        const tex = this.movers[k.movers[dir < 0 ? 0 : k.movers.length - 1]].img.texture.key;
-        for (let j = 0; j < 3; j++) { // chunks of the tip fly off into space
-          const d = this.add.image(tipX, k.top + 20, tex).setScale(0.32 + j * 0.08).setDepth(1.1);
-          this.tweens.add({ targets: d, x: tipX + dir * (140 + j * 90), y: k.top + 260 + j * 80, angle: dir * (200 + j * 120), alpha: 0, duration: 1300 + j * 200, ease: 'Quad.in', onComplete: () => d.destroy() });
-        }
-      };
-      strike(BRK.A, k.xa + 40, -1, 'mA'); strike(BRK.B, k.xa + k.w - 40, 1, 'mB');
-      if (e >= BRK.A && !k.hitA) { k.hitA = true; if (k.mA) k.mA.destroy(); k.whole.img.setVisible(false); k.whole.z.body.enable = false; boom(k.xa + 40, -1); } // the island becomes its cracked pieces
-      if (e >= BRK.B && !k.hitB) { k.hitB = true; if (k.mB) k.mB.destroy(); boom(k.xa + k.w - 40, 1); }
-      if (e >= BRK.S && !k.shat) { // KRAK: it shatters, and the frogs fall with it
-        k.shat = true; this.cameras.main.shake(500, 0.016); this.dust.explode(30, cx, k.top + 20);
-        k.fallFrom = { x: this.box.x, y: this.box.y };
-      }
-      if (k.shat && mine && e < BRK.S + BRK.F) { // ride the fall down onto the first piece
-        const m0 = this.movers[k.movers[0]], q = Phaser.Math.Clamp((e - BRK.S) / BRK.F, 0, 1);
-        const tx = m0.x + m0.w / 2 + side * 18, ty = m0.top - 40;
-        b.reset(k.fallFrom.x + (tx - k.fallFrom.x) * q, k.fallFrom.y + (ty - k.fallFrom.y) * q - Math.sin(q * Math.PI) * 90);
-        this.sq = { x: 0.85, y: 1.15 };
-      }
-      if (e >= BRK.S + BRK.F && !k.over) { // over: the pieces are the path now
-        k.over = true; this.brkCut = false;
-        this.movers.forEach((m, i) => { if (k.movers.includes(i)) { m.z.body.enable = true; m.z.body.updateFromGameObject(); } });
-        if (mine) { const m0 = this.movers[k.movers[0]]; b.reset(m0.x + m0.w / 2 + side * 18, m0.top - 40); this.facing = 1; }
-      }
+      if (!k.started && !this.done) { k.started = true; this.breakIntro(k); }
     });
     const v = this.cameras.main.worldView;
     if (live && bx > this.meteorFrom) {
@@ -2523,6 +2501,102 @@ class Play extends Phaser.Scene {
   }
   // the start of the mountains: both frogs drop from space onto a cliff. The right-hand one (the host) cracks it, its half falls away,
   // and in a panic he shoots his tongue at the half that's left and pulls himself up. That's the new power: a tongue grapple
+  // the meteor island cutscene (Floating Islands): two meteors knock the tips off, it shatters, the frogs fall onto a piece below
+  breakIntro(k) {
+    const b = this.box.body, cx = k.xa + k.w / 2, top = k.top, guest = !!net.conn && net.role === 'guest', fr = this.friend;
+    const side = guest ? 1 : -1, withFriend = !!(net.conn && net.friendIn && fr && !fr.out), meIn = !this.out;
+    this.cut = true; this.cutCopies = true; this.grap = null; b.setVelocity(0, 0); b.enable = false; this.frog.setVisible(false);
+    if (this.helmet) this.helmet.setVisible(false);
+    const cam = this.cameras.main; cam.stopFollow();
+    const fx = this.add.graphics().setDepth(9), cg = this.add.graphics().setDepth(1.15);
+    const actor = (key, x, flip) => { const f = this.add.image(x, top + 3, key).setOrigin(0.5, 1).setScale(SCALE).setDepth(5).setFlipX(flip);
+      f.hel = this.helmet ? this.add.image(x, 0, 'helmet').setScale(0.6).setDepth(5.2) : null; return f; };
+    const fMe = meIn ? actor(this.me, cx + side * 60, side > 0) : null, fThem = withFriend ? actor(this.them, cx - side * 60, side < 0) : null;
+    const frogs = [fMe, fThem].filter(Boolean);
+    const helmets = () => frogs.forEach(f => { if (f.hel && f.active) { const r = f.rotation, d = f.displayHeight * 0.58; f.hel.setPosition(f.x + Math.sin(r) * d, f.y - Math.cos(r) * d).setRotation(r); } }); // every frame, so they stay on the heads
+    this.events.on('postupdate', helmets);
+    const T = ms => reduce ? Math.min(ms, 60) : ms, at = (ms, fn) => this.time.delayedCall(T(ms), fn);
+    const look = (x, y, z, ms, ease = 'Sine.easeInOut') => { cam.pan(x, y, T(ms), ease, true); cam.zoomTo(z, T(ms), ease, true); };
+    const face = key => frogs.forEach(f => f.setTexture((f === fMe ? this.me : this.them) + key));
+    // the manga look: black bars, focus lines
+    const st = { bars: 0, lines: null };
+    this.tweens.add({ targets: st, bars: 1, duration: T(500) });
+    const fxEv = this.time.addEvent({ delay: 70, loop: true, callback: () => {
+      const v = cam.worldView, z = cam.zoom; fx.clear();
+      if (st.lines) { const { x, y, r } = st.lines(), R = Math.hypot(v.width, v.height);
+        for (let j = 0; j < 34; j++) { const a = Math.random() * Math.PI * 2, r1 = r * (0.9 + Math.random() * 0.5), w = (0.01 + Math.random() * 0.02);
+          fx.fillStyle(0xffffff, 0.55).fillTriangle(x + Math.cos(a - w) * R, y + Math.sin(a - w) * R, x + Math.cos(a + w) * R, y + Math.sin(a + w) * R, x + Math.cos(a) * r1, y + Math.sin(a) * r1); } }
+      const h = 34 / z * st.bars; if (h > 0.5) fx.fillStyle(0x000000).fillRect(v.x - 10, v.y - 10, v.width + 20, h + 10).fillRect(v.x - 10, v.bottom - h, v.width + 20, h + 10);
+    } });
+    const sfx = (msg, x, y, size = 46, ang = -8, color = '#ffffff', stay = 700) => {
+      const t = this.add.text(x, y, msg, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color, stroke: '#1f2a33', strokeThickness: 9 }).setOrigin(0.5).setDepth(9.5).setAngle(ang).setScale(reduce ? 1 : 2.2);
+      if (!reduce) this.tweens.add({ targets: t, scale: 1, duration: 160, ease: 'Back.out' });
+      this.tweens.add({ targets: t, alpha: 0, y: y - 20, delay: T(stay), duration: 350, onComplete: () => t.destroy() });
+    };
+    const bang = f => { const t = this.add.text(f.x, f.y - 100, '!!', { fontFamily: FONT, fontSize: '40px', fontStyle: '800', color: '#e8434a', stroke: '#ffffff', strokeThickness: 7 }).setOrigin(0.5).setDepth(9.4);
+      if (!reduce) this.tweens.add({ targets: t, y: t.y - 14, duration: 140, yoyo: true });
+      this.tweens.add({ targets: t, alpha: 0, delay: T(800), duration: 300, onComplete: () => t.destroy() }); };
+    // a meteor: a red target on the tip, it streaks in, BOOM, chunks of the tip fly off
+    const meteor = (tipX, from, word, done) => {
+      const tg = this.add.graphics().setDepth(5.45), m = this.add.image(tipX + from * 520, top - 760, 'meteor').setScale(2).setDepth(5.8).setRotation(Math.atan2(760, -from * 520));
+      const blink = this.time.addEvent({ delay: 60, loop: true, callback: () => { tg.clear(); this.target(tg, tipX, top - 6, 46, 0.5 + 0.4 * Math.sin(this.t / 50)); } });
+      st.lines = () => ({ x: tipX, y: top - 10, r: 120 });
+      this.tweens.add({ targets: m, x: tipX, y: top - 10, duration: T(750), ease: 'Quad.in', onUpdate: () => { if (Math.random() < 0.8) this.sparks.emitParticleAt(m.x - from * 20, m.y - 30, 2); }, onComplete: () => {
+        m.destroy(); blink.remove(); tg.destroy(); st.lines = null;
+        cam.shake(320, 0.014); if (!reduce) cam.flash(120, 255, 240, 200); this.sparks.explode(30, tipX, top); this.dust.explode(16, tipX, top);
+        const c = this.add.circle(tipX, top, 34, 0xfcd440, 0.9).setDepth(5.9); this.tweens.add({ targets: c, scale: 3.4, alpha: 0, duration: T(420), onComplete: () => c.destroy() });
+        sfx(word, tipX - from * 120, top - 130, 52, from * 10, '#fcd440');
+        const tex = this.movers[k.movers[from < 0 ? 0 : k.movers.length - 1]].img.texture.key;
+        for (let j = 0; j < 3; j++) { const d = this.add.image(tipX, top + 20, tex).setScale(0.32 + j * 0.08).setDepth(1.1);
+          this.tweens.add({ targets: d, x: tipX + from * (140 + j * 90), y: top + 260 + j * 80, angle: from * (200 + j * 120), alpha: 0, duration: T(1300 + j * 200), ease: 'Quad.in', onComplete: () => d.destroy() }); }
+        face('Shock'); frogs.forEach(bang);
+        done();
+      } });
+    };
+
+    // 1. close in on the frogs on the island
+    look(cx, top - 90, 1.5, 700);
+    // 2. a meteor for the left tip...
+    at(800, () => { look(cx - 60, top - 130, 1.3, 400); meteor(k.xa + 40, -1, 'KABOOM!', () => { k.cracked = true; k.whole.img.setVisible(false); k.whole.z.body.enable = false; }); });
+    // 3. ...and one for the right
+    at(2100, () => { look(cx + 60, top - 130, 1.3, 400); meteor(k.xa + k.w - 40, 1, 'BOOM!', () => { k.hitB = true; }); });
+    // 4. KRAK! it cracks all over
+    at(3300, () => {
+      look(cx, top - 70, 1.8, 220, 'Back.easeOut'); cam.shake(380, 0.012); this.dust.explode(14, cx, top);
+      cg.lineStyle(5, 0x241d33); for (let j = 1; j < k.movers.length; j++) { const x0 = k.xa + j * 100; cg.beginPath(); cg.moveTo(x0, top + 2); cg.lineTo(x0 - 6, top + 22); cg.lineTo(x0 + 5, top + 46); cg.lineTo(x0 - 4, top + 70); cg.strokePath(); }
+      sfx('KRAK!!', cx, top - 150, 58, -10);
+      st.lines = () => ({ x: cx, y: top - 30, r: 170 }); at(450, () => { st.lines = null; });
+    });
+    // 5. it shatters: the pieces drift apart, the frogs fall with them onto the first one
+    at(4100, () => {
+      cg.destroy(); k.shatT = sharedT(); face('Open'); sfx('WAAAH!', cx, top - 120, 40, 8, '#ffffff', 900);
+      this.movers.forEach((m, i) => { if (k.movers.includes(i)) { m.z.body.enable = true; m.z.body.updateFromGameObject(); } });
+      const m0 = this.movers[k.movers[0]], p = { q: 0 };
+      frogs.forEach(f => { f.from = { x: f.x, y: f.y }; f.dx = f === fMe ? side * 18 : -side * 18; });
+      look(k.xa + 140, top + 20, 1.35, 1300);
+      this.tweens.add({ targets: p, q: 1, duration: T(BRK.F * 1000), ease: 'Sine.easeIn', onUpdate: () => frogs.forEach(f => {
+        f.setPosition(f.from.x + (m0.x + m0.w / 2 + f.dx - f.from.x) * p.q, f.from.y + (m0.top + 5 - f.from.y) * p.q - Math.sin(p.q * Math.PI) * 70).setAngle(Math.sin(p.q * Math.PI * 3) * 12); }),
+        onComplete: () => {
+          frogs.forEach(f => { f.setAngle(0); this.dust.explode(6, f.x, f.y); }); cam.shake(160, 0.006); face('Happy');
+          sfx('PHEW!', m0.x + m0.w / 2, m0.top - 130, 40, 6, '#6cc04a', 800);
+          // 6. back out to the game
+          at(1000, () => {
+            look((fMe || frogs[0] || m0).x + 110, cam.midPoint.y - 20, 1, 600);
+            this.tweens.add({ targets: st, bars: 0, duration: T(500) });
+            at(650, () => {
+              fxEv.remove(); fx.destroy();
+              const m = this.movers[k.movers[0]];
+              if (meIn) { this.frog.setVisible(true); b.enable = true; b.reset(m.x + m.w / 2 + side * 18, m.top - 40); b.setVelocity(0, 0); this.facing = 1; }
+              else b.enable = true;
+              this.events.off('postupdate', helmets); frogs.forEach(f => { if (f.hel) f.hel.destroy(); f.destroy(); });
+              cam.setZoom(1).startFollow(this.box, true, 0.1, 0.05, -110, 40);
+              k.over = true; this.cut = false;
+            });
+          });
+        } });
+    });
+  }
+
   rockIntro() {
     const bb = $('bb'); if (!bb.dataset.svg) bb.dataset.svg = bb.innerHTML;
     bb.innerHTML = '<span class="tongueBtn">👅</span>'; bb.setAttribute('aria-label', 'Tongue grapple');
@@ -4603,21 +4677,31 @@ class Play extends Phaser.Scene {
 
   // the end of the space islands: hop onto the special asteroid and surf away on it, into the Space Ride
   surfAway() {
-    const b = this.box.body, R = this.surf, guest = net.role === 'guest';
+    const b = this.box.body, guest = net.role === 'guest', two = this.surfs.length > 1, fr = this.friend;
+    const myR = two && guest ? this.surfs[1] : this.surfs[0], theirR = two ? (guest ? this.surfs[0] : this.surfs[1]) : null;
     b.setVelocity(0, 0).setGravityY(0); b.enable = false;
     if (this.waitText) this.waitText.destroy();
-    this.tweens.killTweensOf(R);
+    this.surfs.forEach(r => this.tweens.killTweensOf(r));
     this.frog.setTexture(this.me + 'Happy');
-    const spot = () => ({ x: R.x + (guest ? 34 : -34), y: R.y - 26 }), from = { x: this.box.x, y: b.bottom }, p = { k: 0 };
-    this.tweens.add({ targets: p, k: 1, duration: reduce ? 0 : 380, ease: 'Sine.inOut', onUpdate: () => { const s = spot(); b.reset(from.x + (s.x - from.x) * p.k, from.y + (s.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 70 - 17); this.facing = 1; }, onComplete: () => {
-      this.sq = { x: 1.3, y: 0.75 }; this.sparks.explode(16, R.x, R.y - 30);
+    // a rider: the same rock and surf stance as in the Space Ride
+    const rider = (R, key) => {
+      const frog = this.add.image(-6, -46, key + 'Happy').setOrigin(0.5, 1).setScale(SCALE).setFlipX(true).setRotation(0.12);
+      const ctn = this.add.container(R.x, R.y, [frog]).setDepth(4.9).setScale(-FL.S, FL.S); return ctn;
+    };
+    const go = () => {
+      this.frog.setVisible(false); if (this.helmet) this.helmet.setAlpha(0); this.cut = true; this.cutCopies = true; // the riders take over from the frogs
+      const riders = [[myR, rider(myR, this.me)]];
+      if (theirR && fr) riders.push([theirR, rider(theirR, this.them)]);
+      this.sparks.explode(16, myR.x, myR.y - 30);
       this.cameras.main.stopFollow();
       this.say('Surf\'s up! 🏄');
-      const trail = this.time.addEvent({ delay: 40, loop: true, callback: () => { if (!reduce) this.rocketFx(R.x - 90, R.y + 10); } });
-      this.tweens.add({ targets: R, x: R.x + 1300, y: R.y - 260, angle: -8, duration: reduce ? 0 : 2400, ease: 'Quad.in', delay: 300,
-        onUpdate: () => { const s = spot(); b.reset(s.x, s.y - 17); this.lean = -0.25; },
-        onComplete: () => trail.remove() });
-    } });
+      riders.forEach(([R, c], i) => {
+        const trail = this.time.addEvent({ delay: 40, loop: true, callback: () => { if (!reduce) this.rocketFx(R.x - 70, R.y - 30); } });
+        this.tweens.add({ targets: [R, c], x: '+=1300', y: '-=260', angle: -8, duration: reduce ? 0 : 2400, ease: 'Quad.in', delay: 300 + i * 150, onComplete: () => trail.remove() });
+      });
+    };
+    const spot = { x: myR.x - 6 * FL.S, y: myR.y - 46 * FL.S }, from = { x: this.box.x, y: b.bottom }, p = { k: 0 };
+    this.tweens.add({ targets: p, k: 1, duration: reduce ? 0 : 380, ease: 'Sine.inOut', onUpdate: () => { b.reset(from.x + (spot.x - from.x) * p.k, from.y + (spot.y - from.y) * p.k - Math.sin(p.k * Math.PI) * 70 - 17); this.facing = 1; }, onComplete: go });
     this.time.delayedCall(reduce ? 400 : 1600, () => {
       this.add.text(this.cameras.main.width / 2, 150, (this.friend ? 'You both surf away!' : 'You surf away!') + '\n' + this.stageInfo.prompt, { fontFamily: FONT, fontSize: '34px', fontStyle: '800', color: '#fff8e6', align: 'center', stroke: INK, strokeThickness: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
       this.tapToGo(() => { if (!this.done || !this.scene.isActive()) return; send({ t: 'stage', s: this.stageInfo.next }); goStage(this.stageInfo.next); });
@@ -6581,7 +6665,7 @@ class Vaca extends Croc {
   init() { seed = 71; this.arena = true; }
   create() {
     super.create();
-    document.querySelector('header p').textContent = 'Vaca Saturno Saturnita: shoot her when she shrinks! Dodge the milk meteors, and fly back after the MUUU';
+    document.querySelector('header p').textContent = 'Vaca Saturno Saturnita: shoot her when she shrinks! Dodge the meteors, and fly back after the MUUU';
     this.stageId = 'vaca'; this.lvl = 'vaca';
     this.stageInfo = { win: ['You beat Vaca Saturno Saturnita!', 'You both beat her!'], next: 'rock', prompt: 'Tap for ' + lvlName('rock') };
     this.bossName.setText('Vaca Saturno Saturnita');
@@ -6637,8 +6721,8 @@ class Vaca extends Croc {
     const s = Math.min(dt, 50) / 1000, hb = this.hitbox(), g = this.vg.clear(), live = !this.out && this.mounted && !this.landing;
     this.milks = this.milks.filter(m => {
       if (m.dead) return false;
-      if (m.warn > 0) { m.warn -= dt; for (let y = 120; y < VH; y += 34) g.fillStyle(0xffffff, 0.35 + 0.3 * Math.sin(this.t / 60)).fillCircle(m.x, y, 4); if (m.warn <= 0) m.img = this.add.image(m.x, -30, 'milk').setDepth(4.6); return true; }
-      m.y += 640 * s; m.img.setPosition(m.x + Math.sin(m.y / 40) * 6, m.y).setRotation(Math.sin(m.y / 80) * 0.3);
+      if (m.warn > 0) { m.warn -= dt; for (let y = 120; y < VH; y += 34) g.fillStyle(0xff4a3d, 0.35 + 0.3 * Math.sin(this.t / 60)).fillCircle(m.x, y, 4); if (m.warn <= 0) m.img = this.add.image(m.x, -30, 'meteor').setDepth(4.6).setScale(0.9).setRotation(Math.PI / 2); return true; }
+      m.y += 640 * s; m.img.setPosition(m.x, m.y); if (!reduce && Math.random() < 0.7) this.sparks.emitParticleAt(m.x + Phaser.Math.Between(-8, 8), m.y - 34, 1); // a real meteor, straight down with a fiery tail
       if (live && Math.abs(m.x - hb.cx) < 44 && Math.abs(m.y - hb.cy) < 44) { this.boom(m.x, m.y, 0.6); m.img.destroy(); this.hurtFly(m.y); return false; }
       if (m.y > VH + 50) { m.img.destroy(); return false; }
       return true;
