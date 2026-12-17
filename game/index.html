@@ -1182,17 +1182,18 @@ class Play extends Phaser.Scene {
       // cutscene plays: a meteor knocks off one tip, another the other tip, the island shatters and you fall onto a piece far below.
       // The pieces drift into a path across the gap: parkour to the end.
       const breaker = (top, far = 1000) => {
-        const xa = x, N = 5, pw = 100, offs = [0, -30, 20, -45, 5], whole = island(N * pw, top, 'rock');
+        const xa = x, N = 5, pw = 100, offs = [0, -80, 40, -120, -20], dxs = [0, -20, -30, -10, -20], whole = island(N * pw, top, 'rock');
         const brk = { xa, top, w: N * pw, t0: 0, i: this.breakers.length, whole, movers: [], cracked: false, hitB: false, shatT: 0, started: false, over: false };
         this.breakers.push(brk);
         for (let k = 0; k < N; k++) {
           brk.movers.push(this.movers.length);
           this.addMover(pw, t => {
-            const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N), ty = top + 110 + offs[k];
+            const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N) + dxs[k], ty = top + 110 + offs[k];
             if (!brk.cracked) return { x: x0, top, a: 0 }; // still one island
             if (!brk.shatT || t < brk.shatT) return { x: x0 + (k === 0 ? -6 : 0) + (k === N - 1 && brk.hitB ? 6 : 0), top, a: 1 }; // cracked, tips knocked off
             const q = Phaser.Math.Clamp((t - brk.shatT) / BRK.F, 0, 1), e = 1 - Math.pow(1 - q, 3);
-            return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 40 + Math.sin(t * 1.5 + k) * 5 * q, a: 1 };
+            const s = t - brk.shatT, mv = [[0, 5, 1.5], [0, 55, 0.9], [50, 0, 0.7], [40, 30, 0.8], [0, -50, 1.1]][k]; // after the break each piece floats its own way: still, up and down, side to side, in a loop
+            return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30 + mv[0] * Math.sin(s * mv[2]) * q, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 40 + mv[1] * Math.sin(s * mv[2] + (mv[0] && mv[1] ? Math.PI / 2 : 0)) * q, a: 1 };
           }, (key, w, i) => this.chunkTex(key, w, i));
           this.movers[this.movers.length - 1].z.body.enable = false; // the pieces only become solid when the island shatters
         }
@@ -1787,19 +1788,19 @@ class Play extends Phaser.Scene {
   drawAsteroid(g, cx, cy, rx, ry, seed, flat) {
     const h = n => { const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
     const pts = [], N = flat ? 9 : 11;
-    if (flat) { // the top: nearly flat, the sides and bottom: a lumpy half
-      pts.push({ x: cx - rx, y: cy + 2 }, { x: cx - rx * 0.45, y: cy - 2 + h(1) * 3 }, { x: cx + rx * 0.1, y: cy - 1 }, { x: cx + rx * 0.6, y: cy - 2 + h(2) * 3 }, { x: cx + rx, y: cy + 3 });
-      for (let k = 1; k < N; k++) { const a = k / N * Math.PI, j = 0.82 + h(k + 3) * 0.24; pts.push({ x: cx + Math.cos(a) * rx * (k === 1 || k === N - 1 ? 0.97 : j), y: cy + Math.sin(a) * ry * j }); }
+    if (flat) { // a whole round rock (no sliced top): its peak is about where you stand (cy), the rest curves down and round
+      const R = Math.min(ry * 0.62, 48), oy = cy + R * 0.92;
+      for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k / 12 * Math.PI * 2, j = k === 0 ? 1 : 0.84 + h(k + 3) * 0.2; pts.push({ x: cx + Math.cos(a) * rx * j, y: oy + Math.sin(a) * R * j }); }
+      cy = oy; ry = R; // shade and dot craters around the middle of the rock
     } else for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, j = 0.8 + h(k + 3) * 0.28; pts.push({ x: cx + Math.cos(a) * rx * j, y: cy + Math.sin(a) * ry * j }); }
     // cartoon shading: a dark rim, a mid-tone body, and lit planes up and to the left (each a smaller copy of the outline)
     const shrink = (k, ox, oy) => pts.map((q, n) => ({ x: ox + (q.x - ox) * k * (0.94 + h(n + 70) * 0.1), y: oy + (q.y - oy) * k * (0.94 + h(n + 80) * 0.1) }));
     g.fillStyle(0x241d33).fillPoints(pts.map(q => ({ x: q.x + (q.x - cx) * 0.05, y: q.y + (q.y - cy) * 0.06 + 3 })), true); // the outline and a little shadow
     g.fillStyle(0x463e5e).fillPoints(pts, true);
-    const lx = cx - rx * 0.12, ly = flat ? cy + ry * 0.2 : cy - ry * 0.1;
+    const lx = cx - rx * 0.12, ly = cy - ry * 0.1;
     g.fillStyle(0x6c6488).fillPoints(shrink(0.82, lx - rx * 0.04, ly - ry * 0.06), true);
     g.fillStyle(0x958db0).fillPoints(shrink(0.56, lx - rx * 0.14, ly - ry * 0.14), true);
     g.fillStyle(0xc4bed9).fillPoints(shrink(0.26, lx - rx * 0.26, ly - ry * 0.2), true);
-    if (flat) { g.fillStyle(0xcfc9de).fillRoundedRect(cx - rx * 0.86, cy - 1, rx * 1.72, 6, 3); g.fillStyle(0x8e86a4).fillRect(cx - rx * 0.86, cy + 5, rx * 1.72, 2); } // the top you stand on
     const nc = flat ? 3 : 3; // craters: a dark pit with a light lower rim
     for (let k = 0; k < nc; k++) {
       const ax = flat ? cx + (k - 1) * rx * 0.48 + (h(k + 40) - 0.5) * rx * 0.2 : cx + (h(k + 40) - 0.5) * rx * 0.9, ay = flat ? cy + ry * (0.28 + h(k + 50) * 0.22) * (k === 1 ? 1.4 : 1) : cy + (h(k + 50) - 0.5) * ry * 0.9;
@@ -2575,7 +2576,7 @@ class Play extends Phaser.Scene {
     // 1. close in on the frogs on the island
     look(cx, top - 90, 1.5, 700);
     // 2. a meteor for the left tip...
-    at(800, () => { look(cx - 60, top - 130, 1.3, 400); meteor(k.xa + 40, -1, 'KABOOM!', () => { k.cracked = true; k.whole.img.setVisible(false); k.whole.z.body.enable = false; }); });
+    at(800, () => { look(cx - 60, top - 130, 1.3, 400); meteor(k.xa + 40, -1, 'KABOOM!', () => { k.cracked = true; k.whole.img.setVisible(false); k.whole.z.body.enable = false; this.segs = this.segs.filter(q => q !== k.whole); this.checkpoint = this.groundAt(k.xa - 1); /* a fall now puts you back on the island before */ }); });
     // 3. ...and one for the right
     at(2100, () => { look(cx + 60, top - 130, 1.3, 400); meteor(k.xa + k.w - 40, 1, 'BOOM!', () => { k.hitB = true; }); });
     // 4. KRAK! it cracks all over
@@ -2746,7 +2747,7 @@ class Play extends Phaser.Scene {
     }
     // lava balls: a spot in the lava bubbles and glows, then shoots a ball of magma up and it falls back. Dodge it!
     // Same clock on both screens, so in co-op you both see the same balls
-    if (!this.vents) { this.vents = []; let n = 0; this.lavas.forEach(([x1, x2]) => { for (let vx = x1 + 150; vx < x2 - 60; vx += 280 + (n * 97) % 90) { const q = n++ * 0.6180339887 % 1; this.vents.push({ x: vx, per: 3.4 + q * 1.4, ph: q * 7, H: 210 + ((n * 53) % 120), img: null }); } }); }
+    if (!this.vents) { this.vents = []; let n = 0; this.lavas.forEach(([x1, x2]) => { for (let vx = x1 + 150; vx < x2 - 60; vx += 280 + (n * 97) % 90) { const q = n++ * 0.6180339887 % 1; if (this.obs.some(o => vx > o.x - 60 && vx < o.x + o.w + 60)) continue; /* never under a black rock: it would knock you off it */ this.vents.push({ x: vx, per: 3.4 + q * 1.4, ph: q * 7, H: 210 + ((n * 53) % 120), img: null }); } }); }
     const T = sharedT(), view = this.cameras.main.worldView, WARN = 0.9, FLY = 1.5;
     this.vents.forEach(v => {
       const k = ((T + v.ph) % v.per) - (v.per - WARN - FLY); // < 0: quiet, 0..WARN: warning, then flying
@@ -4776,7 +4777,7 @@ class Play extends Phaser.Scene {
 
     if (onGround) {
       this.coyote = COYOTE;
-      const seg = this.segs.find(g => this.box.x >= g.x && this.box.x <= g.x + g.w);
+      const seg = this.segs.find(g => this.box.x >= g.x && this.box.x <= g.x + g.w && Math.abs(b.bottom - g.top) < 24); // the one you're standing on, not one above or below
       if (seg) this.checkpoint = { x: Phaser.Math.Clamp(this.box.x, seg.x + 40, seg.x + seg.w - 40), y: seg.top - 60 };
     } else this.coyote -= dt;
     this.buffer = jumpHit ? BUFFER : this.buffer - dt;
