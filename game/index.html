@@ -5421,7 +5421,7 @@ class Flight extends Play {
     this.makeHud('Flies', 0);
     this.flyCount = this.add.text(this.hud.x + this.hud.width + 14, 10, '0 / ' + this.flyList.length, { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 8 }).setScrollFactor(0).setDepth(10);
     // minimap under the hearts: start to home, checkpoint dots, a little head per frog
-    const mx0 = VW - 196, mx1 = VW - 24, my = 82, x0 = 600, span = FL.HX - x0;
+    const mx0 = VW - 196, mx1 = VW - 24, my = 82, x0 = 600, span = (this.HX || FL.HX) - x0;
     this.miniAt = x => mx0 + (mx1 - mx0) * Phaser.Math.Clamp((x - x0) / span, 0, 1);
     const mg = this.miniG = this.add.graphics().setScrollFactor(0).setDepth(10);
     mg.lineStyle(8, 0x1f3a24).lineBetween(mx0, my, mx1, my).lineStyle(4, 0xffffff).lineBetween(mx0, my, mx1, my);
@@ -5484,6 +5484,14 @@ class Flight extends Play {
       g.fillStyle(key === 'star5' ? 0xfcd440 : 0xffffff).fillPoints(pts, true);
       g.fillStyle(0xffffff, 0.7).fillCircle(18, 17, 3);
     }));
+    if (!this.textures.exists('star5r')) { // a passed checkpoint: the star painted with a diagonal rainbow
+      const T = this.textures.createCanvas('star5r', 44, 44), c = T.getContext();
+      const star = k => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 9 : 20) * k; c[i ? 'lineTo' : 'moveTo'](22 + Math.cos(a) * r, 22 + Math.sin(a) * r); } c.closePath(); };
+      c.fillStyle = '#1f3a24'; star(1.18); c.fill();
+      c.save(); star(1); c.clip(); const w = 80 / RAINBOW.length;
+      RAINBOW.forEach((col, k) => { c.fillStyle = '#' + col.toString(16).padStart(6, '0'); const a = 4 + k * w; c.beginPath(); c.moveTo(a, 0); c.lineTo(a + w + 1, 0); c.lineTo(a + w + 1 - 44, 44); c.lineTo(a - 44, 44); c.closePath(); c.fill(); });
+      c.restore(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(18, 17, 3, 0, Math.PI * 2); c.fill(); T.refresh();
+    }
   }
 
   // the unicorn with a frog on her back, facing right; the container's origin is at her feet
@@ -5568,11 +5576,11 @@ class Flight extends Play {
 
     // build it
     this.isle('isleStart', 200, 400, 420);
-    this.pondAt = { x: FL.HX + 40, y: 409 }; // (no home island any more: she flies on, into the boss)
+    this.pondAt = { x: (this.HX || FL.HX) + 40, y: 409 }; // (no home island any more: she flies on, into the boss)
     this.walls = this.walls.map((w, i) => this.darkWall(i, w.x, w.w, w.h, w.top));
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'fly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
-    [0.3, 0.68].forEach(f => this.bubblePair(Math.round(FL.HX * f), 230, 0)); // two shields along the way (one each in co-op)
+    [0.3, 0.68].forEach(f => this.bubblePair(Math.round((this.HX || FL.HX) * f), 230, 0)); // two shields along the way (one each in co-op)
     this.enemies.forEach((e, i) => {
       e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0;
       e.hp = e.type === 'storm' ? 3 : 1;
@@ -5870,8 +5878,10 @@ class Flight extends Play {
     const k = this.keys;
 
     // the camera glides right by itself; it stops at the home island
-    const STOP = FL.HX - 560;
-    if ((this.flying || this.out) && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + FL.SCROLL * s);
+    const STOP = (this.HX || FL.HX) - 560;
+    // Space Ride: a little faster past every checkpoint (worked out from where the screen is, so both phones agree)
+    const SCROLL = FL.SCROLL * (this.speedUp ? 1 + this.speedUp * (this.cps || []).filter(c => c.x < this.scrollX + VW / 2).length : 1);
+    if ((this.flying || this.out) && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + SCROLL * s);
     if (this.out && !this.arena) this.outStep(dt); // (the boss fights run their own, after the boss moves)
     cam.scrollX = this.scrollX;
     this.starsBg.tilePositionX = this.scrollX * 0.03;
@@ -5886,7 +5896,7 @@ class Flight extends Play {
       if (len < 0.12) ax = ay = 0;
       const ease = Math.min(1, s * 7);
       this.vx += (ax * FL.MAXV - this.vx) * ease; this.vy += (ay * FL.MAXV - this.vy) * ease;
-      this.px += (this.vx + FL.SCROLL * (this.scrollX < STOP && !this.arena ? 1 : 0)) * s; this.py += this.vy * s;
+      this.px += (this.vx + SCROLL * (this.scrollX < STOP && !this.arena ? 1 : 0)) * s; this.py += this.vy * s;
       const minX = this.scrollX + 70, maxX = this.scrollX + VW - 90;
       if (this.px < minX) { this.px = minX; this.vx = Math.max(0, this.vx); }
       if (this.px > maxX) { this.px = maxX; this.vx = Math.min(0, this.vx); }
@@ -6015,7 +6025,7 @@ class Flight extends Play {
         if (cp.got || this.px < cp.x) return;
         cp.got = true; this.checkpoint = Math.max(this.checkpoint || 0, cp.x); send({ t: 'fcp', x: cp.x }); // checkpoints count for both of you
         this.hearts = Math.min(HEARTS, this.hearts + 1); this.updateHearts();
-        cp.stars.forEach((st, k) => { st.setTexture('star5w').setTint(RAINBOW[k % RAINBOW.length]).setAlpha(1); this.sparks.explode(5, st.x, st.y); }); // the column of stars turns into a rainbow
+        cp.stars.forEach(st => { st.setTexture('star5r').clearTint().setAlpha(1); this.sparks.explode(5, st.x, st.y); }); // every star turns rainbow
         this.say('Checkpoint! +1 ❤');
       });
     }
@@ -6583,7 +6593,7 @@ class Fall extends Climb {
 // ---------- Level 14: the space ride (a shooter on the unicorn): shoot asteroids and gates, dodge meteors and black holes ----------
 class SpaceRide extends Flight {
   constructor() { super('space2'); }
-  init() { seed = 61; }
+  init() { seed = 61; this.HX = 21900; this.speedUp = 0.1; } // a long ride: 6 checkpoints, 10% faster after each
   create() {
     super.create();
     this.stageId = 'space2'; this.lvl = 'space2';
@@ -6635,16 +6645,39 @@ class SpaceRide extends Flight {
     hole(10650, 410); rocks(10750, 180, 2, 140); meteor(10950, 140);
     gate(11250); hole(11550, 210); rock(11650, 430); meteor(11850, 150);
     gate(12050); arc(12250, 300, 5, 50); heart(12350, 200);
+    cp(12700);
+    // faster now: walls, holes and gates
+    rocks(12950, 200, 3, 120, 50); arc(13000, 430, 4, 30); rock(13250, 330);
+    hole(13450, 300); gate(13700); meteor(13850, 140); arc(13800, 300, 4, 0);
+    rock(14050, 180, 10); rock(14050, 310, 10); rock(14050, 440, 10); arc(14200, 300, 4, 0);
+    gate(14450); hole(14700, 200); rock(14750, 430); meteor(14850, 150); heart(14850, 320);
+    cp(15000);
+    // meteor showers and gates close together
+    meteor(15300, 130); meteor(15450, 170); gate(15650); arc(15750, 300, 5, 40);
+    rocks(15950, 180, 3, 110, 70); hole(16250, 430); meteor(16350, 140); rock(16400, 260);
+    gate(16550); arc(16650, 320, 3, 0); gate(16850);
+    rock(17050, 200); rock(17080, 430); meteor(17150, 150);
+    cp(17300);
+    // a maze of black holes
+    hole(17600, 200); hole(17900, 430); arc(17700, 330, 4, 0); rock(17800, 120);
+    gate(18150); meteor(18300, 140); rocks(18450, 250, 3, 110, 60);
+    hole(18800, 300); arc(18900, 150, 4, -30); arc(18900, 460, 4, 30);
+    rock(19100, 170, 10); rock(19100, 300, 10); rock(19100, 430, 10); meteor(19300, 150); heart(19450, 300);
+    cp(19600);
+    // the last stretch: everything at once
+    gate(19900); meteor(20050, 140); hole(20250, 250); rocks(20350, 420, 2, 120);
+    gate(20600); meteor(20750, 160); meteor(20850, 130); arc(20700, 300, 5, 50);
+    rock(21000, 200); rock(21000, 440); gate(21200); arc(21350, 300, 5, 40); heart(21400, 250);
     // more asteroids everywhere
     rocks(1200, 260, 2, 140, 60); rocks(1650, 420, 2, 120, -60); rock(2250, 320); rock(3150, 250);
     rock(4100, 450); rock(4500, 300); rocks(5350, 200, 2, 120, 200); rock(6200, 180);
     rock(7050, 430); rock(7300, 300); rock(7980, 200); rock(8000, 440); rock(9550, 420);
     rock(10450, 200); rock(11050, 420); rock(11880, 260);
     this.srocks = [];
-    this.pondAt = { x: FL.HX + 40, y: 409 };
+    this.pondAt = { x: (this.HX || FL.HX) + 40, y: 409 };
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'dfly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
-    [0.3, 0.68].forEach(f => this.bubblePair(Math.round(FL.HX * f), 230, 0));
+    [0.3, 0.68].forEach(f => this.bubblePair(Math.round((this.HX || FL.HX) * f), 230, 0));
     this.metG = this.add.graphics().setDepth(5.8); this.holeG = this.add.graphics().setDepth(3.3);
     this.enemies.forEach((e, i) => {
       e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp;
