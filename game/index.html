@@ -1177,7 +1177,7 @@ class Play extends Phaser.Scene {
       this.W = x + 40; this.rockBack(); return;
     }
     if (this.lvl === 'space') { // space: rocks and drifting asteroids, low gravity; meteors from a third of the way, black holes in the last third
-      this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = []; this.breakers = [];
+      this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = []; this.breakers = []; this.hots = []; this.hotFrom = 1e9; this.hotTo = 1e9;
       // an island that's a dead end (the next one is much too far, even in low gravity). It looks like any island. Step on it and a
       // cutscene plays: a meteor knocks off one tip, another the other tip, the island shatters and you fall onto a piece far below.
       // The pieces drift into a path across the gap: parkour to the end.
@@ -1231,7 +1231,19 @@ class Play extends Phaser.Scene {
       lineY(150, 260, 420, 5); gap(80);
       c = rock(420, 400, 'cp'); fly(c.x + 200, 300);
       gap(140); breaker(380); fly(x - 500, 230); fly(x - 260, 250);
-      c = rock(640, 410, 'home');
+      // the burning asteroids (Mikkel's idea): step on one and a meteor hits it straight away and sets it on fire. Keep moving:
+      // standing in the fire costs a heart every few seconds. Five asteroids and an island, three times; the last island is a checkpoint
+      c = rock(300, 410); this.hotFrom = x;
+      const hotRock = (w, top) => { const j = this.hots.length, m = this.movers.length; drift(w, (x0, t) => ({ x: x0, top: top + Math.sin(t * 1.3 + j) * 6 })); x += w;
+        this.hots.push({ i: j, m, lit: false, hitAt: 0, fireUntil: 0, met: null }); };
+      [[[150, 380], [130, 320], [140, 400], [130, 300], [150, 370]],
+       [[130, 340], [140, 260], [130, 360], [120, 290], [140, 400]],
+       [[130, 330], [120, 250], [140, 350], [120, 270], [130, 380]]].forEach((five, r) => {
+        five.forEach(([w, top], k) => { gap(k ? 120 + ((r * 5 + k) * 37) % 50 : 150); hotRock(w, top); if (k === 2) fly(x - 200, top - 120); });
+        gap(150); c = rock(r === 2 ? 420 : 280, 400, r === 2 ? 'cp' : undefined); if (r < 2) fly(c.x + c.w / 2, 300);
+      });
+      this.hotTo = x;
+      gap(140); c = rock(640, 410, 'home');
       this.W = x + 40; this.spaceBack(); return;
     }
     if (this.lvl === 'sewer') { // the sewers: a toxic river between cement banks. Ride the floating junk; don't fall in
@@ -1853,6 +1865,43 @@ class Play extends Phaser.Scene {
     const p = this.add.image(x, y + 6, this.textures.exists('gas') ? 'gas' : 'dust').setDepth(4.9).setScale(0.4).setTint(RAINBOW[Math.floor(Math.random() * 6)]);
     this.tweens.add({ targets: p, y: y + 50, scale: 1, alpha: 0, duration: 500, onComplete: () => p.destroy() });
   }
+  // the burning asteroids: whoever steps on one first calls in a meteor (on both phones); it sets the rock on fire for a while
+  strikeHot(h) {
+    if (h.lit) return; h.lit = true;
+    const M = this.movers[h.m]; h.met = { t: 0, warn: 300, fly: 380, sx: M.x + M.w / 2 + 520, sy: M.top - 640, img: null };
+  }
+  hotStep(t, dt, live, mg) {
+    if (!this.hots || !this.hots.length) return;
+    const b = this.box.body, bx = this.box.x, onGround = b.blocked.down || b.touching.down, now = this.time.now;
+    if (!this.burnFx) this.burnFx = this.add.particles(0, 0, 'dust', { speed: { min: 40, max: 130 }, angle: { min: 245, max: 295 }, gravityY: -160, scale: { start: 1.1, end: 0 }, alpha: { start: 1, end: 0 }, lifespan: 750, tint: [0xfcd440, 0xf6913a, 0xe8434a], emitting: false }).setDepth(5.6);
+    let onFire = false, onRock = false;
+    this.hots.forEach(h => {
+      const M = this.movers[h.m], cx = M.x + M.w / 2, on = live && onGround && bx > M.x - 6 && bx < M.x + M.w + 6 && Math.abs(b.bottom - (M.top + 3)) < 16;
+      if (on) onRock = true;
+      if (on && !h.lit) { this.strikeHot(h); send({ t: 'hot', i: h.i }); }
+      const m = h.met;
+      if (m) { // the mark, very short, then the meteor, very fast
+        m.t += dt;
+        if (m.t < m.warn) { const a = 0.5 + 0.4 * Math.sin(this.t / 30); this.target(mg, cx, M.top, 30, a); for (let k = 0; k < 14; k++) mg.fillStyle(0xff4a3d, a).fillCircle(cx + (m.sx - cx) * k / 14, M.top + (m.sy - M.top) * k / 14, 4); }
+        else {
+          const q = Math.min(1, (m.t - m.warn) / m.fly);
+          if (!m.img) m.img = this.add.image(m.sx, m.sy, 'meteor').setDepth(5.8).setScale(1.3).setRotation(Math.atan2(M.top - m.sy, cx - m.sx));
+          m.img.setPosition(m.sx + (cx - m.sx) * q, m.sy + (M.top - m.sy) * q); this.sparks.emitParticleAt(m.img.x, m.img.y, 1);
+          if (q >= 1) { m.img.destroy(); h.met = null; h.fireUntil = now + 8000; this.cameras.main.shake(140, 0.006); this.sparks.explode(18, cx, M.top); this.burnFx.explode(16, cx, M.top); M.img.setTint(0xffb08a); }
+        }
+      }
+      if (h.fireUntil) {
+        if (now > h.fireUntil) { h.fireUntil = 0; h.lit = false; M.img.clearTint(); } // burnt out: it can be hit again
+        else { this.burnFx.emitParticleAt(M.x + 10 + Math.random() * (M.w - 20), M.top + 4, 2); if (on) onFire = true; }
+      }
+    });
+    // standing in the fire: a heart every 2.5 seconds (a little hop, not a knock into space). Solid ground cools you down
+    if (onFire) {
+      this.burnT = (this.burnT || 0) + dt;
+      if (this.burnT >= 2500) { this.burnT = 0; const h0 = this.hearts; this.hurt(bx); this.say('Hot hot hot! 🔥');
+        if (this.hearts < h0 && this.hearts > 0) { b.setVelocity(0, -320); this.inv = Math.min(this.inv, 600); } }
+    } else if (!onRock && onGround) this.burnT = 0;
+  }
   spaceStep(t, dt) {
     if (this.bgRocks) this.bgRocks.forEach(r => r.img.setY(r.y0 + Math.sin(t * 0.5 + r.ph) * 8).setRotation(r.img.rotation + r.spin * dt / 1000));
     const b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, live = !this.done && !this.cut && !this.brkCut && !this.downed && !this.out;
@@ -1880,7 +1929,8 @@ class Play extends Phaser.Scene {
       if (!k.started && !this.done) { k.started = true; this.breakIntro(k); }
     });
     const v = this.cameras.main.worldView;
-    if (live && bx > this.meteorFrom) {
+    this.hotStep(t, dt, live, mg);
+    if (live && bx > this.meteorFrom && !(bx > this.hotFrom - 200 && bx < this.hotTo + 100)) {
       this.metT = (this.metT || 1500) - dt;
       if (this.metT <= 0) {
         this.metT = 2200 + Math.random() * 1200;
@@ -3942,6 +3992,7 @@ class Play extends Phaser.Scene {
     else if (m.t === 'tng') this.fTongue = { x: m.x, y: m.y, until: this.t + 500 };
     else if (m.t === 'cp') { const c = this.cps && this.cps[m.i]; if (c && c.z) this.reachCheckpoint(c, false); }
     else if (m.t === 'ccp') { const c = this.cps && this.cps[m.i]; if (c && c.p) this.reachCheckpoint(c, false); } // the climb and the fall
+    else if (m.t === 'hot' && this.hots && this.hots[m.i]) this.strikeHot(this.hots[m.i]);
     else if (m.t === 'brk' && this.breakers) { const k = this.breakers[m.i]; if (k && (!k.t0 || m.t0 < k.t0)) k.t0 = m.t0; }
     else if (m.t === 'roachGo' && this.boss) this.boss.t0 = this.boss.t0 ? Math.min(this.boss.t0, m.t0) : m.t0;
     else if (m.t === 'sharkMark' && this.boss && this.boss.kind === 'shark') { const B = this.boss; B.lockN = m.n; B.diveX = m.x; }
