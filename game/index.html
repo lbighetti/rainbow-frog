@@ -1073,7 +1073,7 @@ class Play extends Phaser.Scene {
     if (this.theme && this.theme !== 'rock') this.sky.forEach(c => c.setVisible(false));
     if (this.lvl === 'sewer') { this.addFleeRoach(); this.setupWings(); this.showerIntro(); }
     if (this.lvl === 'rock') { this.hud.setVisible(false); this.icons.forEach(ic => ic.setVisible(false)); this.rockIntro(); }
-    if (this.lowG) this.addHelmets();
+    this.helmet = null; if (this.lowG) this.addHelmets();
     this.events.on('postupdate', this.place, this);
     this.events.once('shutdown', () => this.events.off('postupdate', this.place, this));
   }
@@ -1782,7 +1782,10 @@ class Play extends Phaser.Scene {
   }
   addHelmets() {
     this.helmet = this.add.image(0, 0, 'helmet').setDepth(5.2).setScale(0.6);
+    if (this.helmetHook) return; // the scene is reused between levels: hook in once, and only draw helmets while in space
+    this.helmetHook = true;
     this.events.on('postupdate', () => {
+      if (!this.lowG || !this.helmet || !this.helmet.active) return;
       const f = this.frog; this.helmet.setPosition(f.x, f.y - f.displayHeight * 0.58).setVisible(f.visible).setRotation(f.rotation);
       const fr = this.friend;
       if (fr && fr.img) { if (!fr.helmet) fr.helmet = this.add.image(0, 0, 'helmet').setDepth(5.1).setScale(0.6); fr.helmet.setPosition(fr.img.x, fr.img.y - fr.img.displayHeight * 0.58).setVisible(fr.img.visible); }
@@ -3707,13 +3710,13 @@ class Play extends Phaser.Scene {
   }
 
   fly(x, y, id = this.flyList.length, pop = false, free = false) {
-    const f = this.flies.create(x, y, 'fly').setScale(0.5).setDepth(4);
+    const f = this.flies.create(x, y, this.theme === 'space' ? 'dfly' : 'fly').setScale(this.theme === 'space' ? 0.55 : 0.5).setDepth(4); // space has only the green dragon-winged flies
     f.id = id; this.flyList[id] = f; this.flySpots[id] = { x, y };
     f.body.setSize(60, 50);
     // level flies use the seeded random; respawned ones must not, so both players' levels stay identical
     const wob = pop || free ? Math.random() * 300 : rnd(0, 300);
     if (!reduce) this.tweens.add({ targets: f, y: y - 12, duration: 500 + wob, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    if (pop && !reduce) { this.tweens.add({ targets: f, scale: { from: 0, to: 0.5 }, duration: 300, ease: 'Back.out' }); this.sparks.explode(6, x, y); }
+    if (pop && !reduce) { this.tweens.add({ targets: f, scale: { from: 0, to: f.scale }, duration: 300, ease: 'Back.out' }); this.sparks.explode(6, x, y); }
   }
 
   // bring back every eaten fly when someone goes back to the start, on both screens
@@ -3761,7 +3764,7 @@ class Play extends Phaser.Scene {
   dropFriend() {
     if (!this.friend) return;
     if (this.friend.wing) this.friend.wing.destroy();
-    this.friend.img.destroy(); this.friend.label.destroy(); this.friend.arrowLabel.destroy(); if (this.friend.bub) this.friend.bub.destroy(); this.friend = null; this.arrow.clear();
+    this.friend.img.destroy(); this.friend.label.destroy(); this.friend.arrowLabel.destroy(); if (this.friend.bub) this.friend.bub.destroy(); if (this.friend.helmet) this.friend.helmet.destroy(); this.friend = null; this.arrow.clear();
     if (this.waitText) this.waitText.destroy();
     this.tryWin();
   }
