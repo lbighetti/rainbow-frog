@@ -956,6 +956,7 @@ if (joinParam) join(joinParam);
 
 // seeded random so the level is the same every time
 let seed = 7;
+const BRK = { A: 1.2, B: 2.3, S: 2.6, F: 1.3 }; // the meteor island cutscene (seconds after stepping on it): left tip hit, right tip hit, shatter, fall
 const GRAP_R = 380; // how far the tongue reaches (px)
 const SHARK_W = 1920; // Tralalero's sea: two screens wide
 const sharedT = () => (Date.now() % 1e8) / 1000;
@@ -968,7 +969,7 @@ class Play extends Phaser.Scene {
   // knocked-out / out-for-a-moment state here: a new stage always starts with your frog standing up.
   resetRespawnState() {
     this.downed = false; this.reviveT = 0; this.helpT = 0; this.reviveG = null;
-    this.out = false; this.outT = 0; this.outText = null; this.wipedAt = 0; this.wiping = false;
+    this.out = false; this.outT = 0; this.outText = null; this.wipedAt = 0; this.wiping = false; this.brkCut = false;
     this.safe = null; this.safeI = -1; this.spin = 0; this.drinkR = 0; this.sipY = 0; this.hopY = 0; this.launchT = 0; this.thrownT = 0; this.inv = 0;
     // and normal speed: a level that changed (or restarted) while a skipped cutscene was fast-forwarding would
     // otherwise play its own opening cutscene fast-forwarded on this phone only
@@ -1159,17 +1160,24 @@ class Play extends Phaser.Scene {
     }
     if (this.lvl === 'space') { // space: rocks and drifting asteroids, low gravity; meteors from a third of the way, black holes in the last third
       this.theme = 'space'; this.lowG = 0.55; this.spaceTextures(); this.holes = []; this.orbiters = []; this.meteors = []; this.breakers = [];
-      // an island that's a dead end (the next one is much too far, even in low gravity). Step on it and a meteor comes for it:
-      // it breaks the island into pieces that float apart into a path across the gap
+      // an island that's a dead end (the next one is much too far, even in low gravity). It looks like any island. Step on it and a
+      // cutscene plays: a meteor knocks off one tip, another the other tip, the island shatters and you fall onto a piece far below.
+      // The pieces drift into a path across the gap: parkour to the end.
       const breaker = (top, far = 1000) => {
-        const xa = x, N = 5, pw = 100, offs = [0, -30, 20, -45, 5], brk = { xa, top, w: N * pw, t0: 0, hit: false, i: this.breakers.length };
+        const xa = x, N = 5, pw = 100, offs = [0, -30, 20, -45, 5], whole = island(N * pw, top, 'rock');
+        const brk = { xa, top, w: N * pw, t0: 0, i: this.breakers.length, whole, movers: [], hitA: false, hitB: false, shat: false, over: false };
         this.breakers.push(brk);
-        for (let k = 0; k < N; k++) this.addMover(pw, t => {
-          const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N), ty = top + offs[k];
-          if (!brk.t0 || t < brk.t0 + 1) return { x: x0, top };
-          const q = Phaser.Math.Clamp((t - brk.t0 - 1) / 1.4, 0, 1), e = 1 - Math.pow(1 - q, 3);
-          return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 70 + Math.sin(t * 1.5 + k) * 5 * q };
-        }, (key, w, i) => this.chunkTex(key, w, i));
+        for (let k = 0; k < N; k++) {
+          brk.movers.push(this.movers.length);
+          this.addMover(pw, t => {
+            const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N), ty = top + 110 + offs[k];
+            if (!brk.t0 || t < brk.t0 + BRK.A) return { x: x0, top, a: 0 }; // still one island
+            if (t < brk.t0 + BRK.S) return { x: x0 + (k === 0 && t > brk.t0 + BRK.A ? -6 : 0) + (k === N - 1 && t > brk.t0 + BRK.B ? 6 : 0), top, a: 1 }; // cracked, tips knocked off
+            const q = Phaser.Math.Clamp((t - brk.t0 - BRK.S) / BRK.F, 0, 1), e = 1 - Math.pow(1 - q, 3);
+            return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 40 + Math.sin(t * 1.5 + k) * 5 * q, a: 1 };
+          }, (key, w, i) => this.chunkTex(key, w, i));
+          this.movers[this.movers.length - 1].z.body.enable = false; // the pieces only become solid when the island shatters
+        }
         x = xa + N * pw + far;
       };
       const rock = (w, top, kind = 'rock') => island(w, top, kind);
@@ -1412,10 +1420,10 @@ class Play extends Phaser.Scene {
       for (let xx = 20; xx < w - 10; xx += rnd(40, 70)) { g.lineBetween(xx, 12, xx - 4, 5); g.lineBetween(xx, 12, xx + 4, 4); }
       for (let xx = 40; xx < w - 20; xx += rnd(70, 120)) { g.fillStyle(rnd(0, 1) < 0.5 ? 0xf49ab0 : 0xfcd440).fillCircle(xx, 8, 3.5); }
     });
-    this.add.image(sg.x - ox, sg.top - oy + 5, key).setOrigin(0, 0).setDepth(1); // islands stay still
+    sg.img = this.add.image(sg.x - ox, sg.top - oy + 5, key).setOrigin(0, 0).setDepth(1); // islands stay still
     rnd(0, 1); rnd(0, 1);
     const z = this.add.zone(sg.x + w / 2, sg.top + 30, w, 50);
-    this.ground.add(z);
+    this.ground.add(z); sg.z = z;
     if (this.lvl === 'w2-4') Object.assign(z.body.checkCollision, { down: false, left: false, right: false }); // Lily Pad Sea: no edge to bump into when you jump out of the water
     // ponds: start, checkpoint and home
     if (sg.kind === 'start') {
@@ -1808,7 +1816,7 @@ class Play extends Phaser.Scene {
   }
   spaceStep(t, dt) {
     if (this.bgRocks) this.bgRocks.forEach(r => r.img.setY(r.y0 + Math.sin(t * 0.5 + r.ph) * 8).setRotation(r.img.rotation + r.spin * dt / 1000));
-    const b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, live = !this.done && !this.cut && !this.downed && !this.out;
+    const b = this.box.body, bx = this.box.x, by = this.box.y, s = dt / 1000, live = !this.done && !this.cut && !this.brkCut && !this.downed && !this.out;
     this.orbiters.forEach(o => { if (!o.f.active) return; const a = t * o.speed + o.ph, x = o.cx + o.R * Math.cos(a), y = o.cy + o.R * 0.7 * Math.sin(a); o.f.setPosition(x, y).setFlipX(Math.cos(a) * o.speed > 0); o.f.body.reset(x, y); });
     // black holes: a swirl that pulls you in. The middle costs a heart and spits you out
     const g = this.holeG; g.clear();
@@ -1824,25 +1832,54 @@ class Play extends Phaser.Scene {
     });
     // meteors (from the first space checkpoint on): a streak warns where one will fly, then it comes
     const mg = this.metG; mg.clear();
-    // the island breaker: step on it, a target, a big meteor, crack: the pieces float apart into a path
+    // the meteor island: step on it and the cutscene plays on both phones from the same moment (see BRK)
     this.breakers.forEach(k => {
-      const cx = k.xa + k.w / 2;
+      const cx = k.xa + k.w / 2, mine = !this.out && !this.done;
       if (!k.t0) {
         if (live && (b.blocked.down || b.touching.down) && bx > k.xa + 20 && bx < k.xa + k.w - 20 && Math.abs(b.bottom - (k.top + 3)) < 14) { k.t0 = t; send({ t: 'brk', i: k.i, t0: t }); }
         return;
       }
-      const e = t - k.t0;
-      if (e < 1) {
-        this.target(mg, cx, k.top - 10, 70, 0.5 + 0.4 * Math.sin(this.t / 50));
-        if (!k.img) k.img = this.add.image(0, 0, 'meteor').setScale(2.2).setDepth(5.8).setRotation(Math.atan2(700, -420));
-        k.img.setPosition(cx + 420 * (1 - e), k.top - 20 - 700 * (1 - e)); if (Math.random() < 0.8) this.sparks.emitParticleAt(k.img.x + 30, k.img.y - 40, 2);
-        return;
+      if (k.over) return;
+      const e = t - k.t0, side = net.role === 'guest' && net.conn ? 1 : -1;
+      if (!k.started) { // both frogs onto the island, side by side, and hands off the controls
+        k.started = true; this.brkCut = true; this.grap = null;
+        if (mine) { b.reset(cx + side * 70, k.top - 40); this.facing = -side; }
+        this.movers.forEach((m, i) => { if (k.movers.includes(i)) m.z.body.enable = false; });
       }
-      if (!k.hit) {
-        k.hit = true; if (k.img) k.img.destroy();
-        this.cameras.main.shake(400, 0.014); this.sparks.explode(40, cx, k.top); this.dust.explode(20, cx, k.top);
-        const boom = this.add.circle(cx, k.top, 40, 0xfcd440, 0.9).setDepth(5.9); this.tweens.add({ targets: boom, scale: 4, alpha: 0, duration: 450, onComplete: () => boom.destroy() });
-        if (live && Math.abs(bx - cx) < 80 && Math.abs(b.bottom - k.top) < 120) this.hurt(cx);
+      if (mine && e < BRK.S) { const hx = cx + side * 70; if (Math.abs(this.box.x - hx) > 4 || b.bottom > k.top + 10) b.reset(hx, k.top - 40); b.setVelocityX(0); }
+      // the two meteors: a target on each tip, then the hit
+      const strike = (at, tipX, from, key) => {
+        const q = (e - (at - 0.9)) / 0.9; if (q < 0 || q >= 1) return;
+        this.target(mg, tipX, k.top - 6, 50, 0.5 + 0.4 * Math.sin(this.t / 50));
+        if (!k[key]) k[key] = this.add.image(0, 0, 'meteor').setScale(1.8).setDepth(5.8).setRotation(Math.atan2(620, -from * 380));
+        k[key].setPosition(tipX + from * 380 * (1 - q), k.top - 20 - 620 * (1 - q)); if (Math.random() < 0.8) this.sparks.emitParticleAt(k[key].x, k[key].y - 30, 2);
+      };
+      const boom = (tipX, dir) => {
+        this.cameras.main.shake(320, 0.012); this.sparks.explode(30, tipX, k.top); this.dust.explode(16, tipX, k.top);
+        const c = this.add.circle(tipX, k.top, 34, 0xfcd440, 0.9).setDepth(5.9); this.tweens.add({ targets: c, scale: 3.4, alpha: 0, duration: 420, onComplete: () => c.destroy() });
+        const tex = this.movers[k.movers[dir < 0 ? 0 : k.movers.length - 1]].img.texture.key;
+        for (let j = 0; j < 3; j++) { // chunks of the tip fly off into space
+          const d = this.add.image(tipX, k.top + 20, tex).setScale(0.32 + j * 0.08).setDepth(1.1);
+          this.tweens.add({ targets: d, x: tipX + dir * (140 + j * 90), y: k.top + 260 + j * 80, angle: dir * (200 + j * 120), alpha: 0, duration: 1300 + j * 200, ease: 'Quad.in', onComplete: () => d.destroy() });
+        }
+      };
+      strike(BRK.A, k.xa + 40, -1, 'mA'); strike(BRK.B, k.xa + k.w - 40, 1, 'mB');
+      if (e >= BRK.A && !k.hitA) { k.hitA = true; if (k.mA) k.mA.destroy(); k.whole.img.setVisible(false); k.whole.z.body.enable = false; boom(k.xa + 40, -1); } // the island becomes its cracked pieces
+      if (e >= BRK.B && !k.hitB) { k.hitB = true; if (k.mB) k.mB.destroy(); boom(k.xa + k.w - 40, 1); }
+      if (e >= BRK.S && !k.shat) { // KRAK: it shatters, and the frogs fall with it
+        k.shat = true; this.cameras.main.shake(500, 0.016); this.dust.explode(30, cx, k.top + 20);
+        k.fallFrom = { x: this.box.x, y: this.box.y };
+      }
+      if (k.shat && mine && e < BRK.S + BRK.F) { // ride the fall down onto the first piece
+        const m0 = this.movers[k.movers[0]], q = Phaser.Math.Clamp((e - BRK.S) / BRK.F, 0, 1);
+        const tx = m0.x + m0.w / 2 + side * 18, ty = m0.top - 40;
+        b.reset(k.fallFrom.x + (tx - k.fallFrom.x) * q, k.fallFrom.y + (ty - k.fallFrom.y) * q - Math.sin(q * Math.PI) * 90);
+        this.sq = { x: 0.85, y: 1.15 };
+      }
+      if (e >= BRK.S + BRK.F && !k.over) { // over: the pieces are the path now
+        k.over = true; this.brkCut = false;
+        this.movers.forEach((m, i) => { if (k.movers.includes(i)) { m.z.body.enable = true; m.z.body.updateFromGameObject(); } });
+        if (mine) { const m0 = this.movers[k.movers[0]]; b.reset(m0.x + m0.w / 2 + side * 18, m0.top - 40); this.facing = 1; }
       }
     });
     const v = this.cameras.main.worldView;
@@ -4600,7 +4637,7 @@ class Play extends Phaser.Scene {
     let barfHit = input.barfHit || Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.X);
     let barfHeld = input.barf || k.SPACE.isDown || k.X.isDown;
     input.jumpHit = input.barfHit = false;
-    if (this.cut || this.downed || this.out) left = right = held = jumpHit = barfHit = barfHeld = false; // a cutscene, knocked out, or out for a moment
+    if (this.cut || this.brkCut || this.downed || this.out) left = right = held = jumpHit = barfHit = barfHeld = false; // a cutscene, knocked out, or out for a moment
 
     const onGround = b.blocked.down || b.touching.down;
     this.inv = Math.max(0, this.inv - dt);
