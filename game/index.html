@@ -3023,8 +3023,7 @@ class Play extends Phaser.Scene {
       this.tweens.add({ targets: B.ctn, y: B.SEA - 120, duration: reduce ? 0 : 520, ease: 'Quad.out', onComplete: () => {
         this.tweens.add({ targets: B.ctn, y: B.SEA + 50, duration: reduce ? 0 : 420, ease: 'Quad.in', onComplete: () => {
           this.splash(B.x, B.SEA, 700); this.cameras.main.shake(220, 0.01);
-          this.tweens.add({ targets: [this.bossName, this.bossBar], alpha: 1, duration: 400 });
-          this.time.delayedCall(700, () => { const t0 = sharedT(); B.t0 = B.t0 ? Math.min(B.t0, t0) : t0; B.on = true; send({ t: 'sharkGo', t0: B.t0 }); });
+          B.waiting = true; // he swims off; the fight starts once one of you is out in open water (see sharkStep)
         } });
       } });
     });
@@ -3066,12 +3065,18 @@ class Play extends Phaser.Scene {
     // once you're in the sea there's no going back to the island: the fight is all in the water
     if (this.wet) this.inSea = true;
     if (this.inSea && (b.blocked.down || b.touching.down) && bx < 300) this.inSea = false; // back on the island after a knock-out: start again from there
-    if (this.inSea && bx < 335) { this.box.x = 335; if (b.velocity.x < 0) b.setVelocityX(0); }
+    const lock = this.inSea && !B.dead; // he's beaten: the island is open again (the mud shower happens there)
+    if (lock && bx < 335) { this.box.x = 335; if (b.velocity.x < 0) b.setVelocityX(0); }
     // the camera too: once you're in the sea it stops at the island's edge (it slides over, no jump)
-    const cam = this.cameras.main, want = this.inSea ? 292 : 0;
+    const cam = this.cameras.main, want = lock ? 292 : 0;
     this.seaCamX = this.seaCamX == null ? 0 : this.seaCamX + (want - this.seaCamX) * Math.min(1, s * 3);
     if (Math.abs(this.seaCamX - want) < 1) this.seaCamX = want;
     if (Math.abs((cam._bounds ? cam._bounds.x : 0) - this.seaCamX) > 0.5) cam.setBounds(this.seaCamX, 0, this.W - this.seaCamX, VH);
+    if (B.waiting && !B.on) { // before the fight: he waits out at sea; it starts when a frog swims well clear of the island (or the other phone says it started)
+      const fr = this.friend, out = (this.inSea && bx > 520) || (fr && fr.seen && fr.x > 520 && fr.b > SEA) || B.t0;
+      if (out) { B.waiting = false; const t0 = sharedT(); B.t0 = B.t0 ? Math.min(B.t0, t0) : t0; B.on = true; send({ t: 'sharkGo', t0: B.t0 });
+        this.tweens.add({ targets: [this.bossName, this.bossBar], alpha: 1, duration: 400 }); this.say('Here he comes! 🦈'); }
+    }
     if (B.dead || !B.on) return;
     this.reviveStep(dt);
     // his pattern, worked out from the clock so both screens agree. He can't be hurt... until he dive-bombs:
