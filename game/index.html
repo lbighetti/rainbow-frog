@@ -6594,7 +6594,7 @@ class SpaceRide extends Flight {
   // the speed is worked out from where the screen is, so both phones agree: fast (420 px/s) through the asteroids,
   // then WARP (3x, no obstacles, just flies), then easing all the way down for the landing at home
   speedAt(x, STOP) {
-    const W0 = 10900, W1 = 12100, W2 = 24700, W3 = 27300, ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+    const W0 = 11850, W1 = 12100, W2 = 27000, W3 = 27300, /* a quick kick into warp and a quick drop out of it */ ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
     if (x < W2) return 420 + 840 * ease(W0, W1);
     if (x < W3) return 1260 - 960 * ease(W2, W3);
     return 300 - 170 * ease(W3, STOP);
@@ -6670,7 +6670,7 @@ class SpaceRide extends Flight {
     const road = x => 300 + Math.sin(x / 900) * 150;
     for (let x = 11400; x < 27200; x += 260) fly(x, road(x));
     for (let x = 27300; x < 28400; x += 120) fly(x, 300 + Math.sin(x / 300) * 60);
-    for (let x = 12700, k = 0; x < 24400; x += 430, k++) {
+    for (let x = 12700, k = 0; x < 26500; x += 430, k++) {
       const y = road(x), ok = ry => ry >= 120 && ry <= 525; let side = (k * 7) % 3 === 0 ? 1 : -1;
       if (k % 3 === 2) [-120, 120].forEach(d => ok(y + d) && rock(x, y + d, 6)); // a pair, one each side (only the ones on screen)
       else { if (!ok(y + side * 105)) side = -side; rock(x, y + side * 105, 6); } // near the top or bottom: on the other side of the road
