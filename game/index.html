@@ -1182,17 +1182,17 @@ class Play extends Phaser.Scene {
       // cutscene plays: a meteor knocks off one tip, another the other tip, the island shatters and you fall onto a piece far below.
       // The pieces drift into a path across the gap: parkour to the end.
       const breaker = (top, far = 1000) => {
-        const xa = x, N = 5, pw = 100, offs = [0, -80, 40, -120, -20], dxs = [0, -20, -30, -10, -20], whole = island(N * pw, top, 'rock');
+        const xa = x, N = 5, pw = 100, tys = [440, 310, 400, 240, 330], dxs = [0, -20, -30, -10, -20], whole = island(N * pw, top, 'rock');
         const brk = { xa, top, w: N * pw, t0: 0, i: this.breakers.length, whole, movers: [], cracked: false, hitB: false, shatT: 0, started: false, over: false };
         this.breakers.push(brk);
         for (let k = 0; k < N; k++) {
           brk.movers.push(this.movers.length);
           this.addMover(pw, t => {
-            const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N) + dxs[k], ty = top + 110 + offs[k];
+            const x0 = xa + k * pw, tx = xa + 40 + k * ((N * pw + far - 140) / N) + dxs[k], ty = tys[k];
             if (!brk.cracked) return { x: x0, top, a: 0 }; // still one island
             if (!brk.shatT || t < brk.shatT) return { x: x0 + (k === 0 ? -6 : 0) + (k === N - 1 && brk.hitB ? 6 : 0), top, a: 1 }; // cracked, tips knocked off
             const q = Phaser.Math.Clamp((t - brk.shatT) / BRK.F, 0, 1), e = 1 - Math.pow(1 - q, 3);
-            const s = t - brk.shatT, mv = [[0, 5, 1.5], [0, 55, 0.9], [50, 0, 0.7], [40, 30, 0.8], [0, -50, 1.1]][k]; // after the break each piece floats its own way: still, up and down, side to side, in a loop
+            const s = t - brk.shatT, mv = [[0, 5, 1.5], [0, 70, 0.9], [60, 0, 0.7], [40, 40, 0.8], [0, -60, 1.1]][k]; // after the break each piece floats its own way: still, up and down, side to side, in a loop
             return { x: x0 + (tx - x0) * e + Math.sin(q * Math.PI) * (k - 2) * 30 + mv[0] * Math.sin(s * mv[2]) * q, top: top + (ty - top) * e - Math.sin(q * Math.PI) * 40 + mv[1] * Math.sin(s * mv[2] + (mv[0] && mv[1] ? Math.PI / 2 : 0)) * q, a: 1 };
           }, (key, w, i) => this.chunkTex(key, w, i));
           this.movers[this.movers.length - 1].z.body.enable = false; // the pieces only become solid when the island shatters
@@ -1233,7 +1233,7 @@ class Play extends Phaser.Scene {
       gap(140); breaker(380); fly(x - 500, 230); fly(x - 260, 250);
       // the burning asteroids (Mikkel's idea): step on one and a meteor hits it straight away and sets it on fire. Keep moving:
       // standing in the fire costs a heart every few seconds. Five asteroids and an island, three times; the last island is a checkpoint
-      c = rock(300, 410); this.hotFrom = x;
+      c = rock(300, 410, 'cp'); this.hotFrom = x;
       const hotRock = (w, top) => { const j = this.hots.length, m = this.movers.length; drift(w, (x0, t) => ({ x: x0, top: top + Math.sin(t * 1.3 + j) * 6 })); x += w;
         this.hots.push({ i: j, m, lit: false, hitAt: 0, fireUntil: 0, met: null }); };
       [[[150, 380], [130, 320], [140, 400], [130, 300], [150, 370]],
