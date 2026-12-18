@@ -6590,11 +6590,11 @@ class Fall extends Climb {
 // ---------- Level 14: the space ride (a shooter on the unicorn): shoot asteroids and gates, dodge meteors and black holes ----------
 class SpaceRide extends Flight {
   constructor() { super('space2'); }
-  init() { seed = 61; this.HX = 29060; this.ride = true; }
+  init() { seed = 61; this.HX = 29060; this.ride = true; this.W = [11850, 12100, 27000, 27300]; } // warp: kicks in over W0-W1, drops out over W2-W3
   // the speed is worked out from where the screen is, so both phones agree: fast (420 px/s) through the asteroids,
   // then WARP (3x, no obstacles, just flies), then easing all the way down for the landing at home
   speedAt(x, STOP) {
-    const W0 = 11850, W1 = 12100, W2 = 27000, W3 = 27300, /* a quick kick into warp and a quick drop out of it */ ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+    const [W0, W1, W2, W3] = this.W, ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
     if (x < W2) return 420 + 840 * ease(W0, W1);
     if (x < W3) return 1260 - 960 * ease(W2, W3);
     return 300 - 170 * ease(W3, STOP);
@@ -6608,6 +6608,7 @@ class SpaceRide extends Flight {
       g.lineStyle(2 + (i % 3), i % 5 ? 0xffffff : RAINBOW[i % 6], 0.25 + 0.5 * k).lineBetween(x, y, x + len, y);
     }
     if (k > 0.9 && !this.warped) { this.warped = true; this.say('WARP SPEED! 🚀'); this.cameras.main.shake(400, 0.006); }
+    (this.wGates || []).forEach(w => { const past = this.px > w.x; if (past && !w.past) { this.cameras.main.flash(260, 255, 255, 255); this.sparks.explode(24, w.x, this.py - 60); } w.past = past; });
   }
   create() {
     super.create();
@@ -6683,6 +6684,19 @@ class SpaceRide extends Flight {
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
     [0.3, 0.68].forEach(f => this.bubblePair(Math.round((this.HX || FL.HX) * f), 230, 0));
     this.metG = this.add.graphics().setDepth(5.8); this.holeG = this.add.graphics().setDepth(3.3); this.warpG = this.add.graphics().setScrollFactor(0).setDepth(-3);
+    // warp gates: a giant rainbow portal where the warp kicks in, and another where it drops out
+    if (!this.textures.exists('warpGate')) this.bake('warpGate', 220, 540, g => {
+      g.fillStyle(0x9fd8ff, 0.16).fillEllipse(110, 270, 120, 470); g.fillStyle(0xffffff, 0.12).fillEllipse(110, 270, 60, 380);
+      g.lineStyle(6, 0x241d33).strokeEllipse(110, 270, 206, 528);
+      RAINBOW.forEach((c, k) => g.lineStyle(9, c).strokeEllipse(110, 270, 196 - k * 16, 518 - k * 16));
+      g.lineStyle(4, 0x241d33).strokeEllipse(110, 270, 106, 428);
+    });
+    this.wGates = [this.W[0] + 230, this.W[2] + 230].map((x, i) => {
+      const img = this.add.image(x, 320, 'warpGate').setDepth(3.2).setScale(1, 0.84);
+      const label = this.add.text(x, 52, i ? 'Warp exit' : 'WARP GATE', { fontFamily: FONT, fontSize: '26px', fontStyle: '800', color: '#fff8e6', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(3.2);
+      if (!reduce) this.tweens.add({ targets: img, scaleX: 1.12, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      return { x, img, label, past: false };
+    });
     this.enemies.forEach((e, i) => {
       e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp;
       if (e.type === 'rock') { e.obj = this.add.image(e.x0, e.y0, 'astRock').setDepth(4.5).setVisible(false).setScale(0.85 + rnd(0, 1) * 0.35); e.sc = e.obj.scale; e.body = e.obj; }
