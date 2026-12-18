@@ -623,13 +623,17 @@ const STAGES = {
 };
 const LEVELS = ['w1-1', 'w1-3', 'w1-boss', 'climb', 'w2-1', 'croc', 'w2-2', 'w2-3', 'w2-4', 'shark', 'sewer', 'roach', 'space', 'space2', 'vaca', 'rock'];
 const lvlName = id => STAGES[id].name + ': ' + STAGES[id].title;
+// remember the level you're on: if the phone reloads the page (iPhones do that when memory runs low, often while
+// turning the phone), the menu comes back on that level instead of level 1. Kept for 12 hours
+const saveStage = id => { try { localStorage.setItem('frogStage', JSON.stringify({ s: id, t: Date.now() })); } catch (e) {} };
+if (!stageParam) try { const v = JSON.parse(localStorage.getItem('frogStage') || 'null'); if (v && LEVELS.includes(v.s) && Date.now() - v.t < 12 * 3600e3) net.stage = v.s; } catch (e) {}
 const goStage = id => {
   unzoom();
   { // finished the level with your shield on? it comes with you
     const G = window.GAME, sc = G && G.scene && G.scene.getScenes(true).find(x => x.sys.settings.key !== 'boot');
     net.carryShield = !!(sc && sc.shield && (sc.done || sc.home || sc.riding) && id !== (sc.stageId || sc.lvl));
   }
-  net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'space2' ? sc.scene.start('space2') : id === 'vaca' ? sc.scene.start('vaca') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
+  net.nextMe = net.nextFriend = false; net.tryNext = null; const sc = net.scene; if (!sc) return; net.stage = id; saveStage(id); net.started = Date.now(); id === 'climb' ? sc.scene.start('climb') : id === 'w2-1' ? sc.scene.start('flight') : id === 'croc' ? sc.scene.start('croc') : id === 'space2' ? sc.scene.start('space2') : id === 'vaca' ? sc.scene.start('vaca') : id === 'w2-2' ? sc.scene.start('fall') : sc.scene.start('play', { lvl: id }); };
 const $ = id => document.getElementById(id);
 const LOBBY_MSG = new Set(['hello', 'menu', 'ready', 'start', 'in', 'ping', 'turn', 'next']);
 const waitFor = () => 'Waiting for ' + (net.friendName || 'your friend') + '…';
@@ -713,7 +717,7 @@ const friendLeft = () => {
   net.conn = null; net.role = 'solo'; net.friendIn = false; net.friendReady = false; net.ready = false; net.hostPlaying = false; net.dropIn = false;
   if (net.scene && net.scene.friend) net.scene.dropFriend();
   status();
-  if (wasGuest && playing) { openMenu(); $('menuNet').textContent = 'Lost ' + who + '. Type their code to join again.'; } // to drop back in
+  if (wasGuest && playing) { $('menuNet').textContent = 'Lost ' + who + '. Type their code to join again.'; toast('Lost ' + who + '. Keep playing, or open the menu to join again'); } // keep playing the level (opening the menu here threw you out of it, and asked to turn the phone)
   else if (menuOpen()) $('menuNet').textContent = who + ' left';
   else toast(who + ' left');
 };
