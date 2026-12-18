@@ -1805,20 +1805,16 @@ class Play extends Phaser.Scene {
       for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k / 12 * Math.PI * 2, j = k === 0 ? 1 : 0.84 + h(k + 3) * 0.2; pts.push({ x: cx + Math.cos(a) * rx * j, y: oy + Math.sin(a) * R * j }); }
       cy = oy; ry = R; // shade and dot craters around the middle of the rock
     } else for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, j = 0.8 + h(k + 3) * 0.28; pts.push({ x: cx + Math.cos(a) * rx * j, y: cy + Math.sin(a) * ry * j }); }
-    // cartoon shading: a dark rim, a mid-tone body, and lit planes up and to the left (each a smaller copy of the outline)
+    // flat cartoon look like the rest of the game: dark outline, one body colour, one soft lit patch, plain craters
     const shrink = (k, ox, oy) => pts.map((q, n) => ({ x: ox + (q.x - ox) * k * (0.94 + h(n + 70) * 0.1), y: oy + (q.y - oy) * k * (0.94 + h(n + 80) * 0.1) }));
     g.fillStyle(0x241d33).fillPoints(pts.map(q => ({ x: q.x + (q.x - cx) * 0.05, y: q.y + (q.y - cy) * 0.06 + 3 })), true); // the outline and a little shadow
-    g.fillStyle(0x463e5e).fillPoints(pts, true);
-    const lx = cx - rx * 0.12, ly = cy - ry * 0.1;
-    g.fillStyle(0x6c6488).fillPoints(shrink(0.82, lx - rx * 0.04, ly - ry * 0.06), true);
-    g.fillStyle(0x958db0).fillPoints(shrink(0.56, lx - rx * 0.14, ly - ry * 0.14), true);
-    g.fillStyle(0xc4bed9).fillPoints(shrink(0.26, lx - rx * 0.26, ly - ry * 0.2), true);
-    const nc = flat ? 3 : 3; // craters: a dark pit with a light lower rim
-    for (let k = 0; k < nc; k++) {
+    g.fillStyle(0x5d5579).fillPoints(pts, true);
+    g.fillStyle(0x7d7599).fillPoints(shrink(0.7, cx - rx * 0.2, cy - ry * 0.2), true);
+    g.fillStyle(0xa9a2c4).fillEllipse(cx - rx * 0.42, cy - ry * 0.4, rx * 0.34, ry * 0.16);
+    for (let k = 0; k < 3; k++) {
       const ax = flat ? cx + (k - 1) * rx * 0.48 + (h(k + 40) - 0.5) * rx * 0.2 : cx + (h(k + 40) - 0.5) * rx * 0.9, ay = flat ? cy + ry * (0.28 + h(k + 50) * 0.22) * (k === 1 ? 1.4 : 1) : cy + (h(k + 50) - 0.5) * ry * 0.9;
       const r = (flat ? ry * 0.16 : rx * 0.16) * (0.7 + h(k + 60) * 0.6);
-      g.fillStyle(0x9a93b0).fillEllipse(ax + r * 0.12, ay + r * 0.18, r * 2.2, r * 1.7);
-      g.fillStyle(0x3b3350).fillEllipse(ax, ay, r * 2, r * 1.5);
+      g.fillStyle(0x3f3756).fillEllipse(ax, ay, r * 2, r * 1.5);
     }
     g.lineStyle(4, 0x241d33).strokePoints(pts, true);
   }
