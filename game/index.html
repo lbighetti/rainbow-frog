@@ -5650,7 +5650,7 @@ class Flight extends Play {
 
   shoot() {
     const h = this.horn(this.rider.ctn);
-    this.bolts.push({ img: this.add.image(h.x, h.y, 'rbBolt').setDepth(4.7), vx: 900 + Math.max(0, this.vx) });
+    this.bolts.push({ img: this.add.image(h.x, h.y, 'rbBolt').setDepth(4.7), vx: 900 + Math.max(0, this.vx) + (this.ride ? this.curScroll || 0 : 0) });
     this.sparks.explode(4, h.x, h.y);
     send({ t: 'shot', x: Math.round(h.x), y: Math.round(h.y) });
   }
@@ -5720,6 +5720,7 @@ class Flight extends Play {
     if (this.srocks) { this.srocks.forEach(r => r.img.destroy()); this.srocks = []; }
     // everything ahead comes back
     this.enemies.forEach(e => {
+      if (e.warp) e.x0 = e.bx0;
       if (e.x0 < from - 100) return;
       e.alive = true; e.on = false; e.t = 0; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp || (e.type === 'storm' ? 3 : 1);
       e.obj.setVisible(false).setAlpha(1).setRotation(0).setScale(e.sc || 1); e.body.clearTint();
@@ -5937,14 +5938,15 @@ class Flight extends Play {
       }
       return true;
     });
-    this.ghostBolts = this.ghostBolts.filter(b => { b.img.x += 900 * s; if (b.img.x > this.scrollX + VW + 400) { b.img.destroy(); return false; } return true; });
+    this.ghostBolts = this.ghostBolts.filter(b => { b.img.x += (900 + (this.ride ? this.curScroll || 0 : 0)) * s; if (b.img.x > this.scrollX + VW + 400) { b.img.destroy(); return false; } return true; });
 
     // enemies: wake up as they come on screen, move, and hurt you if you touch them
     const hb = this.hitbox();
     this.enemies.forEach(e => {
       if (!e.alive) return;
-      if (!e.on) { if (e.x0 - this.scrollX < VW + 120) { e.on = true; e.obj.setVisible(true); } else return; }
+      if (!e.on) { if (e.x0 - this.scrollX < VW + 120) { e.on = true; e.obj.setVisible(true); e.sOn = this.scrollX; } else return; }
       e.t += dt;
+      if (e.warp) { e.x0 = e.bx0 + (this.scrollX - e.sOn) - e.t * 0.38; if (e.type === 'hole') e.x = e.x0; } // warping alongside you: they close in at ~380 px/s
       if (e.type === 'bee') {
         const spd = e.pat === 'straight' ? 0.16 : 0.08;
         e.x = e.x0 - e.t * spd; e.y = e.y0 + (e.pat === 'sine' ? Math.sin(e.t / 450 + e.i) * e.amp : 0);
@@ -6590,11 +6592,11 @@ class Fall extends Climb {
 // ---------- Level 14: the space ride (a shooter on the unicorn): shoot asteroids and gates, dodge meteors and black holes ----------
 class SpaceRide extends Flight {
   constructor() { super('space2'); }
-  init() { seed = 61; this.HX = 23660; this.ride = true; }
+  init() { seed = 61; this.HX = 29060; this.ride = true; }
   // the speed is worked out from where the screen is, so both phones agree: fast (420 px/s) through the asteroids,
   // then WARP (3x, no obstacles, just flies), then easing all the way down for the landing at home
   speedAt(x, STOP) {
-    const W0 = 10900, W1 = 12100, W2 = 19300, W3 = 21900, ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+    const W0 = 10900, W1 = 12100, W2 = 24700, W3 = 27300, ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
     if (x < W2) return 420 + 840 * ease(W0, W1);
     if (x < W3) return 1260 - 960 * ease(W2, W3);
     return 300 - 170 * ease(W3, STOP);
@@ -6665,9 +6667,19 @@ class SpaceRide extends Flight {
     gate(9040); hole(9380, 210); rock(9490, 430); meteor(9710, 150);
     gate(9930); arc(10150, 300, 5, 50); heart(10260, 200);
     cp(10640);
-    // WARP: 3x speed, nothing to dodge, a long rainbow road of flies to scoop up, then easing down for home
-    for (let x = 11400; x < 21800; x += 260) fly(x, 300 + Math.sin(x / 900) * 150);
-    for (let x = 21900; x < 23000; x += 120) fly(x, 300 + Math.sin(x / 300) * 60);
+    // WARP: 3x speed and a long rainbow road of flies. The rocks, gates, meteors and holes here warp too
+    // (marked below), so on screen they close in at a normal pace: shoot and dodge as usual
+    for (let x = 11400; x < 27200; x += 260) fly(x, 300 + Math.sin(x / 900) * 150);
+    for (let x = 27300; x < 28400; x += 120) fly(x, 300 + Math.sin(x / 300) * 60);
+    const w0 = this.enemies.length;
+    rock(12600, 200); rock(13300, 420); rock(14000, 180); rock(14000, 440);
+    gate(14800); meteor(15500, 140);
+    rock(16200, 170, 10); rock(16200, 300, 10); rock(16200, 430, 10); // a wall: shoot a way through
+    hole(17000, 300); rock(17800, 250); gate(18500); meteor(19200, 150);
+    rocks(19900, 200, 2, 140, 200); hole(20600, 200); rock(20600, 450);
+    rock(21400, 170, 10); rock(21400, 300, 10); rock(21400, 430, 10);
+    gate(22200); meteor(23000, 140); rock(23000, 420); rocks(23800, 250, 2, 160, 120);
+    this.enemies.slice(w0).forEach(e => { e.warp = true; e.bx0 = e.x0; });
     // more asteroids everywhere
     rock(1250, 420); rock(2370, 250); rock(4640, 180); rock(7170, 420);
     this.srocks = [];
