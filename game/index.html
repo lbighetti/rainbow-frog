@@ -5484,8 +5484,8 @@ class Flight extends Play {
       const T = this.textures.createCanvas('star5r', 44, 44), c = T.getContext();
       const star = k => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 9 : 20) * k; c[i ? 'lineTo' : 'moveTo'](22 + Math.cos(a) * r, 22 + Math.sin(a) * r); } c.closePath(); };
       c.fillStyle = '#1f3a24'; star(1.18); c.fill();
-      c.save(); star(1); c.clip(); const w = 80 / RAINBOW.length;
-      RAINBOW.forEach((col, k) => { c.fillStyle = '#' + col.toString(16).padStart(6, '0'); const a = 4 + k * w; c.beginPath(); c.moveTo(a, 0); c.lineTo(a + w + 1, 0); c.lineTo(a + w + 1 - 44, 44); c.lineTo(a - 44, 44); c.closePath(); c.fill(); });
+      c.save(); star(1); c.clip(); const w = 3.6; // thin diagonal stripes, all six colours about twice across the star
+      for (let k = 0, a = 2; a < 90; k++, a += w) { c.fillStyle = '#' + RAINBOW[k % RAINBOW.length].toString(16).padStart(6, '0'); c.beginPath(); c.moveTo(a, 0); c.lineTo(a + w + 0.6, 0); c.lineTo(a + w + 0.6 - 44, 44); c.lineTo(a - 44, 44); c.closePath(); c.fill(); }
       c.restore(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(18, 17, 3, 0, Math.PI * 2); c.fill(); T.refresh();
     }
   }
@@ -5876,8 +5876,7 @@ class Flight extends Play {
     // the camera glides right by itself; it stops at the home island
     const STOP = (this.HX || FL.HX) - 560;
     // Space Ride: a little faster past every checkpoint (worked out from where the screen is, so both phones agree)
-    let SCROLL = (this.baseScroll || FL.SCROLL) * (this.speedUp ? 1 + this.speedUp * (this.cps || []).filter(c => c.x < this.scrollX + VW / 2).length : 1);
-    if (this.speedUp) SCROLL += (130 - SCROLL) * Phaser.Math.Clamp((this.scrollX - (STOP - 1400)) / 1100, 0, 1); // slow down for the landing at home
+    const SCROLL = this.speedAt ? this.speedAt(this.scrollX, STOP) : FL.SCROLL; // (Space Ride has its own speed: fast, then warp)
     this.curScroll = SCROLL;
     if ((this.flying || this.out) && !this.landing && !this.arena) this.scrollX = Math.min(STOP, this.scrollX + SCROLL * s);
     if (this.out && !this.arena) this.outStep(dt); // (the boss fights run their own, after the boss moves)
@@ -6024,7 +6023,7 @@ class Flight extends Play {
         cp.got = true; this.checkpoint = Math.max(this.checkpoint || 0, cp.x); send({ t: 'fcp', x: cp.x }); // checkpoints count for both of you
         this.hearts = Math.min(HEARTS, this.hearts + 1); this.updateHearts();
         cp.stars.forEach(st => { st.setTexture('star5r').clearTint().setAlpha(1); this.sparks.explode(5, st.x, st.y); }); // every star turns rainbow
-        this.say(this.speedUp ? 'Checkpoint! +1 ❤ Faster now!' : 'Checkpoint! +1 ❤');
+        this.say('Checkpoint! +1 ❤');
       });
     }
 
@@ -6591,7 +6590,25 @@ class Fall extends Climb {
 // ---------- Level 14: the space ride (a shooter on the unicorn): shoot asteroids and gates, dodge meteors and black holes ----------
 class SpaceRide extends Flight {
   constructor() { super('space2'); }
-  init() { seed = 61; this.HX = 23660; this.baseScroll = 210; this.speedUp = 0.2; } // fast: 210 px/s, +20% at each of the 5 checkpoints (420 at the end), easing down just before home
+  init() { seed = 61; this.HX = 23660; this.ride = true; }
+  // the speed is worked out from where the screen is, so both phones agree: fast (420 px/s) through the asteroids,
+  // then WARP (3x, no obstacles, just flies), then easing all the way down for the landing at home
+  speedAt(x, STOP) {
+    const W0 = 10900, W1 = 12100, W2 = 19300, W3 = 21900, ease = (a, b) => { const q = Phaser.Math.Clamp((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+    if (x < W2) return 420 + 840 * ease(W0, W1);
+    if (x < W3) return 1260 - 960 * ease(W2, W3);
+    return 300 - 170 * ease(W3, STOP);
+  }
+  warpFx() { // star streaks while warping
+    const g = this.warpG, v = this.curScroll || 0, k = Phaser.Math.Clamp((v - 450) / 700, 0, 1);
+    g.clear(); if (!k || reduce) return;
+    for (let i = 0; i < 46; i++) {
+      const h1 = (Math.sin(i * 91.7) * 4375.5) % 1, h2 = (Math.sin(i * 17.3) * 9137.1) % 1, y = 110 + Math.abs(h1) * (VH - 120);
+      const x = (((Math.abs(h2) * 2400 - this.scrollX * (0.5 + Math.abs(h1) * 0.7)) % 1300) + 1300) % 1300 - 160, len = 30 + k * (120 + Math.abs(h2) * 220);
+      g.lineStyle(2 + (i % 3), i % 5 ? 0xffffff : RAINBOW[i % 6], 0.25 + 0.5 * k).lineBetween(x, y, x + len, y);
+    }
+    if (k > 0.9 && !this.warped) { this.warped = true; this.say('WARP SPEED! 🚀'); this.cameras.main.shake(400, 0.006); }
+  }
   create() {
     super.create();
     this.stageId = 'space2'; this.lvl = 'space2';
@@ -6600,7 +6617,7 @@ class SpaceRide extends Flight {
     this.sky.forEach(c => c.setVisible(false));
     this.say(lvlName('space2'));
   }
-  update(time, dt) { if (this.holeG) { this.holeG.clear(); this.metG.clear(); } super.update(time, dt); }
+  update(time, dt) { if (this.holeG) { this.holeG.clear(); this.metG.clear(); } super.update(time, dt); if (this.warpG) this.warpFx(); }
   startIntro() { // already surfing (from the end of the floating islands): surf in from the left
     this.standFrog.setVisible(false); this.mount(); this.introStarted = true; this.introDone = true;
     this.px = -160; this.py = net.role === 'guest' && net.conn ? 340 : 240;
@@ -6648,42 +6665,17 @@ class SpaceRide extends Flight {
     gate(9040); hole(9380, 210); rock(9490, 430); meteor(9710, 150);
     gate(9930); arc(10150, 300, 5, 50); heart(10260, 200);
     cp(10640);
-    // faster now: walls, holes and gates, then meteor showers and gates close together
-    rocks(10860, 200, 3, 120, 50); arc(10910, 430, 4, 30); rock(11120, 330);
-    hole(11300, 300); gate(11510); meteor(11640, 140); arc(11600, 300, 4, 0);
-    rock(11820, 180, 10); rock(11820, 310, 10); rock(11820, 440, 10); arc(11950, 300, 4, 0);
-    gate(12170); hole(12380, 200); rock(12430, 430); meteor(12520, 150); heart(12520, 320);
-    meteor(12960, 150); gate(13210); arc(13300, 300, 5, 40);
-    rocks(13470, 180, 3, 110, 70); rock(13860, 260);
-    gate(14000); arc(14080, 320, 3, 0); gate(14300);
-    rock(14430, 200); rock(14460, 430); meteor(14500, 150);
-    cp(14650);
-    // a maze of black holes, then a slalom between them
-    hole(14950, 200); hole(15250, 430); arc(15050, 330, 4, 0); rock(15150, 120);
-    gate(15500); meteor(15650, 140); rocks(15800, 250, 3, 110, 60);
-    hole(16150, 300); arc(16250, 150, 4, -30); arc(16250, 460, 4, 30);
-    rock(16450, 170, 10); rock(16450, 430, 10); arc(16450, 300, 3, 0); meteor(16700, 150); heart(16800, 300);
-    hole(17150, 180); arc(17050, 430, 4, 0, 70); hole(17500, 420); arc(17400, 180, 4, 0, 70); hole(17850, 180); arc(17750, 430, 4, 0, 70); // over, under, over
-    gate(18150); meteor(18300, 140); arc(18250, 300, 4, 0);
-    rocks(18450, 190, 3, 110, 70); rock(18700, 430);
-    cp(18960);
-    // the last stretch: everything at once, a meteor shower and a double gate before home
-    gate(19260); meteor(19410, 140); hole(19610, 250); rocks(19710, 420, 2, 120);
-    gate(19960); meteor(20160, 150); arc(20060, 300, 5, 50);
-    rock(20360, 200); rock(20360, 440); gate(20560); arc(20710, 300, 5, 40); heart(20760, 250);
-    meteor(21000, 130); meteor(21250, 150); arc(21050, 480, 5, 20); // a shower: stay low and let them pass
-    gate(21600); arc(21700, 300, 4, 40);
-    rock(21950, 160, 10); rock(21950, 440, 10); arc(21950, 300, 3, 0); hole(22150, 160); // through the gap in the wall
-    meteor(22300, 150); rocks(22400, 420, 2, 120);
-    gate(22650); arc(22850, 300, 4, 30); // the last gate: home is just behind it
+    // WARP: 3x speed, nothing to dodge, a long rainbow road of flies to scoop up, then easing down for home
+    for (let x = 11400; x < 21800; x += 260) fly(x, 300 + Math.sin(x / 900) * 150);
+    for (let x = 21900; x < 23000; x += 120) fly(x, 300 + Math.sin(x / 300) * 60);
     // more asteroids everywhere
-    rock(1250, 420); rock(2370, 250); rock(4640, 180); rock(7170, 420); rock(13120, 430); rock(17280, 300);
+    rock(1250, 420); rock(2370, 250); rock(4640, 180); rock(7170, 420);
     this.srocks = [];
     this.pondAt = { x: (this.HX || FL.HX) + 40, y: 409 };
     this.flyList = this.flyList.map(f => ({ ...f, img: this.add.image(f.x, f.y, 'dfly').setScale(0.5).setDepth(4), got: false, ph: Math.random() * 6 }));
     this.pickups = this.pickups.map(p => ({ ...p, img: this.add.image(p.x, p.y, 'heart').setScale(0.8).setDepth(4), got: false }));
     [0.3, 0.68].forEach(f => this.bubblePair(Math.round((this.HX || FL.HX) * f), 230, 0));
-    this.metG = this.add.graphics().setDepth(5.8); this.holeG = this.add.graphics().setDepth(3.3);
+    this.metG = this.add.graphics().setDepth(5.8); this.holeG = this.add.graphics().setDepth(3.3); this.warpG = this.add.graphics().setScrollFactor(0).setDepth(-3);
     this.enemies.forEach((e, i) => {
       e.i = i; e.alive = true; e.t = 0; e.on = false; e.x = e.x0; e.y = e.y0; e.hp = e.maxHp;
       if (e.type === 'rock') { e.obj = this.add.image(e.x0, e.y0, 'astRock').setDepth(4.5).setVisible(false).setScale(0.85 + rnd(0, 1) * 0.35); e.sc = e.obj.scale; e.body = e.obj; }
@@ -6715,7 +6707,7 @@ const SpaceRocks = {
     this.sparks.explode(16, x, y); this.dust.explode(10, x, y); this.cameras.main.shake(90, 0.004);
     const n = sc > 1.05 ? 3 : 2;
     for (let k = 0; k < n; k++) {
-      if (this.speedUp) { // Space Ride: knocked forward, fanning up and down, like the shot pushed them
+      if (this.ride) { // Space Ride: knocked forward, fanning up and down, like the shot pushed them
         const a = (k - (n - 1) / 2) * (n === 3 ? 0.55 : 0.8), sp = 300 + k * 35, fw = this.curScroll || 200;
         this.addSrock({ id: id + '-' + k, x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14, vx: fw + Math.cos(a) * sp, vy: Math.sin(a) * sp, sc: k, away: true }); continue;
       }
