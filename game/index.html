@@ -5950,7 +5950,7 @@ class Flight extends Play {
         e.x = e.x0 - e.t * spd; e.y = e.y0 + (e.pat === 'sine' ? Math.sin(e.t / 450 + e.i) * e.amp : 0);
         e.obj.setPosition(e.x, e.y);
         if (hb.x2 > e.x - 22 && hb.x1 < e.x + 22 && hb.y2 > e.y - 24 && hb.y1 < e.y + 24) this.hurtFly(e.y);
-      } else if (e.type === 'rock') { // an asteroid: drifts and tumbles; two rainbows break it
+      } else if (e.type === 'rock') { // an asteroid: drifts and tumbles; one rainbow breaks it
         e.x = e.x0 - e.t * 0.04; e.y = e.y0 + Math.sin(e.t / 900 + e.i) * e.amp;
         e.obj.setPosition(e.x, e.y).setRotation(e.t / 1400);
         const r = 36 * e.obj.scale;
@@ -6635,7 +6635,7 @@ class SpaceRide extends Flight {
     }
     this.enemies = []; this.walls = []; this.flyList = []; this.pickups = []; this.cps = [];
     const E = o => this.enemies.push(o);
-    const rock = (x, y, amp = 30) => E({ type: 'rock', x0: x, y0: y, amp, maxHp: 2 });
+    const rock = (x, y, amp = 30) => E({ type: 'rock', x0: x, y0: y, amp, maxHp: 1 });
     const rocks = (x, y, n, gap = 120, dy = 0) => { for (let i = 0; i < n; i++) rock(x + i * gap, y + dy * i); };
     const gate = x => E({ type: 'gate', x0: x, y0: 320, maxHp: 3 });
     const meteor = (x, y) => E({ type: 'meteor', x0: x, y0: y, maxHp: 99 });
